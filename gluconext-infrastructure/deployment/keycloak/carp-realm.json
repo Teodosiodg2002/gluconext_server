@@ -1,0 +1,7 @@
+{
+  "realm": "carp",
+  "enabled": true,
+  "displayName": "CARP Platform",
+  "loginTheme": "carp",
+  "defaultRoles": ["user"]
+}

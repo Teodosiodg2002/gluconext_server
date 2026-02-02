@@ -1,0 +1,142 @@
+# Environment variables (NEVER commit these)
+.env
+.local.env
+*.env.local
+.env.*.local
+
+# Build & Compiled Files
+build/
+dist/
+target/
+out/
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+
+# Gradle
+.gradle/
+gradle-wrapper.jar
+!gradle-wrapper.jar
+
+# Kotlin
+.kotlin/
+*.kt.metadata
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+env/
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+*.egg-info/
+dist/
+*.egg
+
+# Node/Web
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+dist/
+.next/
+out/
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+pgdata/
+postgres_data/
+
+# Docker volumes (local development)
+rabbitmq-local/
+postgres-local/
+keycloak-local/
+
+# Generated files
+bin/
+*.generated.ts
+*.generated.tsx
+src/generated/
+
+# Spring Boot
+application-*.properties
+!application.properties
+!application-dev.properties
+!application-prod.properties
+!application-test.properties
+
+# Maven
+.m2/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# IDE specific
+.vscode/settings.json
+.vscode/launch.json
+.vscode/extensions.json
+.vscode/*.log
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/codeStyles/
+.idea/inspectionProfiles/
+
+# Coverage reports
+coverage/
+.coverage
+htmlcov/
+.nyc_output/
+
+# Performance
+*.prof
+*.trace
+
+# Migration locks
+.flyway.lock
+
+# Backup files
+*.bak
+*.backup
+*.orig

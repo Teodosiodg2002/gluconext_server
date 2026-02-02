@@ -1,0 +1,265 @@
+x-carp-base-config: &carp-base-config
+  networks:
+    - carp
+  restart: always
+  
+x-keycloak-dev-commands: &keycloak-dev-commands
+  command:
+    - start-dev
+    - --db=postgres
+    - --features=token-exchange
+    - "--db-url=jdbc:postgresql://carp-postgres-${PROFILE}:5432/keycloak"
+    - "--db-username=${ADMIN_USER}"
+    - "--db-password=${ADMIN_PASSWORD}"
+    - "--import-realm"
+
+x-keycloak-prod-commands: &keycloak-prod-commands
+  command:
+    - start
+    - --db=postgres
+    - --features=token-exchange
+    - "--db-url=jdbc:postgresql://carp-postgres-${PROFILE}:5432/keycloak"
+    - "--db-username=${ADMIN_USER}"
+    - "--db-password=${ADMIN_PASSWORD}"
+    - "--import-realm"
+
+services:
+  carp-ws:
+    <<: *carp-base-config
+    build:
+      context: ../gluconext-carp-webservices
+      dockerfile: Dockerfile
+    container_name: "carp-ws-${PROFILE}"
+    environment:
+      - "SPRING_PROFILES_ACTIVE=${PROFILE}"
+      - "JAVA_OPTS=-Xmx1g -Xms1g -XX:MaxPermSize=512m"
+    env_file:
+      - .env
+    image: "carp-ws:${PROFILE}"
+    ports:
+      - "${CAWS_PORT}:${CAWS_PORT}"
+    profiles:
+      - production
+      - staging
+      - testing
+      - development
+      - local
+    volumes:
+      - "/data/carp/storage/${PROFILE}:/home/carp/storage/${PROFILE}"
+
+  rabbitmq: &rabbitmq
+    <<: *carp-base-config
+    container_name: "carp-rabbitmq-${PROFILE}"
+    environment:
+      - "RABBITMQ_DEFAULT_USER=${ADMIN_USER}"
+      - "RABBITMQ_DEFAULT_PASS=${ADMIN_PASSWORD}"
+    hostname: "rabbitmq-${PROFILE}"
+    image: rabbitmq:3-management
+    profiles:
+      - production
+      - staging
+      - testing
+      - development
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq/data
+      - ./deployment/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
+      - ./deployment/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins
+
+  rabbitmq-local:
+    <<: *rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+      - "15692:15692"
+    profiles:
+      - local
+
+  postgres: &postgres
+    <<: *carp-base-config
+    container_name: "carp-postgres-${PROFILE}"
+    environment:
+      - "POSTGRES_USER=${ADMIN_USER}"
+      - "POSTGRES_PASSWORD=${ADMIN_PASSWORD}"
+      - PGDATA=/var/lib/postgresql/data
+    hostname: "carp-postgres-${PROFILE}"
+    image: postgres:17
+    profiles:
+      - production
+      - staging
+      - testing
+      - development
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./deployment/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  postgres-local:
+    <<: *postgres
+    ports:
+      - "5432:5432"
+    profiles:
+      - local
+
+  keycloak: &keycloak
+    <<: [*carp-base-config]
+    container_name: "carp-keycloak-${PROFILE}"
+    environment:
+      - "KEYCLOAK_ADMIN=${ADMIN_USER}"
+      - "KEYCLOAK_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
+      - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
+    image: quay.io/keycloak/keycloak:25.0.6
+    ports:
+      - "${KC_PORT}:8080"
+    profiles:
+      - base
+    volumes:
+      - ./deployment/keycloak/carp-realm.json:/opt/keycloak/data/import/carp-realm.json
+      - ./deployment/keycloak/carp-theme.jar:/opt/keycloak/providers/carp-theme.jar
+      - ./deployment/keycloak/magic-links.jar:/opt/keycloak/providers/magic-links.jar
+      - keycloak:/opt/keycloak/data
+
+  keycloak-dev:
+    <<: [*keycloak, *keycloak-dev-commands]
+    mem_limit: 1024m
+    profiles:
+      - staging
+      - testing
+      - development
+      - local
+
+  keycloak-prod:
+    <<: [*keycloak, *keycloak-prod-commands]
+    mem_limit: 3072m
+    profiles:
+      - production
+
+  mailhog:
+      <<: *carp-base-config
+      image: mailhog/mailhog
+      container_name: "carp-mailhog-${PROFILE}"
+      ports:
+        - "1025:1025" # Puerto SMTP (para Keycloak)
+        - "8025:8025" # Interfaz web
+      profiles:
+        - production
+        - staging
+        - testing
+        - development
+        - local
+        
+  prometheus:
+    <<: *carp-base-config
+    container_name: "carp-prometheus"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    image: prom/prometheus:latest
+    ports:
+      - "${PROMETHEUS_PORT}:9090"
+    profiles:
+      - production
+    volumes:
+      - ./deployment/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+
+  grafana:
+    <<: *carp-base-config
+    container_name: "carp-grafana"
+    environment:
+      - "GF_SECURITY_ADMIN_USER=${ADMIN_USER}"
+      - "GF_SECURITY_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
+    image: grafana/grafana:latest
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    profiles:
+      - production
+    volumes:
+      - ./deployment/monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - ./deployment/monitoring/grafana/dashboards:/var/lib/grafana/dashboards
+      - ./deployment/monitoring/grafana/grafana.ini:/etc/grafana/grafana.ini
+
+  carp-mirroring:
+    <<: *carp-base-config
+    build:
+      context: ../gluconext-carp-webservices/mirroring
+      dockerfile: Dockerfile
+    container_name: "carp-mirroring-${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=carp-postgres-${PROFILE} 
+      - DB_NAME=carp 
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq-${PROFILE}
+      - RABBIT_USER=${ADMIN_USER}      
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    volumes:
+      - mirroring-state:/app/state_data
+    depends_on:
+      - postgres-local
+    profiles:
+      - local
+      
+  glucose-processor:
+    <<: *carp-base-config
+    build:
+      context: ../gluconext-data-processors/glucose-processor
+      dockerfile: Dockerfile
+    container_name: "carp-glucose-processor-${PROFILE}"
+    restart: unless-stopped
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=carp-postgres-${PROFILE}
+      - DB_NAME=carp_predictions
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq-local
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    depends_on:
+      - postgres-local
+      - rabbitmq-local
+    profiles:
+      - local
+      
+  node-exporter:
+    <<: *carp-base-config
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    container_name: "carp-node-exporter"
+    image: prom/node-exporter:latest
+    profiles:
+      - production
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+
+networks:
+  carp:
+    external: true
+    name: "carp-${PROFILE}"
+    driver: bridge
+
+volumes:
+  rabbitmq:
+    name: "rabbitmq-${PROFILE}"
+    external: true
+  postgres:
+    name: "postgres-${PROFILE}"
+    external: true
+  keycloak:
+    name: "keycloak-${PROFILE}"
+    external: true
+  prometheus:
+    name: "prometheus-${PROFILE}"
+    external: true
+  mirroring-state:
+    name: "mirroring-state-${PROFILE}"
