@@ -185,7 +185,7 @@ services:
   carp-mirroring:
     <<: *carp-base-config
     build:
-      context: ../gluconext-carp-webservices/mirroring
+      context: ../gluconext-data-processors/mirroring
       dockerfile: Dockerfile
     container_name: "carp-mirroring-${PROFILE}"
     environment:
@@ -207,7 +207,7 @@ services:
   glucose-processor:
     <<: *carp-base-config
     build:
-      context: ../gluconext-data-processors/glucose-processor
+      context: ../gluconext-data-processors/processors/glucose-processor
       dockerfile: Dockerfile
     container_name: "carp-glucose-processor-${PROFILE}"
     restart: unless-stopped
@@ -225,6 +225,25 @@ services:
       - rabbitmq-local
     profiles:
       - local
+      
+  doctor-gateway:
+    build:
+      context: ../gluconext-api-services/gateways/doctor-gateway
+      dockerfile: Dockerfile
+    container_name: "gluconext-doctor-gateway"
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - KEYCLOAK_HOST=${KC_HOST}
+      - KEYCLOAK_PORT=${KC_PORT}
+    depends_on:
+      - keycloak-dev
+    networks:
+      - carp
+    profiles:
+       - local
       
   node-exporter:
     <<: *carp-base-config
