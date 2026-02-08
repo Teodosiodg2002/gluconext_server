@@ -187,7 +187,7 @@ services:
     build:
       context: ../gluconext-data-processors/mirroring
       dockerfile: Dockerfile
-    container_name: "carp-mirroring-${PROFILE}"
+    container_name: "gluconext-mirroring-${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
       - DB_HOST=carp-postgres-${PROFILE} 
@@ -209,7 +209,7 @@ services:
     build:
       context: ../gluconext-data-processors/processors/glucose-processor
       dockerfile: Dockerfile
-    container_name: "carp-glucose-processor-${PROFILE}"
+    container_name: "gluconext-glucose-processor-${PROFILE}"
     restart: unless-stopped
     environment:
       - PROFILE=${PROFILE}
@@ -244,7 +244,24 @@ services:
       - carp
     profiles:
        - local
-      
+
+  gluconext-webapp:
+    <<: *carp-base-config
+    build:
+      context: ../gluconext-webapp
+      dockerfile: Dockerfile
+    container_name: "gluconext-webapp-${PROFILE}"
+    ports:
+      - "${WEBAPP_PORT:-80}:80"
+    depends_on:
+      - carp-ws
+    profiles:
+      - production
+      - staging
+      - testing
+      - development
+      - local
+
   node-exporter:
     <<: *carp-base-config
     command:
