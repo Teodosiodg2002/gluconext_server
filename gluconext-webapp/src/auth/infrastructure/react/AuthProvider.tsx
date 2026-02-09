@@ -1,11 +1,4 @@
-import {
-    createContext,
-    useContext,
-    useEffect,
-    useState,
-    useMemo,
-    type ReactNode,
-} from 'react';
+import {createContext, useContext, useEffect, useState, useMemo, type ReactNode} from 'react';
 import type { AuthPort } from '../../domain/port/AuthPort';
 import { LoginUseCase } from '../../application/usecase/loginUseCase';
 import { LogoutUseCase } from '../../application/usecase/logoutUseCase';
@@ -17,6 +10,7 @@ interface AuthContextValue {
     token: string | undefined;
     login: () => Promise<void>;
     logout: () => Promise<void>;
+    getToken: () => string | undefined;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -56,12 +50,17 @@ function AuthProvider({ authPort, onInit, children }: AuthProviderProps) {
         setIsAuthenticated(false);
     };
 
+    const getToken = () => {
+        return useCases.getToken.execute();
+    }
+
     const value: AuthContextValue = {
         isAuthenticated,
         isLoading,
         token: useCases.getToken.execute(),
         login,
         logout,
+        getToken
     };
 
     return (

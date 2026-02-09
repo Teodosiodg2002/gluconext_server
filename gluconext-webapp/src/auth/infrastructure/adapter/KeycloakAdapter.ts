@@ -31,6 +31,7 @@ class KeycloakAdapter implements AuthPort {
     }
 
     getToken(): string | undefined {
+        console.log(`KeycloakAdapter: Returning token: ${this.keycloak.token}`); // Debug log
         return this.keycloak.token;
     }
 

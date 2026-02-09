@@ -105,6 +105,7 @@ services:
     environment:
       - "KEYCLOAK_ADMIN=${ADMIN_USER}"
       - "KEYCLOAK_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
+      - "KEYCLOAK_HTTP_COOKIE_SAMESITE=none"
       - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
     image: quay.io/keycloak/keycloak:25.0.6
     ports:

@@ -1,11 +1,30 @@
-import { StrictMode } from 'react'
+import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import { AuthProvider, useAuth } from './auth/infrastructure/react/AuthProvider';
 import { KeycloakAdapter } from './auth/infrastructure/adapter/KeycloakAdapter';
 
 function App() {
-  const { isAuthenticated, isLoading, login, logout } = useAuth();
+  const { isAuthenticated, isLoading, login, logout, getToken } = useAuth();
+
+  const [apiResponse, setApiResponse] = useState<string | null>(null);
+
+  const testApigateway = async () => {
+    try {
+      const response = await fetch('http://localhost:9090/api/test', {
+        headers: {
+          Authorization: `Bearer ${getToken()}`,
+        },
+      });
+      const data = await response.json();
+      alert(`API Gateway Response: ${data.message}`);
+      setApiResponse(data.message);
+    } catch (error) {
+      alert(`Error connecting to API Gateway: ${error}`);
+      
+      setApiResponse('Error connecting to API Gateway');
+    }
+  }
 
   if (isLoading) {
     return (
@@ -39,6 +58,16 @@ function App() {
       >
         Cerrar sesión
       </button>
+      <button
+        onClick={testApigateway}
+        className="rounded-lg bg-gray-600 px-6 py-2 text-white hover:bg-gray-700">
+        Probar API Gateway
+      </button>
+      {apiResponse && (
+        <div className="mt-4 rounded-lg bg-gray-100 p-4">
+          <p className="text-gray-800">{apiResponse}</p>
+        </div>
+      )}
     </div>
   );
 }
