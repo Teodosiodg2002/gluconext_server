@@ -40,9 +40,6 @@ services:
       - "${CAWS_PORT}:${CAWS_PORT}"
     profiles:
       - production
-      - staging
-      - testing
-      - development
       - local
     volumes:
       - "/data/carp/storage/${PROFILE}:/home/carp/storage/${PROFILE}"
@@ -57,9 +54,6 @@ services:
     image: rabbitmq:3-management
     profiles:
       - production
-      - staging
-      - testing
-      - development
     volumes:
       - rabbitmq:/var/lib/rabbitmq/data
       - ./deployment/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
@@ -85,9 +79,6 @@ services:
     image: postgres:17
     profiles:
       - production
-      - staging
-      - testing
-      - development
     volumes:
       - postgres:/var/lib/postgresql/data
       - ./deployment/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -101,17 +92,17 @@ services:
 
   keycloak: &keycloak
     <<: [*carp-base-config]
-    container_name: "carp-keycloak-${PROFILE}"
+    # container_name removed to avoid conflict with keycloak-dev
     environment:
       - "KEYCLOAK_ADMIN=${ADMIN_USER}"
       - "KEYCLOAK_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
       - "KEYCLOAK_HTTP_COOKIE_SAMESITE=none"
       - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
     image: quay.io/keycloak/keycloak:25.0.6
-    ports:
-      - "${KC_PORT}:8080"
     profiles:
       - base
+    ports:
+      - "${KC_PORT}:8080"
     volumes:
       - ./deployment/keycloak/carp-realm.json:/opt/keycloak/data/import/carp-realm.json
       - ./deployment/keycloak/carp-theme.jar:/opt/keycloak/providers/carp-theme.jar
@@ -122,9 +113,6 @@ services:
     <<: [*keycloak, *keycloak-dev-commands]
     mem_limit: 1024m
     profiles:
-      - staging
-      - testing
-      - development
       - local
 
   keycloak-prod:
@@ -142,9 +130,6 @@ services:
         - "8025:8025" # Interfaz web
       profiles:
         - production
-        - staging
-        - testing
-        - development
         - local
         
   prometheus:
@@ -204,6 +189,7 @@ services:
       - postgres-local
     profiles:
       - local
+      - production
       
   glucose-processor:
     <<: *carp-base-config
@@ -245,7 +231,23 @@ services:
       - carp
     profiles:
        - local
+       - production
 
+
+  data-api-composer:
+    build:
+      context: ../gluconext-api-services/data-api-composer
+      dockerfile: Dockerfile
+    container_name: "gluconext-data-api-composer"
+    restart: unless-stopped
+    ports:
+      - "5120:5120"
+    networks:
+      - carp
+    profiles:
+       - local
+       - production
+       
   gluconext-webapp:
     <<: *carp-base-config
     build:
@@ -258,9 +260,6 @@ services:
       - carp-ws
     profiles:
       - production
-      - staging
-      - testing
-      - development
       - local
 
   node-exporter:
