@@ -64,9 +64,16 @@ elif [[ "$OSTYPE" == "darwin"* ]]; then
 fi
 
 if [ "$REMOVE" = true ]; then
-    # If the -r flag is provided, remove the container and untag the image
-    remove_container_and_untag_image "carp-ws-${PROFILE}" "carp-ws:${PROFILE}"
-    remove_container_and_untag_image "carp-mirroring-${PROFILE}" "carp-mirroring:${PROFILE}"
+  # Elimina contenedores e imágenes principales
+  remove_container_and_untag_image "carp-ws-${PROFILE}" "carp-ws:${PROFILE}"
+  remove_container_and_untag_image "carp-mirroring-${PROFILE}" "carp-mirroring:${PROFILE}"
+  remove_container_and_untag_image "gluconext-glucose-processor-${PROFILE}" "gluconext-glucose-processor:${PROFILE}"
+  remove_container_and_untag_image "gluconext-doctor-gateway" "gluconext-doctor-gateway:${PROFILE}"
+  remove_container_and_untag_image "gluconext-webapp-${PROFILE}" "gluconext-webapp:${PROFILE}"
+  remove_container_and_untag_image "gluconext-data-api-composer-${PROFILE}" "gluconext-data-api-composer:${PROFILE}"
+
+  # Hace un docker compose down para asegurar limpieza total
+  docker compose --profile "${PROFILE}" -p "gluconext-${PROFILE}" down
 fi
 
 # Instantiate containers
