@@ -1,14 +1,21 @@
-from fastapi import APIRouter, Query
-from typing import Optional, List
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+from typing import Optional
 from datetime import datetime
+from domain.glucose import GlucoseCriteria
+from .glucose_repository import GlucoseRepository
 
 router = APIRouter()
 
-@router.get("/glucose-data")
-def get_glucose_data(
-    user_id: Optional[str] = Query(None),
-    start_date: Optional[datetime] = Query(None),
-    end_date: Optional[datetime] = Query(None)
-):
-    filtered_data = []
-    return filtered_data
+class GlucoseSearchRequest(BaseModel):
+    user_id: Optional[str] = None
+    start_date: Optional[datetime] = None
+    end_date: Optional[datetime] = None
+
+@router.post("/glucose-data")
+def get_glucose_data(request: GlucoseSearchRequest):
+    criteria = GlucoseCriteria(user_id=request.user_id, start_date=request.start_date, end_date=request.end_date)
+    repository = GlucoseRepository()
+    records = repository.fetch(criteria)
+    return [record.to_dict() for record in records]

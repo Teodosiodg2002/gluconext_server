@@ -235,21 +235,6 @@ services:
        - local
        - production
 
-
-  data-api-composer:
-    build:
-      context: ../gluconext-api-services/data-api-composer
-      dockerfile: Dockerfile
-    container_name: "gluconext-data-api-composer"
-    restart: unless-stopped
-    ports:
-      - "5120:5120"
-    networks:
-      - carp
-    profiles:
-       - local
-       - production
-       
   gluconext-webapp:
     <<: *carp-base-config
     build:
@@ -280,6 +265,7 @@ services:
       - postgres-local
     profiles:
       - local
+      - production
 
   node-exporter:
     <<: *carp-base-config
