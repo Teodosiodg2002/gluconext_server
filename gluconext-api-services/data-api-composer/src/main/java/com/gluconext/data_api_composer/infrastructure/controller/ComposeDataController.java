@@ -1,10 +1,11 @@
 package com.gluconext.data_api_composer.infrastructure.controller;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.gluconext.data_api_composer.usecase.GetDataUseCase;
+import com.gluconext.data_api_composer.application.usecase.GetDataUseCase;
+import com.gluconext.data_api_composer.infrastructure.controller.model.GlucoseSearchRequest;
 
 @RestController
 public class ComposeDataController {
@@ -14,9 +15,8 @@ public class ComposeDataController {
         this.getDataUseCase = getDataUseCase;
     }
 
-    @GetMapping("/data/{userId}")
-    public String getData(@PathVariable String userId) {
-        System.out.println("ComposeDataController: Recibida solicitud para userId=" + userId);
-        return getDataUseCase.getGlucoseData(userId);
+    @PostMapping("/data/search")
+    public String searchData(@RequestBody GlucoseSearchRequest request) {
+        return getDataUseCase.getGlucoseData(request.getUserId(), request.getStartDate(), request.getEndDate());
     }
 }
