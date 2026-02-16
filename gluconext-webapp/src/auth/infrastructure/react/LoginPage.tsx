@@ -8,7 +8,7 @@ export const LoginPage = () => {
 
   const testApigateway = async () => {
     try {
-      const response = await fetch('http://localhost:9090/api/test', {
+      const response = await fetch('http://192.168.1.141:9090/api/data/search', {
         headers: {
           Authorization: `Bearer ${getToken()}`,
         },
