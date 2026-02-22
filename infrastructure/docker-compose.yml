@@ -27,7 +27,7 @@ services:
   carp-ws:
     <<: *carp-base-config
     build:
-      context: ../gluconext-carp-webservices
+      context: ../carp-services/gluconext-carp-webservices
       dockerfile: Dockerfile
     container_name: "carp-ws-${PROFILE}"
     environment:
@@ -171,7 +171,7 @@ services:
   carp-mirroring:
     <<: *carp-base-config
     build:
-      context: ../gluconext-data-processors/mirroring
+      context: ../carp-services/mirroring
       dockerfile: Dockerfile
     container_name: "gluconext-mirroring-${PROFILE}"
     image: "gluconext-mirroring:${PROFILE}"
@@ -195,7 +195,7 @@ services:
   glucose-processor:
     <<: *carp-base-config
     build:
-      context: ../gluconext-data-processors/processors/glucose-processor
+      context: ../processors/glucose-processor
       dockerfile: Dockerfile
     container_name: "gluconext-glucose-processor-${PROFILE}"
     image: "gluconext-glucose-processor:${PROFILE}"
@@ -217,7 +217,7 @@ services:
   doctor-gateway:
     <<: *carp-base-config
     build:
-      context: ../gluconext-api-services/gateways/doctor-gateway
+      context: ../api-services/gateways/doctor-gateway
       dockerfile: Dockerfile
     container_name: "gluconext-doctor-gateway"
     image: "gluconext-doctor-gateway:${PROFILE}"
@@ -238,7 +238,7 @@ services:
   gluconext-webapp:
     <<: *carp-base-config
     build:
-      context: ../gluconext-webapp
+      context: ../webapps/gluconext-webapp
       dockerfile: Dockerfile
     container_name: "gluconext-webapp-${PROFILE}"
     image: "gluconext-webapp:${PROFILE}"
@@ -249,11 +249,26 @@ services:
     profiles:
       - production
       - local
+  
+  carp-portal:
+    <<: *carp-base-config
+    build:
+      context: ../webapps/carp-portal
+      dockerfile: Dockerfile
+    container_name: "carp-portal-${PROFILE}"
+    image: "carp-portal:${PROFILE}"
+    ports:
+      - "${PORTAL_PORT:-3000}:3000"
+    depends_on:
+      - carp-ws
+    profiles:
+      - production
+      - local
 
   data-api-composer:
     <<: *carp-base-config
     build:
-      context: ../gluconext-api-services/data-api-composer
+      context: ../api-services/data-api-composer
       dockerfile: Dockerfile
     container_name: "gluconext-data-api-composer-${PROFILE}"
     image: "gluconext-data-api-composer:${PROFILE}"

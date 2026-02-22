@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class DoctorGatewayApplication {
 
 	public static void main(String[] args) {
+		System.out.println("Starting Doctor Gateway Application...");
 		SpringApplication.run(DoctorGatewayApplication.class, args);
 	}
 

@@ -55,6 +55,8 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://192.168.1.141:5173");
+        config.addAllowedOrigin("http://localhost:3000");
+        config.addAllowedOrigin("http://192.168.1.141:3000");
         config.addAllowedMethod("*");
         config.addAllowedHeader("Authorization");
         config.addAllowedHeader("Content-Type");
