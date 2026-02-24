@@ -259,6 +259,8 @@ services:
     image: "carp-portal:${PROFILE}"
     ports:
       - "${PORTAL_PORT:-3000}:3000"
+    environment:
+      - BACKEND_URL=http://carp-ws:${CAWS_PORT:-8087}
     depends_on:
       - carp-ws
     profiles:
