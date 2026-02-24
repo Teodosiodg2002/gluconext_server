@@ -7,10 +7,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.gluconext.patientsdoctor.application.GetPatientsUseCase;
-import com.gluconext.patientsdoctor.domain.model.PatientDoctor;
+import com.gluconext.patientsdoctor.domain.model.Patient;
 
 @RestController
-@RequestMapping("/api/doctor-patient")
+@RequestMapping("/api/patient-doctor")
 public class GetPatientsController {
     private GetPatientsUseCase getPatientsUsecase;
 
@@ -19,7 +19,7 @@ public class GetPatientsController {
     }
 
     @GetMapping("/patients")
-    public List<PatientDoctor> getPatients() {
+    public List<Patient> getPatients() {
         return getPatientsUsecase.getPatients();
     }
 }

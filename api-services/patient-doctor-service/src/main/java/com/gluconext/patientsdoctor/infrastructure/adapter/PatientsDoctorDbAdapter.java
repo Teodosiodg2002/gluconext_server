@@ -26,12 +26,22 @@ public class PatientsDoctorDbAdapter implements PatientsDoctorPort {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public void create(PatientDoctor patientDoctor) {
+        repository.save(toEntity(patientDoctor));
+    }
+
     private PatientDoctor toDomain(PatientDoctorEntity entity) {
         return new PatientDoctor(
                 entity.getPatientId(),
                 entity.getDoctorId(),
+                entity.getStudyId(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
+    }
+    
+    private PatientDoctorEntity toEntity(PatientDoctor patientDoctor) {
+        return new PatientDoctorEntity(patientDoctor.patientId(), patientDoctor.doctorId(), patientDoctor.studyId());
     }
 }

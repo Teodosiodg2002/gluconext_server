@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 
 /**
@@ -24,11 +26,21 @@ public class PatientDoctorEntity {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @PrePersist
+    void prePersist() {
+        this.updatedAt = this.createdAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    void preUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public PatientDoctorEntity() {
     }
 
-    public PatientDoctorEntity(String patientId, String doctorId) {
-        this.id = new PatientDoctorId(patientId, doctorId);
+    public PatientDoctorEntity(String patientId, String doctorId, String studyId) {
+        this.id = new PatientDoctorId(patientId, doctorId, studyId);
     }
 
     public PatientDoctorEntity(PatientDoctorId id) {
@@ -49,6 +61,10 @@ public class PatientDoctorEntity {
 
     public String getDoctorId() {
         return id != null ? id.getDoctorId() : null;
+    }
+
+    public String getStudyId() {
+        return id != null ? id.getStudyId() : null;
     }
 
     public LocalDateTime getCreatedAt() {

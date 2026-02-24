@@ -1,22 +1,23 @@
 package com.gluconext.patientsdoctor.application;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 
-import com.gluconext.patientsdoctor.domain.model.PatientDoctor;
-import com.gluconext.patientsdoctor.domain.port.PatientsDoctorPort;
+import com.gluconext.patientsdoctor.domain.model.Patient;
+import com.gluconext.patientsdoctor.domain.port.UserPort;
 
 @Service
 public class GetPatientsUseCase {
 
-    private final PatientsDoctorPort _port;
+    private final UserPort userPort;
 
-    public GetPatientsUseCase(PatientsDoctorPort port) {
-        this._port = port;
+    public GetPatientsUseCase(UserPort userPort) {
+        this.userPort = userPort;
     }
 
-    public List<PatientDoctor> getPatients() {
-        return _port.findAll();
+    public List<Patient> getPatients() {
+        return userPort.findUsers().stream().filter(user -> user.roles().contains("participant")).collect(Collectors.toList());
     }
 }

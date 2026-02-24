@@ -6,4 +6,5 @@ import com.gluconext.patientsdoctor.domain.model.PatientDoctor;
 
 public interface PatientsDoctorPort {
     List<PatientDoctor> findAll();
+    void create(PatientDoctor patientDoctor);
 }

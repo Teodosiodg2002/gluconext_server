@@ -7,8 +7,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 /**
- * Clave primaria compuesta para la relación paciente-doctor.
- * patientId y doctorId son los IDs de usuario en Keycloak.
+ * Clave primaria compuesta para la relación paciente-doctor-estudio..
  */
 @Embeddable
 public class PatientDoctorId implements Serializable {
@@ -20,13 +19,17 @@ public class PatientDoctorId implements Serializable {
 
     @Column(name = "doctor_id", nullable = false, length = 36)
     private String doctorId;
+    
+    @Column(name = "study_id", nullable = false, length = 36)
+    private String studyId;
 
     public PatientDoctorId() {
     }
 
-    public PatientDoctorId(String patientId, String doctorId) {
+    public PatientDoctorId(String patientId, String doctorId, String studyId) {
         this.patientId = patientId;
         this.doctorId = doctorId;
+        this.studyId = studyId;
     }
 
     public String getPatientId() {
@@ -45,16 +48,24 @@ public class PatientDoctorId implements Serializable {
         this.doctorId = doctorId;
     }
 
+    public String getStudyId() {
+        return studyId;
+    }
+
+    public void setStudyId(String studyId) {
+        this.studyId = studyId;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         PatientDoctorId that = (PatientDoctorId) o;
-        return Objects.equals(patientId, that.patientId) && Objects.equals(doctorId, that.doctorId);
+        return Objects.equals(patientId, that.patientId) && Objects.equals(doctorId, that.doctorId) && Objects.equals(studyId, that.studyId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(patientId, doctorId);
+        return Objects.hash(patientId, doctorId, studyId);
     }
 }

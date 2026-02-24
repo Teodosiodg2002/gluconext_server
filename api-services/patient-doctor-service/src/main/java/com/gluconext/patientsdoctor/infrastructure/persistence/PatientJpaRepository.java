@@ -10,4 +10,5 @@ import com.gluconext.patientsdoctor.infrastructure.persistence.entity.PatientDoc
 public interface PatientJpaRepository extends JpaRepository<PatientDoctorEntity, PatientDoctorId> {
 
     List<PatientDoctorEntity> findAll();
+    PatientDoctorEntity save(PatientDoctorEntity patientDoctorEntity);
 }
