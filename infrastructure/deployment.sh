@@ -66,7 +66,7 @@ fi
 if [ "$REMOVE" = true ]; then
   # Elimina contenedores e imágenes principales
   remove_container_and_untag_image "carp-ws-${PROFILE}" "carp-ws:${PROFILE}"
-  remove_container_and_untag_image "carp-mirroring-${PROFILE}" "carp-mirroring:${PROFILE}"
+  remove_container_and_untag_image "gluconext-mirroring-${PROFILE}" "gluconext-mirroring:${PROFILE}"
   remove_container_and_untag_image "carp-portal-${PROFILE}" "carp-portal:${PROFILE}"
   remove_container_and_untag_image "gluconext-glucose-processor-${PROFILE}" "gluconext-glucose-processor:${PROFILE}"
   remove_container_and_untag_image "gluconext-doctor-gateway" "gluconext-doctor-gateway:${PROFILE}"

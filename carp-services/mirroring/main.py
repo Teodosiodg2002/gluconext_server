@@ -34,9 +34,10 @@ RABBIT_EXCHANGE = "carp_updates"
 
 # Tabla origen
 TABLE_NAME = "data_stream_sequence"
-ID_COLUMN = "id"
-SNAPSHOT_COL_INDEX = 2
-USER_ID_COL_INDEX = 6
+ID_COLUMN = "dsq.id"
+SNAPSHOT_COL_INDEX = 3
+STUDY_ID_COL_INDEX = 2
+USER_ID_COL_INDEX = 1
 
 STATE_FILE = "/app/state_data/mirroring_state.txt"
 
@@ -117,6 +118,7 @@ def process_snapshot(row, rabbit_channel):
         row_id = row[0]
         snapshot = row[SNAPSHOT_COL_INDEX]
         user_id = row[USER_ID_COL_INDEX]
+        study_id = row[STUDY_ID_COL_INDEX]
 
         # Validar que snapshot sea un diccionario
         if not isinstance(snapshot, dict):
@@ -132,6 +134,7 @@ def process_snapshot(row, rabbit_channel):
             if "glucoseconcentration" in data_type.lower():
                 glucose_value = data.get("concentrationMgDl")
                 sensor_time = item.get("sensorStartTime")
+                
 
                 if glucose_value is not None:
                     event_payload = {
@@ -143,7 +146,7 @@ def process_snapshot(row, rabbit_channel):
                         "processed_at": datetime.now().isoformat()
                     }
 
-                    logger.info(f"💉 Glucosa: {glucose_value} mg/dL (Paciente: {user_id})")
+                    logger.info(f"💉 Glucosa: {glucose_value} mg/dL | Study: {study_id} | (Paciente: {user_id})")
 
                     # Publicar a RabbitMQ
                     rabbit_channel.basic_publish(
@@ -175,7 +178,13 @@ def fetch_batch(conn, last_id):
     try:
         cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
         query = f"""
-            SELECT * FROM {TABLE_NAME} 
+            SELECT dsq.id AS sequence_id,
+            dsq.created_by AS user_id,
+            pg.snapshot->'participations'->0->'invitation'->'applicationData'->>'studyId' AS study_id,
+            dsq.snapshot AS snapshot
+            FROM data_stream_sequence dsq
+            JOIN data_stream_ids dsi ON dsq.data_stream_id = dsi.id
+            JOIN participant_groups pg ON pg.snapshot->>'studyDeploymentId' = dsi.study_deployment_id
             WHERE {ID_COLUMN} > %s 
             ORDER BY {ID_COLUMN} ASC 
             LIMIT %s
