@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import patientsDoctorApi from "@Utils/api/patientsDoctorApi";
 
 interface Doctor {
@@ -10,7 +10,13 @@ interface DoctorError {
   message: string;
 }
 
-const useDoctors = () => {
+interface PatientDoctor {
+  patientIds: string[];
+  doctorId: string;
+  studyId: string;
+}
+
+export const useDoctors = () => {
   return useQuery<Doctor[], DoctorError>({
     queryKey: ['doctors'],
     queryFn: async () => {
@@ -20,4 +26,11 @@ const useDoctors = () => {
   });
 };
 
-export default useDoctors;
+export const useCreatePatientDoctor = () => {
+  return useMutation({
+    mutationFn: async (input: PatientDoctor) => {
+      const { data } = await patientsDoctorApi.post('/api/patient-doctor/patient-doctor', input);
+      return data;
+    },
+  });
+};

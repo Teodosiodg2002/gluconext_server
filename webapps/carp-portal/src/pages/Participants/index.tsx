@@ -8,17 +8,16 @@ import AddNewDeploymentModal from './AddNewDeploymentModal';
 import AddParticipantModal from './AddParticipantModal';
 import ImportParticipantsModal from './ImportParticipantsModal';
 import ParticipantsTable from './ParticipantsTable';
+import { useCreatePatientDoctor } from '@Utils/queries/doctors';
 
 const Participants = () => {
+  const createPatientDoctor = useCreatePatientDoctor();
   const [addParticipantModalOpen, setAddParticipantModalOpen] = useState(false);
   const [importParticipantsModalOpen, setImportParticipantsModalOpen] =
     useState(false);
   const [newDeploymentModalOpen, setNewDeploymentModalOpen] = useState(false);
   const [actionNeededModalOpen, setActionNeededModalOpen] = useState(false);
   const [participantsToAdd, setParticipantsToAdd] = useState([]);
-  const [lastGeneratedAnonymousUids, setLastGeneratedAnonymousUids] = useState<
-    string[]
-  >([]);
   const sectionName = {
     name: 'Participants',
     uri: getUri(PageType.PARTICIPANTS),
@@ -67,9 +66,15 @@ const Participants = () => {
       <AddParticipantModal
         open={addParticipantModalOpen}
         onClose={closeAddParticipantModal}
-        onAnonymousParticipantsGenerated={(uids) => {
-          setLastGeneratedAnonymousUids(uids);
-          // Aquí puedes usar los UIDs: enviar a tu API, mostrarlos, etc.
+        onParticipantsIdsGenerated={(participantIds, doctorId) => {
+          createPatientDoctor.mutate({
+            patientIds: participantIds,
+            doctorId: doctorId,
+            studyId: studyId,
+          });
+          console.log('Participant IDs generated (send to your microservice):', participantIds);
+          console.log('Doctor ID:', doctorId);
+          console.log('Study ID:', studyId);
         }}
       />
       <AddNewDeploymentModal

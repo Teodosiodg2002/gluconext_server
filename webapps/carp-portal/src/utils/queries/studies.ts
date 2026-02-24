@@ -461,6 +461,24 @@ export const useDownloadSummary = () => {
   });
 };
 
+/**
+ * Downloads an export file and returns its content as text (e.g. for CSV parsing).
+ * Use this when you need to read the export content in memory instead of triggering a browser download.
+ */
+export const fetchExportContentAsText = async (
+  studyId: string,
+  exportId: string,
+): Promise<string> => {
+  const response = await carpApi.study.exports.download({
+    studyId,
+    exportId,
+  });
+  const blob = new Blob([(response as unknown as { data: Blob }).data], {
+    type: 'text/csv',
+  });
+  return blob.text();
+};
+
 const getCollectionFiles = async (collectionName: string, studyId: string) => {
   try {
     return await carpApi.study.collections.getByName({

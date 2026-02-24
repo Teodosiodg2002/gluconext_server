@@ -8,15 +8,10 @@ import { ModalBox } from './styles';
 type Props = {
   open: boolean;
   onClose: () => void;
-  /** Se invoca con los UIDs de los participantes anónimos recién generados (solo al usar la pestaña "Add anonymous participants"). */
-  onAnonymousParticipantsGenerated?: (uids: string[]) => void;
+  onParticipantsIdsGenerated?: (participantIds: string[], doctorId: string) => void | Promise<void>;
 };
 
-const AddParticipantModal = ({
-  open,
-  onClose,
-  onAnonymousParticipantsGenerated,
-}: Props) => {
+const AddParticipantModal = ({ open, onClose, onParticipantsIdsGenerated }: Props) => {
   const [value, setValue] = useState('Participant');
 
   const handleChange = (event: React.SyntheticEvent, newValue: string) => {
@@ -37,13 +32,17 @@ const AddParticipantModal = ({
             <Tab label="Add anonymous participants" value="Anonymous" />
           </Tabs>
           <TabPanel value="Participant">
-            <AddParticipantContent open={open} onClose={onClose} />
+            <AddParticipantContent 
+              open={open}
+              onClose={onClose}
+              onParticipantsIdsGenerated={onParticipantsIdsGenerated}
+            />
           </TabPanel>
           <TabPanel value="Anonymous">
             <AddAnonymousParticipantsContent
               open={open}
               onClose={onClose}
-              onParticipantsGenerated={onAnonymousParticipantsGenerated}
+              onParticipantIdsGenerated={onParticipantsIdsGenerated}
             />
           </TabPanel>
         </TabContext>

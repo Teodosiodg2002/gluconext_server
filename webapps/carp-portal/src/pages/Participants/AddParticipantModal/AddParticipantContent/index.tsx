@@ -13,18 +13,19 @@ import {
   ModalTitle,
   Spinner,
 } from '../styles';
-import useDoctors from '@Utils/queries/doctors';
+import {useDoctors} from '@Utils/queries/doctors';
 
 type Props = {
   open: boolean;
   onClose: () => void;
+  onParticipantsIdsGenerated?: (participantIds: string[], doctorId: string) => void | Promise<void>;
 };
 
 const validationSchema = yup.object({
   email: yup.string().required('Email is required'),
 });
 
-const AddParticipantContent = ({ open, onClose }: Props) => {
+const AddParticipantContent = ({ open, onClose, onParticipantsIdsGenerated }: Props) => {
   const { id: studyId } = useParams();
   const { data: doctors, isLoading: isDoctorsLoading } = useDoctors();
 
@@ -36,8 +37,11 @@ const AddParticipantContent = ({ open, onClose }: Props) => {
       doctor: '',
     },
     validationSchema,
-    onSubmit: (values) => {
-      addParticipant.mutate(values.email);
+    onSubmit: async (values) => {
+      const participant = await addParticipant.mutateAsync(values.email);
+      if (onParticipantsIdsGenerated) {
+        onParticipantsIdsGenerated([participant.id.toString()], values.doctor);
+      }
     },
   });
 

@@ -1,15 +1,6 @@
 import { useRedirectURIs } from '@Utils/queries/auth';
-import {
-  getAnonymousParticipantUids,
-  toParticipantAccountArray,
-  useGenerateAnonymousAccounts,
-  useParticipantsAccounts,
-} from '@Utils/queries/participants';
-import type {
-  PaginatedParticipantAccounts,
-  ParticipantAccount,
-} from '@carp-dk/client';
-import { useStudyDetails } from '@Utils/queries/studies';
+import { useGenerateAnonymousAccounts } from '@Utils/queries/participants';
+import { useStudyDetails, useExports, fetchExportContentAsText } from '@Utils/queries/studies';
 import { patternToRegex } from '@Utils/utility';
 import {
   FormHelperText,
@@ -24,9 +15,8 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { addDays, endOfDay, startOfDay } from 'date-fns';
 import { enGB } from 'date-fns/locale/en-GB';
 import { useFormik } from 'formik';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import * as yup from 'yup';
 import {
   CancelButton,
@@ -38,16 +28,28 @@ import {
   SecondaryCellText,
   Spinner,
 } from '../styles';
-import useDoctors from '@Utils/queries/doctors';
+import { useDoctors } from '@Utils/queries/doctors';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSnackbar } from '@Utils/snackbar';
 
-const POLL_INTERVAL_MS = 2000;
-const POLL_TIMEOUT_MS = 60000;
+const CSV_HEADER_USERNAME = 'username';
+
+/** Parse CSV text and return the values of the first column (username). */
+function parseUsernameColumnFromCsv(csvText: string): string[] {
+  const lines = csvText.trim().split(/\r?\n/).filter(Boolean);
+  if (lines.length < 2) return [];
+  const header = lines[0].toLowerCase();
+  const usernameIndex = header.split(',').findIndex((h) => h.trim() === CSV_HEADER_USERNAME);
+  if (usernameIndex === -1) {
+    return lines.slice(1).map((line) => line.split(',')[0].trim());
+  }
+  return lines.slice(1).map((line) => line.split(',')[usernameIndex].trim());
+}
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  /** Se invoca con los UIDs (username) de los participantes anónimos recién generados cuando están disponibles. */
-  onParticipantsGenerated?: (uids: string[]) => void;
+  onParticipantIdsGenerated?: (participantIds: string[], doctorId: string) => void | Promise<void>;
 };
 
 const validationSchema = yup.object({
@@ -79,14 +81,11 @@ const validationSchema = yup.object({
   doctor: yup.string().required('Doctor is required'),
 });
 
-const AddAnonymousParticipantsContent = ({
-  open,
-  onClose,
-  onParticipantsGenerated,
-}: Props) => {
+const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenerated }: Props) => {
   const { id: studyId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { setSnackbarError } = useSnackbar();
 
   const { data: studyDetails, isLoading: isStudyDetailsLoading } =
     useStudyDetails(studyId);
@@ -94,12 +93,14 @@ const AddAnonymousParticipantsContent = ({
     useRedirectURIs();
   const generateAnonymousAccounts = useGenerateAnonymousAccounts(studyId);
   const { data: doctors, isLoading: isDoctorsLoading } = useDoctors();
-  useParticipantsAccounts(studyId); // para tener la query en caché al hacer refetch
+  const { data: exports = [], refetch: refetchExports } = useExports(studyId);
 
-  const [preDefinedUriMap, setPreDefinedUriMap] = useState({});
-  const [notMappedClientNames, setNotMappedClientNames] = useState<string[]>(
-    [],
-  );
+  const [exportIdToTrack, setExportIdToTrack] = useState<string | null>(null);
+  const [isFetchingIds, setIsFetchingIds] = useState(false);
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isMountedRef = useRef(true);
+  const [preDefinedUriMap, setPreDefinedUriMap] = useState<Record<string, string>>({});
+  const [notMappedClientNames, setNotMappedClientNames] = useState<string[]>([]);
 
   const addAnonymousParticipantFormik = useFormik({
     initialValues: {
@@ -124,16 +125,7 @@ const AddAnonymousParticipantsContent = ({
         return;
       }
       try {
-        const previousData = queryClient.getQueryData([
-          'participantsAccounts',
-          studyId,
-        ]) as ParticipantAccount[] | PaginatedParticipantAccounts | undefined;
-        const previousAccounts = toParticipantAccountArray(previousData);
-        const previousAnonymousUids = new Set(
-          getAnonymousParticipantUids(previousAccounts),
-        );
-
-        await generateAnonymousAccounts.mutateAsync({
+        const exportCreated = await generateAnonymousAccounts.mutateAsync({
           participantRoleName: values.role,
           expirationSeconds: Math.floor(
             (values.expiryDate.getTime() - Date.now()) / 1000,
@@ -142,27 +134,38 @@ const AddAnonymousParticipantsContent = ({
           redirectUri: values.redirectUri.toString(),
           clientId: values.clientId.toString(),
         });
-
-        const expectedCount = values.numberOfParticipants;
-        const deadline = Date.now() + POLL_TIMEOUT_MS;
-
-        while (Date.now() < deadline) {
-          await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-          await queryClient.refetchQueries({
-            queryKey: ['participantsAccounts', studyId],
-          });
-          const data = queryClient.getQueryData([
-            'participantsAccounts',
-            studyId,
-          ]) as ParticipantAccount[] | PaginatedParticipantAccounts | undefined;
-          const accounts = toParticipantAccountArray(data);
-          const currentAnonymousUids = getAnonymousParticipantUids(accounts);
-          const newUids = currentAnonymousUids.filter(
-            (uid) => !previousAnonymousUids.has(uid),
+        const exportId =
+          exportCreated?.id ??
+          (exportCreated as unknown as Record<string, unknown>)?.id as string | undefined;
+        if (exportId && isMountedRef.current) {
+          setExportIdToTrack(exportId);
+        } else if (isMountedRef.current) {
+          await new Promise((r) => setTimeout(r, 500));
+          const { data: list } = await refetchExports();
+          const exportsList = Array.isArray(list) ? list : [];
+          const inProgress = exportsList.find(
+            (e: { status?: string }) => e.status === 'IN_PROGRESS',
           );
-          if (newUids.length >= expectedCount) {
-            onParticipantsGenerated?.(newUids);
-            break;
+          const newest =
+            exportsList.length > 0
+              ? [...exportsList].sort(
+                  (a, b) =>
+                    String(
+                      (b as { created_at?: unknown }).created_at ?? '',
+                    ).localeCompare(
+                      String(
+                        (a as { created_at?: unknown }).created_at ?? '',
+                      ),
+                    ),
+                )[0]
+              : null;
+          const toTrack = inProgress ?? newest;
+          const trackId = toTrack && (toTrack as { id?: string }).id;
+          if (trackId && isMountedRef.current) {
+            setExportIdToTrack(trackId);
+          } else {
+            onClose();
+            navigate(`/studies/${studyId}/export`);
           }
         }
       } catch (error) {
@@ -177,17 +180,110 @@ const AddAnonymousParticipantsContent = ({
   };
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      setExportIdToTrack(null);
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
+    }
+  }, [open]);
+
+  const finishWithParticipantIds = useCallback(
+    async (participantIds: string[], doctorId: string) => {
+      if (onParticipantIdsGenerated) {
+        await Promise.resolve(
+          onParticipantIdsGenerated(participantIds, doctorId),
+        );
+      }
+      setExportIdToTrack(null);
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
+      onClose();
+      navigate(`/studies/${studyId}/export`);
+    },
+    [onParticipantIdsGenerated, onClose, navigate, studyId],
+  );
+
+  useEffect(() => {
+    if (!exportIdToTrack || !studyId) return;
+
+    const doctorId = addAnonymousParticipantFormik.values.doctor;
+
+    const checkExportStatus = async () => {
+      await refetchExports();
+      const list = queryClient.getQueryData<typeof exports>(['exports', studyId]);
+      const exp = Array.isArray(list)
+        ? list.find((e: { id: string }) => e.id === exportIdToTrack)
+        : undefined;
+      if (!exp || !isMountedRef.current) return;
+      const status = (exp as { status?: string }).status;
+      if (status === 'ERROR') {
+        setSnackbarError('Export failed. Please try again.');
+        setExportIdToTrack(null);
+        if (pollingRef.current) {
+          clearInterval(pollingRef.current);
+          pollingRef.current = null;
+        }
+        return;
+      }
+      if (status === 'AVAILABLE') {
+        if (pollingRef.current) {
+          clearInterval(pollingRef.current);
+          pollingRef.current = null;
+        }
+        setIsFetchingIds(true);
+        try {
+          const csvText = await fetchExportContentAsText(
+            studyId,
+            exportIdToTrack,
+          );
+          const participantIds = parseUsernameColumnFromCsv(csvText);
+          if (isMountedRef.current) {
+            await finishWithParticipantIds(participantIds, doctorId);
+          }
+        } catch (err) {
+          if (isMountedRef.current) {
+            setSnackbarError('Could not read participant IDs from export.');
+            setExportIdToTrack(null);
+          }
+        } finally {
+          if (isMountedRef.current) setIsFetchingIds(false);
+        }
+      }
+    };
+
+    checkExportStatus();
+    pollingRef.current = setInterval(() => {
+      checkExportStatus();
+    }, 3000);
+
+    return () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
+    };
+  }, [exportIdToTrack, studyId, queryClient, setSnackbarError, finishWithParticipantIds, refetchExports]);
+
+  useEffect(() => {
     return () => {
       addAnonymousParticipantFormik.resetForm();
     };
   }, [open]);
-
-  useEffect(() => {
-    if (generateAnonymousAccounts.isSuccess) {
-      onClose();
-      navigate(`/studies/${studyId}/export`);
-    }
-  }, [generateAnonymousAccounts.isSuccess]);
 
   useEffect(() => {
     if (!redirectURIs) return;
@@ -431,7 +527,7 @@ const AddAnonymousParticipantsContent = ({
         <CancelButton variant="text" onClick={onClose}>
           Cancel
         </CancelButton>
-        {generateAnonymousAccounts.isPending ? (
+        {generateAnonymousAccounts.isPending || exportIdToTrack !== null || isFetchingIds ? (
           <DoneButton variant="contained" sx={{ elevation: 0 }} type="submit">
             <Spinner size={20} />
           </DoneButton>

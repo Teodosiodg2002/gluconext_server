@@ -4,6 +4,7 @@ import {
   ArrayList,
   CarpServiceError,
   ExpectedParticipantData,
+  Export,
   GenericEmailRequest,
   InactiveDeployment,
   InputDataType,
@@ -118,8 +119,10 @@ export const useAddParticipantByEmail = (studyId: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (email: string) =>
-      carpApi.study.recruitment.addOneByEmail({ studyId, email }),
+    mutationFn: async (email: string) => {
+      const result = await carpApi.study.recruitment.addOneByEmail({ studyId, email });
+      return result as unknown as Participant;
+    },
     onSuccess: () => {
       setSnackbarSuccess('Participant added successfuly');
     },
@@ -155,7 +158,7 @@ export const useGenerateAnonymousAccounts = (studyId: string) => {
   const { setSnackbarSuccess, setSnackbarError } = useSnackbar();
   const queryClient = useQueryClient();
 
-  return useMutation({
+  return useMutation<Export, CarpServiceError, GenerateAnonymousAccountsParams>({
     mutationFn: async ({
       clientId,
       redirectUri,
@@ -163,7 +166,7 @@ export const useGenerateAnonymousAccounts = (studyId: string) => {
       expirationSeconds,
       participantRoleName,
     }: GenerateAnonymousAccountsParams) => {
-      return carpApi.study.recruitment.generateAnonymousAccounts({
+      const result = await carpApi.study.recruitment.generateAnonymousAccounts({
         studyId,
         clientId,
         redirectUri,
@@ -171,6 +174,7 @@ export const useGenerateAnonymousAccounts = (studyId: string) => {
         expirationSeconds,
         participantRoleName,
       });
+      return result as unknown as Export;
     },
     onSuccess: () => {
       setSnackbarSuccess(
@@ -236,33 +240,6 @@ export const useParticipantsInfo = (studyId: string) => {
     queryKey: ['participantsInfo', studyId],
   });
 };
-
-/**
- * Normaliza la respuesta de getParticipantAccounts a un array de ParticipantAccount.
- */
-export function toParticipantAccountArray(
-  data:
-    | ParticipantAccount[]
-    | PaginatedParticipantAccounts
-    | undefined,
-): ParticipantAccount[] {
-  if (!data) return [];
-  if (Array.isArray(data)) return data;
-  const paginated = data as PaginatedParticipantAccounts;
-  return (paginated as { content?: ParticipantAccount[] }).content ?? [];
-}
-
-/**
- * Obtiene los UIDs (username) de las cuentas anónimas.
- * Las cuentas anónimas tienen username (UUID) y normalmente no tienen email.
- */
-export function getAnonymousParticipantUids(
-  accounts: ParticipantAccount[],
-): string[] {
-  return accounts
-    .filter((p) => p.username != null && !p.email)
-    .map((p) => (typeof p.username === 'string' ? p.username : String(p.username)));
-}
 
 export const useParticipantsAccounts = (studyId: string) => {
   return useQuery<
