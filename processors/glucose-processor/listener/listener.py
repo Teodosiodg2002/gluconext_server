@@ -8,7 +8,7 @@ from datetime import datetime
 # --- CONFIGURACIÓN ---
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "localhost"),
-    "database": os.getenv("DB_NAME", "carp_predictions"),
+    "database": os.getenv("DB_NAME", "processors"),
     "user": os.getenv("DB_USER", "admin"),
     "password": os.getenv("DB_PASSWORD", "admin")
 }
@@ -32,6 +32,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS processed_glucose (
                 id SERIAL PRIMARY KEY,
                 patient_id VARCHAR(100),
+                study_id VARCHAR(100),
                 glucose_value FLOAT,
                 timestamp TIMESTAMP,
                 received_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -51,11 +52,9 @@ def save_glucose(data):
         cursor = conn.cursor()
         
         # 1. CONVERSIÓN DE TIMESTAMP
-        raw_timestamp = data.get('timestamp') # Viene en milisegundos (ej: 1765481125478)
-        
+        raw_timestamp = data.get('timestamp')
+
         if raw_timestamp:
-            # Dividimos por 1000 para pasar de milisegundos a segundos
-            # y creamos un objeto fecha de Python
             timestamp_obj = datetime.fromtimestamp(raw_timestamp / 1000.0)
         else:
             # Si no viene fecha, usamos la actual
@@ -63,12 +62,14 @@ def save_glucose(data):
 
         # 2. INSERTAR
         cursor.execute("""
-            INSERT INTO processed_glucose (patient_id, glucose_value, timestamp)
-            VALUES (%s, %s, %s)
+            INSERT INTO processed_glucose (patient_id, study_id, glucose_value, timestamp, received_at)
+            VALUES (%s, %s, %s, %s, %s)
         """, (
             data.get('patient_id'),
+            data.get('study_id'),
             data.get('glucose_mg_dl'),
-            timestamp_obj  # <--- Ahora pasamos un objeto fecha, no un número
+            timestamp_obj,
+            datetime.now().isoformat()
         ))
         
         conn.commit()
