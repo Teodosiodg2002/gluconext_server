@@ -202,7 +202,7 @@ services:
     environment:
       - PROFILE=${PROFILE}
       - DB_HOST=carp-postgres-${PROFILE}
-      - DB_NAME=carp_predictions
+      - DB_NAME=processors
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq-local

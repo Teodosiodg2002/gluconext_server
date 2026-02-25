@@ -120,7 +120,6 @@ def process_snapshot(row, rabbit_channel):
         user_id = row[USER_ID_COL_INDEX]
         study_id = row[STUDY_ID_COL_INDEX]
 
-        # Validar que snapshot sea un diccionario
         if not isinstance(snapshot, dict):
             return
 
@@ -130,7 +129,6 @@ def process_snapshot(row, rabbit_channel):
             data = item.get("data", {})
             data_type = data.get("__type", "")
 
-            # FILTRO: ¿Es glucosa?
             if "glucoseconcentration" in data_type.lower():
                 glucose_value = data.get("concentrationMgDl")
                 sensor_time = item.get("sensorStartTime")
@@ -141,12 +139,13 @@ def process_snapshot(row, rabbit_channel):
                         "event_type": "GLUCOSE_MEASURED",
                         "patient_id": user_id,
                         "glucose_mg_dl": glucose_value,
+                        "study_id": study_id,
                         "timestamp": sensor_time,
                         "source_id": row_id,
-                        "processed_at": datetime.now().isoformat()
+                        "received_at": datetime.now().isoformat()
                     }
 
-                    logger.info(f"💉 Glucosa: {glucose_value} mg/dL | Study: {study_id} | (Paciente: {user_id})")
+                    logger.info(f"💉 Glucosa: {glucose_value} mg/dL | Study: {study_id} | Timestamp: {sensor_time} | (Paciente: {user_id})")
 
                     # Publicar a RabbitMQ
                     rabbit_channel.basic_publish(
@@ -199,12 +198,6 @@ def fetch_batch(conn, last_id):
 
 
 def run_mirroring():
-    """
-    Mirroring optimizado con LISTEN/NOTIFY.
-    - No hace polling constante
-    - Batch size mayor (500 vs 50)
-    - Conexión más eficiente
-    """
     logger.info(f"🚀 Iniciando Mirroring de Glucosa (OPTIMIZADO)")
     logger.info(f"   Tabla: {TABLE_NAME}, Batch: {BATCH_SIZE}, Timeout: {LISTEN_TIMEOUT}s")
 
