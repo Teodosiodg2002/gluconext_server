@@ -20,6 +20,9 @@ class GlucoseRepository:
         if criteria.user_id:
             query += " AND patient_id = %s"
             params.append(criteria.user_id)
+        if criteria.study_id:
+            query += " AND study_id = %s"
+            params.append(criteria.study_id)
         if criteria.start_date:
             query += " AND timestamp >= %s"
             params.append(criteria.start_date)

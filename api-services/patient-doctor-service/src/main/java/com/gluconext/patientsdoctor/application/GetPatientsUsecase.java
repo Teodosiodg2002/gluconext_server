@@ -9,15 +9,15 @@ import com.gluconext.patientsdoctor.domain.model.Patient;
 import com.gluconext.patientsdoctor.domain.port.UserPort;
 
 @Service
-public class GetPatientsUseCase {
+public class GetPatientsUsecase {
 
     private final UserPort userPort;
 
-    public GetPatientsUseCase(UserPort userPort) {
+    public GetPatientsUsecase(UserPort userPort) {
         this.userPort = userPort;
     }
 
-    public List<Patient> getPatients() {
+    public List<Patient> call() {
         return userPort.findUsers().stream().filter(user -> user.roles().contains("participant")).collect(Collectors.toList());
     }
 }

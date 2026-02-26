@@ -4,13 +4,15 @@ import java.time.LocalDateTime;
 
 public class GlucoseCriteria {
     private String userId;
+    private String studyId;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
 
     public GlucoseCriteria() {}
 
-    public GlucoseCriteria(String userId, LocalDateTime startDate, LocalDateTime endDate) {
+    public GlucoseCriteria(String userId, String studyId, LocalDateTime startDate, LocalDateTime endDate) {
         this.userId = userId;
+        this.studyId = studyId;
         this.startDate = startDate;
         this.endDate = endDate;
     }
@@ -37,5 +39,13 @@ public class GlucoseCriteria {
 
     public void setEndDate(LocalDateTime endDate) {
         this.endDate = endDate;
+    }
+
+    public String getStudyId() {
+        return studyId;
+    }   
+
+    public void setStudyId(String studyId) {
+        this.studyId = studyId;
     }
 }

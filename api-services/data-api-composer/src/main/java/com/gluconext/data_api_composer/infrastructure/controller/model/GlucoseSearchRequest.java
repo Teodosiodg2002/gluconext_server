@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 public class GlucoseSearchRequest {
     private String userId;
+    private String studyId;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
 
@@ -12,6 +13,12 @@ public class GlucoseSearchRequest {
     }
     public void setUserId(String userId) {
         this.userId = userId;
+    }
+    public String getStudyId() {
+        return studyId;
+    }
+    public void setStudyId(String studyId) {
+        this.studyId = studyId;
     }
     public LocalDateTime getStartDate() {
         return startDate;
