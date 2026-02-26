@@ -17,6 +17,6 @@ public class ComposeDataController {
 
     @PostMapping("/data/search")
     public String searchData(@RequestBody GlucoseSearchRequest request) {
-        return getDataUseCase.getGlucoseData(request.getUserId(), request.getStartDate(), request.getEndDate());
+        return getDataUseCase.getGlucoseData(request.getUserId(), request.getStudyId(), request.getStartDate(), request.getEndDate());
     }
 }

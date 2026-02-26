@@ -24,6 +24,7 @@ public class GlucoseDataProccesorAdapter {
         String url = baseUrl + "/glucose-data";
         GlucoseProcessorRequest body = new GlucoseProcessorRequest(
             criteria.getUserId(),
+            criteria.getStudyId(),
             criteria.getStartDate(),
             criteria.getEndDate()
         );

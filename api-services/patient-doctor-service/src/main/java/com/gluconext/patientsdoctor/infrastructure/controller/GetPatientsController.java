@@ -6,20 +6,20 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.gluconext.patientsdoctor.application.GetPatientsUseCase;
+import com.gluconext.patientsdoctor.application.GetPatientsUsecase;
 import com.gluconext.patientsdoctor.domain.model.Patient;
 
 @RestController
 @RequestMapping("/api/patient-doctor")
 public class GetPatientsController {
-    private GetPatientsUseCase getPatientsUsecase;
+    private GetPatientsUsecase getPatientsUsecase;
 
-    public GetPatientsController(GetPatientsUseCase getPatientsUsecase) {
+    public GetPatientsController(GetPatientsUsecase getPatientsUsecase) {
         this.getPatientsUsecase = getPatientsUsecase;
     }
 
     @GetMapping("/patients")
     public List<Patient> getPatients() {
-        return getPatientsUsecase.getPatients();
+        return getPatientsUsecase.call();
     }
 }

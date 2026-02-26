@@ -7,16 +7,16 @@ import java.util.List;
  */
 public class AssignPatientsToStudyRequest {
 
-    private String doctorId;
+    private String doctorUsername;
     private String studyId;
     private List<String> patientIds;
 
-    public String getDoctorId() {
-        return doctorId;
+    public String getDoctorUsername() {
+        return doctorUsername;
     }
 
-    public void setDoctorId(String doctorId) {
-        this.doctorId = doctorId;
+    public void setDoctorUsername(String doctorUsername) {
+        this.doctorUsername = doctorUsername;
     }
 
     public String getStudyId() {

@@ -27,6 +27,13 @@ public class PatientsDoctorDbAdapter implements PatientsDoctorPort {
     }
 
     @Override
+    public List<PatientDoctor> findByDoctorId(String doctorId) {
+        return repository.findById_DoctorId(doctorId).stream()
+                .map(this::toDomain)
+                .collect(Collectors.toList());
+    }
+    
+    @Override
     public void create(PatientDoctor patientDoctor) {
         repository.save(toEntity(patientDoctor));
     }
