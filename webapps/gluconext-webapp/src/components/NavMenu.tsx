@@ -1,6 +1,6 @@
 import { Fragment } from "react/jsx-runtime";
-import type { User } from "../../../auth/domain/model/user"
-import { useAuth } from "../../../auth/infrastructure/react/AuthProvider";
+import type { User } from "@/auth/domain/model/user"
+import { useAuth } from "@/auth/infrastructure/react/AuthProvider";
 import { Popover, PopoverButton, PopoverPanel, Transition } from '@headlessui/react'
 import { Bars3Icon } from '@heroicons/react/20/solid'
 import { Link } from "react-router-dom";

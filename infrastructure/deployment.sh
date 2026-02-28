@@ -72,7 +72,8 @@ if [ "$REMOVE" = true ]; then
   remove_container_and_untag_image "gluconext-doctor-gateway" "gluconext-doctor-gateway:${PROFILE}"
   remove_container_and_untag_image "gluconext-webapp-${PROFILE}" "gluconext-webapp:${PROFILE}"
   remove_container_and_untag_image "gluconext-data-api-composer-${PROFILE}" "gluconext-data-api-composer:${PROFILE}"
-
+  remove_container_and_untag_image "gluconext-patient-doctor-${PROFILE}" "gluconext-patient-doctor:${PROFILE}"
+  
   # Hace un docker compose down para asegurar limpieza total
   docker compose --profile "${PROFILE}" -p "gluconext-${PROFILE}" down
 fi

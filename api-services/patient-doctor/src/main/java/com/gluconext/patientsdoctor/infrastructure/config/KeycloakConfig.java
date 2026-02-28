@@ -29,9 +29,10 @@ public class KeycloakConfig {
 
     @Bean
     public Keycloak keycloakAdminClient() {
+        String realm = (adminRealm != null && !adminRealm.isBlank()) ? adminRealm : "Carp";
         KeycloakBuilder builder = KeycloakBuilder.builder()
                 .serverUrl(serverUrl)
-                .realm(adminRealm)
+                .realm(realm)
                 .clientId(clientId);
 
         if (adminUsername != null && !adminUsername.isBlank()) {

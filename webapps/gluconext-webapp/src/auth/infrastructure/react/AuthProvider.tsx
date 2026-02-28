@@ -1,8 +1,8 @@
 import {createContext, useContext, useEffect, useState, useMemo, type ReactNode} from 'react';
-import type { AuthPort } from '../../domain/port/AuthPort';
-import { LoginUseCase } from '../../application/usecase/loginUseCase';
-import { LogoutUseCase } from '../../application/usecase/logoutUseCase';
-import { GetTokenUseCase } from '../../application/usecase/getTokenUseCase';
+import type { AuthPort } from '@/auth/domain/port/AuthPort';
+import { LoginUseCase } from '@/auth/application/usecase/loginUseCase';
+import { LogoutUseCase } from '@/auth/application/usecase/logoutUseCase';
+import { GetTokenUseCase } from '@/auth/application/usecase/getTokenUseCase';
 
 interface AuthContextValue {
     isAuthenticated: boolean;

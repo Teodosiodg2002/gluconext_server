@@ -1,8 +1,8 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import { AuthLayout } from "./shared/infrastructure/layout/AuthLayout";
-import { LoginPage } from "./auth/infrastructure/react/page/LoginPage";
-import { AppLayout } from "./shared/infrastructure/layout/AppLayout";
-import { DashboardPage } from "./dashboard/infrastructure/react/page/DashboardPage";
+import { AuthLayout } from "@/layouts/AuthLayout";
+import { LoginPage } from "@/auth/infrastructure/react/page/LoginPage";
+import { AppLayout } from "@/layouts/AppLayout";
+import { DashboardPage } from "./pages/DashboardPage";
 
 export default function Router() {
     return (

@@ -1,9 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AuthProvider } from './auth/infrastructure/react/AuthProvider';
+
 import { KeycloakAdapter } from './auth/infrastructure/adapter/KeycloakAdapter';
 import Router from './router';
 import './index.css';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from './auth/infrastructure/react/AuthProvider';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+const queryClient = new QueryClient()
 
 const keycloakAdapter = new KeycloakAdapter({
   url: import.meta.env.VITE_KEYCLOAK_URL,
@@ -13,11 +17,14 @@ const keycloakAdapter = new KeycloakAdapter({
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider
-      authPort={keycloakAdapter}
-      onInit={() => keycloakAdapter.init()}
-    >
-      <Router />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>  
+      <AuthProvider
+        authPort={keycloakAdapter}
+        onInit={() => keycloakAdapter.init()}
+        >
+          <Router />
+          <ReactQueryDevtools />
+        </AuthProvider>
+    </QueryClientProvider>
   </StrictMode>,
 )
