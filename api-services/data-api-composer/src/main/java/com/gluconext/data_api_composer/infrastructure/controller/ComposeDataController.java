@@ -1,5 +1,7 @@
 package com.gluconext.data_api_composer.infrastructure.controller;
 
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,7 +18,10 @@ public class ComposeDataController {
     }
 
     @PostMapping("/data/search")
-    public String searchData(@RequestBody GlucoseSearchRequest request) {
-        return getDataUseCase.getGlucoseData(request.getUserId(), request.getStudyId(), request.getStartDate(), request.getEndDate());
-    }
+    public ResponseEntity<String> searchData(@RequestBody GlucoseSearchRequest request) {
+        String result = getDataUseCase.getGlucoseData(request.getUserId(), request.getStudyId(), request.getStartDate(), request.getEndDate());
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(result);
+        }
 }

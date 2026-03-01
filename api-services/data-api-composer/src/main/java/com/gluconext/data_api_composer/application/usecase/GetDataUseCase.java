@@ -17,7 +17,6 @@ public class GetDataUseCase {
 
 	public String getGlucoseData(String userId, String studyId, LocalDateTime startDate, LocalDateTime endDate) {
 		GlucoseCriteria criteria = new GlucoseCriteria(userId, studyId, startDate, endDate);
-		System.out.println("GetDataUseCase: Obteniendo datos de glucosa para criteria=" + criteria);
 		return glucoseProcessorClient.getGlucoseData(criteria);
 	}
 }

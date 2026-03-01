@@ -2,9 +2,8 @@ import { PatientsStudySchema } from "@/types/Patient";
 import api from "@/lib/axios";
 
 
-export async function getDoctorPatients(getToken: () => string | undefined) {
+export async function getDoctorPatients(token: string | undefined) {
   try {
-    const token = getToken();
     api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     const { data } = await api.get("/my-patients");
 

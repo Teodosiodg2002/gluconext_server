@@ -9,7 +9,7 @@ const useDoctorPatients = () => {
 
     return useQuery<PatientStudy[], Error>({
         queryKey: ['doctor-patients'],
-        queryFn: () => getDoctorPatients(getToken)
+        queryFn: () => getDoctorPatients(getToken())
     })
 }
 

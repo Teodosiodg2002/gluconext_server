@@ -8,7 +8,6 @@ class KeycloakAdapter implements AuthPort {
         this.keycloak = new Keycloak(config);
     }
 
-    /** Infrastructure concern — not part of AuthPort */
     async init(): Promise<boolean> {
         const authenticated = await this.keycloak.init({
             onLoad: 'check-sso',
@@ -31,7 +30,6 @@ class KeycloakAdapter implements AuthPort {
     }
 
     getToken(): string | undefined {
-        console.log(`KeycloakAdapter: Returning token: ${this.keycloak.token}`); // Debug log
         return this.keycloak.token;
     }
 
@@ -42,11 +40,8 @@ class KeycloakAdapter implements AuthPort {
     private setupTokenRefresh(): void {
         setInterval(async () => {
             try {
-                // updateToken(30) refresca si el token expira en <30s
-                // Devuelve true si refrescó, false si aún es válido (no es un error)
                 await this.keycloak.updateToken(30);
             } catch {
-                // Solo redirigir a login cuando el refresh falla (ej: token expirado, red caída)
                 if (this.keycloak.authenticated) {
                     await this.login();
                 }

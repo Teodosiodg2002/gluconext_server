@@ -1,6 +1,5 @@
 import os
 import psycopg2
-from datetime import datetime
 from typing import List
 from domain.glucose import GlucoseCriteria, GlucoseRecord
 
@@ -13,6 +12,11 @@ DB_CONFIG = {
 
 class GlucoseRepository:
     def fetch(self, criteria: GlucoseCriteria) -> List[GlucoseRecord]:
+        print(criteria)
+        print(criteria.user_id)
+        print(criteria.study_id)
+        print(criteria.start_date)
+        print(criteria.end_date)
         conn = psycopg2.connect(**DB_CONFIG)
         cursor = conn.cursor()
         query = "SELECT patient_id, study_id, glucose_value, timestamp, received_at FROM processed_glucose WHERE 1=1"
@@ -33,4 +37,4 @@ class GlucoseRepository:
         rows = cursor.fetchall()
         cursor.close()
         conn.close()
-        return [GlucoseRecord(row[0], row[1], row[2]) for row in rows]
+        return [GlucoseRecord(row[0], row[1], row[2], row[3]) for row in rows]
