@@ -1,6 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { AuthLayout } from "@/layouts/AuthLayout";
-import { LoginPage } from "@/auth/infrastructure/react/page/LoginPage";
+import { LoginPage } from "@/pages/LoginPage";
 import { AppLayout } from "@/layouts/AppLayout";
 import { DashboardPage } from "./pages/DashboardPage";
 

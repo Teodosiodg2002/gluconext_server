@@ -39,6 +39,10 @@ export const DashboardPage = () => {
 
     }
 
+    const formatDate = (date: string) => {
+        return new Date(date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
     const handleSelectStudy = (studyId: string) => {
         setStudy(studyId);
     }
@@ -78,13 +82,13 @@ export const DashboardPage = () => {
 
             <div className="flex flex-col items-center">
                 <h2 className="text-xl font-bold mb-4">Últimos datos</h2>
-                <div className="w-1/2">
-                    <div className="bg-gray-100 p-4 rounded-lg shadow-lg">
+                <div className="w-2/5">
+                    <div className="bg-gray-100 p-4 rounded-lg shadow-lg px-16">
                         {isLoadingPatientData && <div>Cargando...</div>}
                         {isErrorPatientData && <div>Error al cargar los datos</div>}
                         {lastPatientData && <div>{lastPatientData.map((data) => 
                             <div key={data.timestamp}>
-                                <i className="bi bi-droplet-fill"/> {data.glucose_value} mg/dL - {data.timestamp}</div>)}
+                                <i className="bi bi-droplet-fill"/> {data.glucose_value} mg/dL - {formatDate(data.timestamp)}</div>)}
                             </div>}
                     </div>
                 </div>
