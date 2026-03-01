@@ -2,6 +2,9 @@ package com.gluconext.doctorgateway.infrastructure;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.ReactiveSecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -9,11 +12,11 @@ import org.springframework.web.reactive.function.client.ExchangeStrategies;
 
 import reactor.core.publisher.Mono;
 
+import java.util.List;
 import java.util.Map;
 
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.web.bind.annotation.RequestBody;
-
-import com.gluconext.doctorgateway.infrastructure.RequestData;
 
 @RestController
 public class ApiController {
@@ -22,6 +25,9 @@ public class ApiController {
 
     @Value("${data.api.composer.url}")
     private String dataApiComposerUrl;
+    
+    @Value("${patient.doctor.url}")
+    private String patientDoctorUrl;
 
     public ApiController() {
         int bufferSize = 10 * 1024 * 1024;
@@ -41,7 +47,20 @@ public class ApiController {
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestData)
                 .retrieve()
-                .bodyToMono(String.class)
-                .map(response -> Map.of("message", response));
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
+    }
+
+    @GetMapping("/api/my-patients")
+    public Mono<List<?>> getMyPatients() {
+        return ReactiveSecurityContextHolder.getContext()
+                .map(ctx -> ctx.getAuthentication())
+                .cast(Authentication.class)
+                .map(Authentication::getPrincipal)
+                .cast(Jwt.class)
+                .map(Jwt::getSubject)
+                .flatMap(doctorId -> webClient.get()
+                        .uri(patientDoctorUrl + "/api/patient-doctor/doctor/" + doctorId + "/patients")
+                        .retrieve()
+                        .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {}));
     }
 }

@@ -229,6 +229,8 @@ services:
       - KEYCLOAK_PORT=${KC_PORT}
     depends_on:
       - keycloak-dev
+      - patient-doctor
+      - data-api-composer
     networks:
       - carp
     profiles:
@@ -278,6 +280,31 @@ services:
       - SPRING_PROFILES_ACTIVE=${PROFILE}
     ports:
       - "5120:5120"
+    depends_on:
+      - postgres-local
+    profiles:
+      - local
+      - production
+
+  patient-doctor:
+    <<: *carp-base-config
+    build:
+      context: ../api-services/patient-doctor
+      dockerfile: Dockerfile
+    container_name: "gluconext-patient-doctor-${PROFILE}"
+    image: "gluconext-patient-doctor:${PROFILE}"
+    ports:
+      - "6011:6011"
+    environment:
+      - SPRING_PROFILES_ACTIVE=${PROFILE}
+      - DB_HOST=carp-postgres-${PROFILE}
+      - DB_PORT=5432
+      - DB_NAME=patientsdoctor
+      - DB_USER=admin
+      - DB_PASSWORD=admin
+      - KEYCLOAK_HOST=${KC_HOST}
+      - KEYCLOAK_PORT=${KC_PORT}
+      - KEYCLOAK_REALM=Carp
     depends_on:
       - postgres-local
     profiles:

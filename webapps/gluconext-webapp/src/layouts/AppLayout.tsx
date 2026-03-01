@@ -1,7 +1,7 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "../../../auth/infrastructure/react/AuthProvider";
-import NavMenu from "../components/NavMenu";
-import { Logo } from "../components/Logo";
+import { useAuth } from "@/auth/infrastructure/react/AuthProvider";
+import NavMenu from "@/components/NavMenu";
+import { Logo } from "@/components/Logo";
 
 
 export  const AppLayout = () => {

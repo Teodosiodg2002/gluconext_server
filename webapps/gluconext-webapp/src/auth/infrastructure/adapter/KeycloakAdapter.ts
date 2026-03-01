@@ -39,19 +39,17 @@ class KeycloakAdapter implements AuthPort {
         return this.keycloak.authenticated ?? false;
     }
 
-    private async refreshToken(): Promise<boolean> {
-        try {
-            return await this.keycloak.updateToken(30);
-        } catch {
-            return false;
-        }
-    }
-
     private setupTokenRefresh(): void {
         setInterval(async () => {
-            const refreshed = await this.refreshToken();
-            if (!refreshed && this.keycloak.authenticated) {
-                await this.login();
+            try {
+                // updateToken(30) refresca si el token expira en <30s
+                // Devuelve true si refrescó, false si aún es válido (no es un error)
+                await this.keycloak.updateToken(30);
+            } catch {
+                // Solo redirigir a login cuando el refresh falla (ej: token expirado, red caída)
+                if (this.keycloak.authenticated) {
+                    await this.login();
+                }
             }
         }, 60_000);
     }
