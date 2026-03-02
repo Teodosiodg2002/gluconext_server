@@ -202,12 +202,14 @@ services:
     environment:
       - PROFILE=${PROFILE}
       - DB_HOST=carp-postgres-${PROFILE}
+      - DB_PORT=5432
       - DB_NAME=processors
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq-local
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+      - RA
     depends_on:
       - postgres-local
       - rabbitmq-local

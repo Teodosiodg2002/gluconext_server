@@ -1,4 +1,4 @@
-package com.gluconext.doctorgateway.infrastructure;
+package com.gluconext.doctorgateway.dto;
 
 
 public class RequestData {

@@ -1,0 +1,45 @@
+import datetime
+from sqlalchemy import create_engine, select
+
+from typing import List
+
+from sqlalchemy.orm import Session
+from config.database_settings import DatabaseSettings
+from domain.criteria import Criteria
+from domain.glucose import GlucoseRecord
+from repository.models.processed_glucose import Base, ProcessedGlucose
+
+engine = create_engine(DatabaseSettings().database_url)
+
+Base.metadata.create_all(engine)
+
+class GlucoseRepository:
+    def fetch(self, criteria: Criteria) -> List[GlucoseRecord]:
+        with Session(engine) as session:
+            stmt = select(ProcessedGlucose)
+
+            if criteria.user_id:
+                stmt = stmt.where(ProcessedGlucose.patient_id == criteria.user_id)
+            if criteria.study_id:
+                stmt = stmt.where(ProcessedGlucose.study_id == criteria.study_id)
+            if criteria.start_date:
+                stmt = stmt.where(ProcessedGlucose.timestamp >= criteria.start_date)
+            if criteria.end_date:
+                stmt = stmt.where(ProcessedGlucose.timestamp <= criteria.end_date)
+
+            rows = session.execute(stmt).scalars().all()
+
+            return [
+                GlucoseRecord(row.patient_id, row.study_id, row.glucose_value, row.timestamp) for row in rows
+            ]
+
+    def save(self, record: GlucoseRecord):
+        with Session(engine) as session:
+            session.add(ProcessedGlucose(
+                patient_id=record.patient_id,
+                study_id=record.study_id,
+                glucose_value=record.glucose_value,
+                timestamp=record.timestamp,
+                received_at=datetime.datetime.now(datetime.timezone.utc)
+            ))
+            session.commit()

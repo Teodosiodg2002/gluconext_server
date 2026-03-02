@@ -1,4 +1,4 @@
-package com.gluconext.doctorgateway.infrastructure;
+package com.gluconext.doctorgateway.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

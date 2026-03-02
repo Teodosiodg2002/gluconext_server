@@ -1,4 +1,4 @@
-package com.gluconext.doctorgateway.infrastructure;
+package com.gluconext.doctorgateway.controller;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
+
+import com.gluconext.doctorgateway.dto.RequestData;
+
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 
 import reactor.core.publisher.Mono;
@@ -49,7 +52,7 @@ public class ApiController {
     }
 
     @GetMapping("/api/my-patients")
-    public Mono<List<?>> getMyPatients() {
+    public Mono<Object> getMyPatients() {
         return ReactiveSecurityContextHolder.getContext()
                 .map(ctx -> ctx.getAuthentication())
                 .cast(Authentication.class)

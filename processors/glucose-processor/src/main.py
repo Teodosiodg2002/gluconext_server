@@ -1,13 +1,12 @@
 from fastapi import FastAPI
-from pydantic import BaseModel
-from routers import glucose
+from routers import glucose_router
 from listener import listener
 import threading
 import uvicorn
 
 # Servidor web
 app = FastAPI()
-app.include_router(glucose.router)
+app.include_router(glucose_router.router)
 
 if __name__ == "__main__":
     # Arranca el listener de RabbitMQ en un hilo
