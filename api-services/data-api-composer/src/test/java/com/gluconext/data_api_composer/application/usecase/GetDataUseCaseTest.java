@@ -48,7 +48,7 @@ class GetDataUseCaseTest {
 				true, false, false
 			);
 			List<GlucoseRecord> records = List.of(
-				new GlucoseRecord("user1", "study1", 100, 1234567890)
+				new GlucoseRecord("user1", "study1", 100.0, 1234567890L)
 			);
 			when(glucosePort.getData(any())).thenReturn(records);
 

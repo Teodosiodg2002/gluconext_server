@@ -1,17 +1,20 @@
 import api from "@/lib/axios";
-import { GlucoseSchema } from "@/types/Glucose";
+import { ComposedDataSchema } from "@/types/Data";
 
 export async function getPatientData(token: string | undefined, patientId: string, studyId: string, startDate: string, endDate: string) {
     try {
         api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         const body = {
-            userId: patientId,
+            patientId: patientId,
             studyId: studyId,
             startDate: startDate,
             endDate: endDate,
+            includeGlucose: true,
+            includeActivity: true,
+            includeSleep: true
         }
         const { data } = await api.post('/data/search', body);
-        const result = GlucoseSchema.array().safeParse(data);
+        const result = ComposedDataSchema.safeParse(data);
         if(result.success) {
             return result.data;
         } else {

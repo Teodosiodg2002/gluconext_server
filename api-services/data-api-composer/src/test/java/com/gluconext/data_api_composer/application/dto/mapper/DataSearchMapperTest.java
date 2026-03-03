@@ -29,7 +29,7 @@ class DataSearchMapperTest {
 
 		DataSearchCriteria criteria = DataSearchMapper.fromRequest(request);
 
-		assertThat(criteria.userId()).isEqualTo("user-1");
+		assertThat(criteria.patientId()).isEqualTo("user-1");
 		assertThat(criteria.studyId()).isEqualTo("study-1");
 		assertThat(criteria.startDate()).isEqualTo(start);
 		assertThat(criteria.endDate()).isEqualTo(end);

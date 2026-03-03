@@ -12,10 +12,10 @@ class GlucoseService:
     def __init__(self, repository: GlucoseRepository = Depends(get_glucose_repository)):
         self.repository = repository
 
-    def get_glucose_data(self, criteria: Criteria) -> List[dict]:
+    def get_glucose_data(self, criteria: Criteria) -> List[GlucoseRecord]:
         records = self.repository.fetch(criteria)
-        return [record.to_dict() for record in records]
+        return records
 
     def save_glucose_data(self, record: GlucoseRecord):
         self.repository.save(record)
-        return record.to_dict()
+        return record

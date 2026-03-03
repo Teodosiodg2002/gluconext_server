@@ -19,7 +19,11 @@ export const DashboardPage = () => {
 
     const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} = usePatientData(selectedPatient?.id ?? '', selectedStudy ?? '', startDate, endDate);
     const lastPatientData = useMemo(() => {
-        return dataPatientData?.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()).slice(0,10);
+        if (!dataPatientData?.glucoseData) return undefined;
+        const toMs = (t: string | number) => typeof t === 'number' ? t : new Date(t).getTime();
+        return [...dataPatientData.glucoseData]
+            .sort((a, b) => toMs(b.timestamp) - toMs(a.timestamp))
+            .slice(0, 10);
     }, [dataPatientData]);
     const uniquePatients = dataPatients ? [...new Map(dataPatients.map(ps => [ps.patient.id, ps])).values()] : [];
     
@@ -38,9 +42,10 @@ export const DashboardPage = () => {
         }
 
     }
-
-    const formatDate = (date: string) => {
-        return new Date(date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    
+    const formatDate = (timestamp: string | number) => {
+        const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp);
+        return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
 
     const handleSelectStudy = (studyId: string) => {
@@ -84,12 +89,17 @@ export const DashboardPage = () => {
                 <h2 className="text-xl font-bold mb-4">Últimos datos</h2>
                 <div className="w-2/5">
                     <div className="bg-gray-100 p-4 rounded-lg shadow-lg px-16">
+                        {(!selectedPatient || !selectedStudy) && <div className="text-gray-500">Selecciona un paciente y un estudio para ver los datos</div>}
                         {isLoadingPatientData && <div>Cargando...</div>}
                         {isErrorPatientData && <div>Error al cargar los datos</div>}
-                        {lastPatientData && <div>{lastPatientData.map((data) => 
-                            <div key={data.timestamp}>
-                                <i className="bi bi-droplet-fill"/> {data.glucose_value} mg/dL - {formatDate(data.timestamp)}</div>)}
-                            </div>}
+                        {lastPatientData && lastPatientData.length > 0 && (
+                            <div>{lastPatientData.map((data) => 
+                                <div key={String(data.timestamp)}>
+                                    <i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.timestamp)}
+                                </div>
+                            )}</div>
+                        )}
+                        {selectedPatient && selectedStudy && dataPatientData && lastPatientData?.length === 0 && <div className="text-gray-500">No hay datos de glucosa en el período seleccionado</div>}
                     </div>
                 </div>
             </div>

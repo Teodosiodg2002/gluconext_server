@@ -3,7 +3,7 @@ package com.gluconext.data_api_composer.application.dto;
 import java.time.LocalDateTime;
 
 public record DataSearchRequest (
-    String userId,
+    String patientId,
     String studyId,
     LocalDateTime startDate,
     LocalDateTime endDate,

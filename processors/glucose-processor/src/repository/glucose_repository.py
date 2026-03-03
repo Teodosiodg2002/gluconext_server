@@ -18,8 +18,8 @@ class GlucoseRepository:
         with Session(engine) as session:
             stmt = select(ProcessedGlucose)
 
-            if criteria.user_id:
-                stmt = stmt.where(ProcessedGlucose.patient_id == criteria.user_id)
+            if criteria.patient_id:
+                stmt = stmt.where(ProcessedGlucose.patient_id == criteria.patient_id)
             if criteria.study_id:
                 stmt = stmt.where(ProcessedGlucose.study_id == criteria.study_id)
             if criteria.start_date:

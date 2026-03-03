@@ -209,7 +209,6 @@ services:
       - RABBIT_HOST=rabbitmq-local
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
-      - RA
     depends_on:
       - postgres-local
       - rabbitmq-local
@@ -284,6 +283,7 @@ services:
       - "5120:5120"
     depends_on:
       - postgres-local
+      - glucose-processor
     profiles:
       - local
       - production

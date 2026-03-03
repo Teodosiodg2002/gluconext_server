@@ -24,6 +24,8 @@ public class ComposeDataController {
     public ResponseEntity<ComposedDataResponse> searchData(@RequestBody DataSearchRequest request) {
         DataSearchCriteria criteria = DataSearchMapper.fromRequest(request);
         ComposedDataResponse result = getDataUseCase.getData(criteria);
+        System.out.println("Response: " + result.toString());
+
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(result);

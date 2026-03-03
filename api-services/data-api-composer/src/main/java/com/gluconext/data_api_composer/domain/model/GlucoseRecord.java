@@ -1,9 +1,9 @@
 package com.gluconext.data_api_composer.domain.model;
 
 public record GlucoseRecord (
-    String userId,
+    String patientId,
     String studyId,
-    Integer glucoseValue,
-    Integer timestamp
+    Double glucoseValue,
+    Long timestamp
 ) {
 }

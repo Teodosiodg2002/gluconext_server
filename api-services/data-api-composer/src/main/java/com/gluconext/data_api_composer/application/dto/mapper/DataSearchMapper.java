@@ -6,7 +6,7 @@ import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 public class DataSearchMapper {
     public static DataSearchCriteria fromRequest (DataSearchRequest request ){
         return new DataSearchCriteria(
-            request.userId(),
+            request.patientId(),
             request.studyId(),
             request.startDate(),
             request.endDate(),

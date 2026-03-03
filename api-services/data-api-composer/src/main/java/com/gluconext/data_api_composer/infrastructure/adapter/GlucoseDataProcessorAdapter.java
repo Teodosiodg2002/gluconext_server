@@ -17,9 +17,10 @@ import com.gluconext.data_api_composer.domain.exception.DataUnavailableException
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
 import com.gluconext.data_api_composer.domain.port.DataProcessorPort;
-import com.gluconext.data_api_composer.infrastructure.adapter.dto.GlucoseProcessorRequest;
-import com.gluconext.data_api_composer.infrastructure.adapter.dto.GlucoseProcessorResponse;
-import com.gluconext.data_api_composer.infrastructure.adapter.dto.mapper.GlucoseProcessorRequestMapper;
+import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorRequest;
+import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorResponse;
+import com.gluconext.data_api_composer.infrastructure.dto.GlucoseRecordMapper;
+import com.gluconext.data_api_composer.infrastructure.dto.mapper.GlucoseProcessorRequestMapper;
 
 @Component
 public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRecord> {
@@ -40,6 +41,7 @@ public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRec
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<GlucoseProcessorRequest> requestEntity = new HttpEntity<>(request, headers);
         try {
+            System.out.println("Calling glucose processor at: " + url);
             ResponseEntity<List<GlucoseProcessorResponse>> response = restTemplate.exchange(
                 url,
                 HttpMethod.POST,
@@ -47,12 +49,17 @@ public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRec
                 new ParameterizedTypeReference<List<GlucoseProcessorResponse>>() {}
             );
 
+            System.out.println("Response: " + response.toString());
+
             List<GlucoseRecord> glucoseRecords = response.getBody().stream()
             .map(GlucoseRecordMapper::fromResponse)
             .collect(Collectors.toList());
 
+            System.out.println("Glucose Records: " + glucoseRecords.toString());
+
             return glucoseRecords;
         } catch (Exception e) {
+            System.err.println("Error calling glucose processor at " + url + ": " + e.getMessage());
             throw new DataUnavailableException("glucose", e);
         }
     }

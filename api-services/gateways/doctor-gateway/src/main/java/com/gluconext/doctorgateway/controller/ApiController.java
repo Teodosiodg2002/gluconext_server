@@ -42,13 +42,16 @@ public class ApiController {
     }
 
     @PostMapping("/api/data/search")
-    public Mono<List<Map<String, Object>>> getData(@RequestBody RequestData requestData) {        
-        return webClient.post()
+    public Mono<Map<String, Object>> getData(@RequestBody RequestData requestData) {       
+
+        Mono<Map<String, Object>> response = webClient.post()
                 .uri(dataApiComposerUrl + "/data/search")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestData)
                 .retrieve()
-                .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
+    System.out.println("Response: " + response);
+            return response;
     }
 
     @GetMapping("/api/my-patients")
