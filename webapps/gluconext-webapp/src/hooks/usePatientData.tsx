@@ -1,4 +1,4 @@
-import { useAuth } from "@/auth/infrastructure/react/AuthProvider";
+import { useAuth } from "@/provider/AuthProvider";
 import { getPatientData } from "@/services/PatientDataService";
 import type { ComposedData } from "@/types/Data";
 import { useQuery } from "@tanstack/react-query";

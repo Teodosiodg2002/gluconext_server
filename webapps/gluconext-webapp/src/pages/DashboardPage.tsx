@@ -22,7 +22,7 @@ export const DashboardPage = () => {
         if (!dataPatientData?.glucoseData) return undefined;
         const toMs = (t: string | number) => typeof t === 'number' ? t : new Date(t).getTime();
         return [...dataPatientData.glucoseData]
-            .sort((a, b) => toMs(b.timestamp) - toMs(a.timestamp))
+            .sort((a, b) => toMs(b.measuredAt) - toMs(a.measuredAt))
             .slice(0, 10);
     }, [dataPatientData]);
     const uniquePatients = dataPatients ? [...new Map(dataPatients.map(ps => [ps.patient.id, ps])).values()] : [];
@@ -94,8 +94,8 @@ export const DashboardPage = () => {
                         {isErrorPatientData && <div>Error al cargar los datos</div>}
                         {lastPatientData && lastPatientData.length > 0 && (
                             <div>{lastPatientData.map((data) => 
-                                <div key={String(data.timestamp)}>
-                                    <i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.timestamp)}
+                                <div key={String(data.measuredAt)}>
+                                    <i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}
                                 </div>
                             )}</div>
                         )}

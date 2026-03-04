@@ -8,7 +8,7 @@ public class GlucoseRecordMapper {
             response.patient_id(),
             response.study_id(),
             response.glucose_value(),
-            response.timestamp()
+            response.measured_at()
         );
     }
 
@@ -17,7 +17,7 @@ public class GlucoseRecordMapper {
             record.patientId(),
             record.studyId(),
             record.glucoseValue(),
-            record.timestamp()
+            record.measuredAt()
         );
     }
 }

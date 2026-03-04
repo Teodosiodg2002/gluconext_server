@@ -4,6 +4,6 @@ public record GlucoseRecord (
     String patientId,
     String studyId,
     Double glucoseValue,
-    Long timestamp
+    Long measuredAt
 ) {
 }

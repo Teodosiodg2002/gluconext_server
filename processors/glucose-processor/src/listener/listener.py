@@ -19,7 +19,7 @@ def _message_to_record(data: dict) -> GlucoseRecord:
         patient_id=data.get('patient_id'),
         study_id=data.get('study_id'),
         glucose_value=data.get('glucose_mg_dl'),
-        timestamp=datetime.datetime.fromtimestamp(data.get('timestamp') / 1000)
+        measured_at=datetime.datetime.fromtimestamp(data.get('timestamp') / 1000)
     )
 
 def callback(ch, method, properties, body):

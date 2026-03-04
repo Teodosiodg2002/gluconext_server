@@ -41,7 +41,6 @@ public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRec
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<GlucoseProcessorRequest> requestEntity = new HttpEntity<>(request, headers);
         try {
-            System.out.println("Calling glucose processor at: " + url);
             ResponseEntity<List<GlucoseProcessorResponse>> response = restTemplate.exchange(
                 url,
                 HttpMethod.POST,
@@ -49,13 +48,9 @@ public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRec
                 new ParameterizedTypeReference<List<GlucoseProcessorResponse>>() {}
             );
 
-            System.out.println("Response: " + response.toString());
-
             List<GlucoseRecord> glucoseRecords = response.getBody().stream()
             .map(GlucoseRecordMapper::fromResponse)
             .collect(Collectors.toList());
-
-            System.out.println("Glucose Records: " + glucoseRecords.toString());
 
             return glucoseRecords;
         } catch (Exception e) {

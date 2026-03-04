@@ -1,14 +1,20 @@
 import { Navigate, Outlet } from "react-router-dom";
-import { useAuth } from "@/auth/infrastructure/react/AuthProvider";
+import { useAuth } from "@/provider/AuthProvider";
 import NavMenu from "@/components/NavMenu";
 import { Logo } from "@/components/Logo";
 
 
 export  const AppLayout = () => {
-    const { isAuthenticated } = useAuth();
-    
+    const { isAuthenticated, isLoading } = useAuth();
+
+    if (isLoading)
+        return (
+            <div className="flex h-screen items-center justify-center">
+                <p className="text-lg text-gray-500">Cargando...</p>
+            </div>
+        );
     if (!isAuthenticated)
-        return <Navigate to = "/login"></Navigate>
+        return <Navigate to="/login" replace />
 
     return (
         <>

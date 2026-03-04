@@ -23,14 +23,14 @@ class GlucoseRepository:
             if criteria.study_id:
                 stmt = stmt.where(ProcessedGlucose.study_id == criteria.study_id)
             if criteria.start_date:
-                stmt = stmt.where(ProcessedGlucose.timestamp >= criteria.start_date)
+                stmt = stmt.where(ProcessedGlucose.measured_at >= criteria.start_date)
             if criteria.end_date:
-                stmt = stmt.where(ProcessedGlucose.timestamp <= criteria.end_date)
+                stmt = stmt.where(ProcessedGlucose.measured_at <= criteria.end_date)
 
             rows = session.execute(stmt).scalars().all()
 
             return [
-                GlucoseRecord(row.patient_id, row.study_id, row.glucose_value, row.timestamp) for row in rows
+                GlucoseRecord(row.patient_id, row.study_id, row.glucose_value, row.measured_at) for row in rows
             ]
 
     def save(self, record: GlucoseRecord):
@@ -39,7 +39,7 @@ class GlucoseRepository:
                 patient_id=record.patient_id,
                 study_id=record.study_id,
                 glucose_value=record.glucose_value,
-                timestamp=record.timestamp,
-                received_at=datetime.datetime.now(datetime.timezone.utc)
+                measured_at=record.measured_at,
+                processed_at=datetime.datetime.now(datetime.timezone.utc)
             ))
             session.commit()
