@@ -202,6 +202,7 @@ services:
     environment:
       - PROFILE=${PROFILE}
       - DB_HOST=carp-postgres-${PROFILE}
+      - DB_PORT=5432
       - DB_NAME=processors
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
@@ -282,6 +283,7 @@ services:
       - "5120:5120"
     depends_on:
       - postgres-local
+      - glucose-processor
     profiles:
       - local
       - production

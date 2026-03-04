@@ -1,11 +1,16 @@
 package com.gluconext.data_api_composer.infrastructure.controller;
 
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.gluconext.data_api_composer.application.dto.ComposedDataResponse;
+import com.gluconext.data_api_composer.application.dto.DataSearchRequest;
+import com.gluconext.data_api_composer.application.dto.mapper.DataSearchMapper;
 import com.gluconext.data_api_composer.application.usecase.GetDataUseCase;
-import com.gluconext.data_api_composer.infrastructure.controller.model.GlucoseSearchRequest;
+import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 
 @RestController
 public class ComposeDataController {
@@ -16,7 +21,13 @@ public class ComposeDataController {
     }
 
     @PostMapping("/data/search")
-    public String searchData(@RequestBody GlucoseSearchRequest request) {
-        return getDataUseCase.getGlucoseData(request.getUserId(), request.getStudyId(), request.getStartDate(), request.getEndDate());
-    }
+    public ResponseEntity<ComposedDataResponse> searchData(@RequestBody DataSearchRequest request) {
+        DataSearchCriteria criteria = DataSearchMapper.fromRequest(request);
+        ComposedDataResponse result = getDataUseCase.getData(criteria);
+        System.out.println("Response: " + result.toString());
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(result);
+        }
 }

@@ -1,6 +1,5 @@
 import type { Patient } from '@/types/Patient';
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 
 type PatientState = {
     selectedPatient: Patient | null,
@@ -11,25 +10,12 @@ type PatientState = {
     resetStudy: () => void,
 }
 
-export const usePatientStore = create<PatientState>()(
-    persist((set) => (
-    {
+export const usePatientStore = create<PatientState>()((set) => ({
     selectedPatient: null,
     selectedStudy: "",
-    
-    setPatient: (data) => {
-        set({ selectedPatient: data })
-    },
-    resetPatient: () => {
-        set({ selectedPatient: null })
-    },
-    setStudy: (data) => {
-        set({ selectedStudy: data })
-    },
-    resetStudy: () => {
-        set({ selectedStudy: "" })
-    }}),
-    {
-        name: 'patient-store',
-    }
-))
+
+    setPatient: (data) => set({ selectedPatient: data }),
+    resetPatient: () => set({ selectedPatient: null }),
+    setStudy: (data: string) => set({ selectedStudy: data }),
+    resetStudy: () => set({ selectedStudy: "" }),
+}))
