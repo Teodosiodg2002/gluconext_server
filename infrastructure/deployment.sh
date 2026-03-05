@@ -45,7 +45,7 @@ shift $((OPTIND -1))
 
 # Create volumes used by the profile
 # https://stackoverflow.com/a/45674488/13179591
-VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus")
+VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "mirroring")
 for volume in "${VOLUMES[@]}"
 do
   docker volume create --name "${volume}"-"${PROFILE}"
@@ -66,7 +66,7 @@ fi
 if [ "$REMOVE" = true ]; then
   # Elimina contenedores e imágenes principales
   remove_container_and_untag_image "carp-ws-${PROFILE}" "carp-ws:${PROFILE}"
-  remove_container_and_untag_image "gluconext-mirroring-${PROFILE}" "gluconext-mirroring:${PROFILE}"
+  remove_container_and_untag_image "gluconext-carp-mirroring-${PROFILE}" "gluconext-carp-mirroring:${PROFILE}"
   remove_container_and_untag_image "carp-portal-${PROFILE}" "carp-portal:${PROFILE}"
   remove_container_and_untag_image "gluconext-glucose-processor-${PROFILE}" "gluconext-glucose-processor:${PROFILE}"
   remove_container_and_untag_image "gluconext-doctor-gateway" "gluconext-doctor-gateway:${PROFILE}"
