@@ -45,7 +45,7 @@ shift $((OPTIND -1))
 
 # Create volumes used by the profile
 # https://stackoverflow.com/a/45674488/13179591
-VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "mirroring" "patient-doctor-postgres")
+VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-glucose-rounded" "mirroring" "patient-doctor-postgres")
 for volume in "${VOLUMES[@]}"
 do
   docker volume create --name "${volume}"-"${PROFILE}"
@@ -69,6 +69,7 @@ if [ "$REMOVE" = true ]; then
   remove_container_and_untag_image "gluconext-carp-mirroring-${PROFILE}" "gluconext-carp-mirroring:${PROFILE}"
   remove_container_and_untag_image "carp-portal-${PROFILE}" "carp-portal:${PROFILE}"
   remove_container_and_untag_image "gluconext-glucose-processor-${PROFILE}" "gluconext-glucose-processor:${PROFILE}"
+  remove_container_and_untag_image "gluconext-glucose-rounded-processor-${PROFILE}" "gluconext-glucose-rounded-processor:${PROFILE}"
   remove_container_and_untag_image "gluconext-doctor-gateway" "gluconext-doctor-gateway:${PROFILE}"
   remove_container_and_untag_image "gluconext-webapp-${PROFILE}" "gluconext-webapp:${PROFILE}"
   remove_container_and_untag_image "gluconext-data-api-composer-${PROFILE}" "gluconext-data-api-composer:${PROFILE}"

@@ -1,0 +1,16 @@
+CREATE EXTENSION IF NOT EXISTS timescaledb;
+
+CREATE TABLE IF NOT EXISTS processed_glucose_rounded (
+    id SERIAL,
+    patient_id VARCHAR(255) NOT NULL,
+    study_id VARCHAR(255) NOT NULL,
+    glucose_value DOUBLE PRECISION NOT NULL,
+    measured_at TIMESTAMPTZ NOT NULL,
+    measured_at_rounded TIMESTAMPTZ NOT NULL,
+    processed_at TIMESTAMPTZ NOT NULL
+);
+
+SELECT create_hypertable('processed_glucose_rounded', 'measured_at_rounded', if_not_exists => TRUE);
+
+CREATE INDEX IF NOT EXISTS idx_processed_glucose_patient_study 
+    ON processed_glucose_rounded (patient_id, study_id, measured_at_rounded DESC);

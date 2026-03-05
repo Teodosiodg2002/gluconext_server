@@ -234,6 +234,48 @@ services:
       - local
       - production
 
+  timescaledb-glucose-rounded:
+    <<: *carp-base-config
+    container_name: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
+    hostname: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
+    image: timescale/timescaledb:latest-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=glucose-rounded
+    ports:
+      - "5434:5432"
+    volumes:
+      - timescaledb-glucose-rounded:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-rounded.sql:/docker-entrypoint-initdb.d/01-init.sql
+    profiles:
+      - local
+      - production
+ 
+  glucose-rounded-processor:
+    <<: *carp-base-config
+    build:
+      context: ../processors/rounded-glucose-processor
+      dockerfile: Dockerfile
+    container_name: "gluconext-glucose-rounded-processor-${PROFILE}"
+    image: "gluconext-glucose-rounded-processor:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=gluconext-timescaledb-glucose-rounded-${PROFILE}
+      - DB_PORT=5432
+      - DB_NAME=glucose-rounded
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq-local
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    depends_on:
+      - timescaledb-glucose-rounded
+      - rabbitmq-local
+    profiles:
+      - local
+      - production
+
   doctor-gateway:
     <<: *carp-base-config
     build:
@@ -313,7 +355,7 @@ services:
     hostname: "gluconext-patient-doctor-postgres-${PROFILE}"
     image: postgres:17
     ports:
-      - "5434:5432"
+      - "5300:5432"
     environment:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
@@ -380,6 +422,9 @@ volumes:
     external: true
   timescaledb-glucose:
     name: "timescaledb-glucose-${PROFILE}"
+    external: true
+  timescaledb-glucose-rounded:
+    name: "timescaledb-glucose-rounded-${PROFILE}"
     external: true
   patient-doctor-postgres:
     name: "patient-doctor-postgres-${PROFILE}"
