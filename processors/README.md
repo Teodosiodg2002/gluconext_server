@@ -72,9 +72,6 @@ All processors use the same environment variables:
 - `RABBIT_USER`: RabbitMQ username
 - `RABBIT_PASSWORD`: RabbitMQ password
 
-## Deployment
-
-See [carp-infrastructure](https://github.com/cph-cachet/carp-infrastructure) for Docker Compose configuration and deployment instructions.
 
 ## Adding a New Processor
 
@@ -91,8 +88,13 @@ See [carp-infrastructure](https://github.com/cph-cachet/carp-infrastructure) for
 
 3. Use the `shared` module utilities for common functionality
 
-4. Update `carp-infrastructure/docker-compose.yml` with the new service
+4. Update `carp-infrastructure/docker-compose.yml` with the new service. Para cada nuevo procesador:
+4.1	Crear init-<nombre>.sql con la tabla y hypertable correspondiente
+4.2	Añadir servicio timescaledb-<nombre> en docker-compose
+4.3	Añadir volumen timescaledb-<nombre>
+4.4	Crear el procesador con DB_HOST=carp-timescaledb-<nombre>-${PROFILE} y DB_NAME=<nombre>
 
 ## License
+
 
 See LICENSE file in the root directory
