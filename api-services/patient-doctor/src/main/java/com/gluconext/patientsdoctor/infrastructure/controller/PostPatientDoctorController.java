@@ -20,7 +20,7 @@ public class PostPatientDoctorController {
     @PostMapping("/patient-doctor")
     public void postPatientsDoctor(@RequestBody AssignPatientsToStudyRequest request) {
         assignPatientsToDoctorStudyUseCase.assign(
-            request.getDoctorUsername(),
+            request.getDoctorId(),
             request.getStudyId(),
             request.getPatientIds()
         );
