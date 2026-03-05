@@ -233,7 +233,7 @@ services:
     profiles:
       - local
       - production
-      
+
   doctor-gateway:
     <<: *carp-base-config
     build:
@@ -307,6 +307,23 @@ services:
       - local
       - production
 
+  patient-doctor-postgres:
+    <<: *carp-base-config
+    container_name: "gluconext-patient-doctor-postgres-${PROFILE}"
+    hostname: "gluconext-patient-doctor-postgres-${PROFILE}"
+    image: postgres:17
+    ports:
+      - "5434:5432"
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=patientsdoctor
+    volumes:
+      - patient-doctor-postgres:/var/lib/postgresql/data
+    profiles:
+      - local
+      - production
+
   patient-doctor:
     <<: *carp-base-config
     build:
@@ -318,7 +335,7 @@ services:
       - "6011:6011"
     environment:
       - SPRING_PROFILES_ACTIVE=${PROFILE}
-      - DB_HOST=carp-postgres-${PROFILE}
+      - DB_HOST=patient-doctor-postgres
       - DB_PORT=5432
       - DB_NAME=patientsdoctor
       - DB_USER=admin
@@ -327,7 +344,7 @@ services:
       - KEYCLOAK_PORT=${KC_PORT}
       - KEYCLOAK_REALM=Carp
     depends_on:
-      - postgres-local
+      - patient-doctor-postgres
     profiles:
       - local
       - production
@@ -363,6 +380,9 @@ volumes:
     external: true
   timescaledb-glucose:
     name: "timescaledb-glucose-${PROFILE}"
+    external: true
+  patient-doctor-postgres:
+    name: "patient-doctor-postgres-${PROFILE}"
     external: true
   keycloak:
     name: "keycloak-${PROFILE}"
