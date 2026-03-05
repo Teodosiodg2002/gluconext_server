@@ -23,12 +23,13 @@ class GlucoseService:
         return record
 
     def round_glucose_data(self, record: GlucoseRecord) -> GlucoseRecord:
-        minutes_rounded = round(record.measured_at.minute / 15) * 15
-        if minutes_rounded == 60:
-            record.measured_at_rounded = (record.measured_at.replace(minute=0, second=0, microsecond=0)
-                                         + datetime.timedelta(hours=1))
+        total_seconds = (record.measured_at.minute * 60 + record.measured_at.second
+                        + record.measured_at.microsecond / 1_000_000)
+        quarter_hour_seconds = 900  # 15 min
+        rounded_seconds = round(total_seconds / quarter_hour_seconds) * quarter_hour_seconds
+        base_time = record.measured_at.replace(minute=0, second=0, microsecond=0)
+        if rounded_seconds >= 3600:
+            record.measured_at_rounded = base_time + datetime.timedelta(hours=1)
         else:
-            record.measured_at_rounded = record.measured_at.replace(
-                minute=int(minutes_rounded), second=0, microsecond=0
-            )
+            record.measured_at_rounded = base_time + datetime.timedelta(seconds=int(rounded_seconds))
         return record
