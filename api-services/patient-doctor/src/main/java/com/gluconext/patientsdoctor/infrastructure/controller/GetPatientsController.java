@@ -1,0 +1,25 @@
+package com.gluconext.patientsdoctor.infrastructure.controller;
+
+import java.util.List;
+
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.gluconext.patientsdoctor.application.GetPatientsUsecase;
+import com.gluconext.patientsdoctor.domain.model.Patient;
+
+@RestController
+@RequestMapping("/api/patient-doctor")
+public class GetPatientsController {
+    private GetPatientsUsecase getPatientsUsecase;
+
+    public GetPatientsController(GetPatientsUsecase getPatientsUsecase) {
+        this.getPatientsUsecase = getPatientsUsecase;
+    }
+
+    @GetMapping("/patients")
+    public List<Patient> getPatients() {
+        return getPatientsUsecase.call();
+    }
+}
