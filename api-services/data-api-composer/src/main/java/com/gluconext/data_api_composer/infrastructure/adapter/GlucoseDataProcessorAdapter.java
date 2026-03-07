@@ -34,7 +34,7 @@ public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRec
 
     
     public List<GlucoseRecord> getData(DataSearchCriteria criteria) {
-        String url = baseUrl + "/glucose-data";
+        String url = baseUrl + "/api/glucose-data";
         GlucoseProcessorRequest request = GlucoseProcessorRequestMapper.fromCriteria(criteria);
 
         HttpHeaders headers = new HttpHeaders();
