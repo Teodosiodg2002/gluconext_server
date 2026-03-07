@@ -178,6 +178,7 @@ services:
     environment:
       - PROFILE=${PROFILE}
       - DB_HOST=carp-postgres-${PROFILE} 
+      - DB_PORT=5432
       - DB_NAME=carp 
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
@@ -255,7 +256,7 @@ services:
   glucose-rounded-processor:
     <<: *carp-base-config
     build:
-      context: ../processors/rounded-glucose-processor
+      context: ../processors/glucose-rounded-processor
       dockerfile: Dockerfile
     container_name: "gluconext-glucose-rounded-processor-${PROFILE}"
     image: "gluconext-glucose-rounded-processor:${PROFILE}"
