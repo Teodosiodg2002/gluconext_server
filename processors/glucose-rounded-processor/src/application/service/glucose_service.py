@@ -4,13 +4,15 @@ from typing import List
 from domain.model.criteria import Criteria
 from domain.model.glucose_record import GlucoseRecord
 from domain.repository.glucose_repository import IGlucoseRepository
+from domain.repository.processed_glucose_repository import IProcessedGlucoseRepository
 from domain.utils.constants import QUARTER_HOUR_SECONDS, SECONDS_PER_HOUR
 
     
 class GlucoseService:
-    def __init__(self, repository: IGlucoseRepository):
+    def __init__(self, repository: IGlucoseRepository, processed_glucose_repository: IProcessedGlucoseRepository):
         self.repository = repository
-
+        self.processed_glucose_repository = processed_glucose_repository
+        
     def get_glucose_data(self, criteria: Criteria) -> List[GlucoseRecord]:
         records = self.repository.fetch(criteria)
         return records
@@ -18,6 +20,7 @@ class GlucoseService:
     def save_glucose_data(self, record: GlucoseRecord):
         record = self.round_glucose_data(record)
         self.repository.save(record)
+        self.processed_glucose_repository.publish(record)
         return record
 
     def round_glucose_data(self, record: GlucoseRecord) -> GlucoseRecord:

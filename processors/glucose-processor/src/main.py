@@ -10,10 +10,7 @@ import uvicorn
 from application.service.glucose_service import GlucoseService
 from infrastructure.adapter.entry.listener.listener import run_processor
 from infrastructure.adapter.entry.router.glucose_router import create_router
-from infrastructure.adapter.out.persistence.glucose_sqlalchemy_repository import (
-    GlucoseSqlAlchemyRepository,
-)
-
+from infrastructure.adapter.out.persistence.glucose_sqlalchemy_repository import GlucoseSqlAlchemyRepository
 
 # Servidor web
 app = FastAPI()
@@ -24,8 +21,8 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 
-repository = GlucoseSqlAlchemyRepository()
-service = GlucoseService(repository)
+sqlalchemy_repository = GlucoseSqlAlchemyRepository()
+service = GlucoseService(sqlalchemy_repository)
 router = create_router(service)
 app.include_router(router, prefix="/api")
 

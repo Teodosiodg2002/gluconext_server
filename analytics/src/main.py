@@ -3,10 +3,16 @@ from fastapi import FastAPI
 from listener import listener
 import threading
 import uvicorn
+import logging
 
 # Servidor web
 app = FastAPI()
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
 #app.include_router(analytics_router.router)
 
 if __name__ == "__main__":

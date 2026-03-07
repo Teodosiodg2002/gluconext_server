@@ -9,6 +9,7 @@ import uvicorn
 from infrastructure.adapter.entry.router.glucose_router import create_router
 from infrastructure.adapter.entry.listener.listener import run_processor
 from infrastructure.adapter.out.persistence.glucose_sqlalchemy_repository import GlucoseSqlAlchemyRepository
+from infrastructure.adapter.out.messaging.processed_glucose_rabbitmq_repository import ProcessedGlucoseRabbitMQRepository
 from application.service.glucose_service import GlucoseService
 
 
@@ -21,8 +22,9 @@ logging.basicConfig(
     datefmt="%Y-%m-%d %H:%M:%S",
 )
 
-repository = GlucoseSqlAlchemyRepository()
-service = GlucoseService(repository)
+glucose_repository = GlucoseSqlAlchemyRepository()
+processed_glucose_repository = ProcessedGlucoseRabbitMQRepository()
+service = GlucoseService(glucose_repository, processed_glucose_repository)
 router = create_router(service)
 app.include_router(router, prefix="/api")
 

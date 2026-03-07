@@ -392,6 +392,30 @@ services:
       - local
       - production
 
+  analytics:
+    <<: *carp-base-config
+    build:
+      context: ../analytics
+      dockerfile: Dockerfile
+    container_name: "gluconext-analytics-${PROFILE}"
+    image: "gluconext-analytics:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=carp-postgres-${PROFILE}
+      - DB_PORT=5432
+      - DB_NAME=analytics
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq-local
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    depends_on:
+      - postgres-local
+      - rabbitmq-local
+    profiles:
+      - local
+      - production
+
   node-exporter:
     <<: *carp-base-config
     command:

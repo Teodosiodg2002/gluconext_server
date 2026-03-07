@@ -123,7 +123,7 @@ def publish_events(events, rabbit_channel):
     for event_payload, _ in events:
         rabbit_channel.basic_publish(
             exchange=rabbitmq_settings.exchange_name,
-            routing_key="carp.glucose.new",
+            routing_key="carp_glucose",
             body=json.dumps(event_payload),
             properties=pika.BasicProperties(delivery_mode=2)
         )

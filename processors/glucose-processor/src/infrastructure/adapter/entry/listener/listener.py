@@ -38,15 +38,15 @@ def run_processor(service: GlucoseService):
 
             logger.info("🔍 Conexión a RabbitMQ establecida correctamente")
             channel.exchange_declare(
-                exchange=RabbitMQSettings().exchange_name,
+                exchange=RabbitMQSettings().exchange_glucose_name,
                 exchange_type="topic",
                 durable=True,
             )
             channel.queue_declare(queue=RabbitMQSettings().queue_name, durable=True)
             channel.queue_bind(
-                exchange=RabbitMQSettings().exchange_name,
+                exchange=RabbitMQSettings().exchange_glucose_name,
                 queue=RabbitMQSettings().queue_name,
-                routing_key="carp.glucose.#",
+                routing_key="carp_glucose",
             )
 
             logger.info("🎧 Esperando datos de glucosa... (Ctrl+C para salir)")
