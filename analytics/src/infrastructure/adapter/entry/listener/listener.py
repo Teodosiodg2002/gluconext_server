@@ -1,29 +1,26 @@
-from random import random
+import datetime
 import time
 import json
 import pika
 import logging
 
-from config.rabbitmq_settings import RabbitMQSettings
+from application.service.analytics_service import AnalyticsService
+from infrastructure.adapter.config.rabbitmq_settings import RabbitMQSettings
 settings = RabbitMQSettings()
 
 logger = logging.getLogger(__name__)
 
-def run_processor():
+def run_processor(analytics_service: AnalyticsService):
     def callback(ch, method, properties, body):
         try:
             message = json.loads(body)
             logger.info(f"📥 Evento de glucosa procesada recibido: {message}")
             
-            desv = random.randint(0, 10)
-            up = random.randint(0, 1)
 
-            if up == 1:
-                value = message["glucose_value"] + desv
-            else:
-                value = message["glucose_value"] - desv
+            two_hours_ago = datetime.datetime.now() - datetime.timedelta(hours=2)
 
-            print(value)
+            prediction_value = analytics_service.predict_value(message["study_id"], message["patient_id"], two_hours_ago, datetime.datetime.now(), message["glucose_value"])
+            logger.info(f"🔍 Valor predicho: {prediction_value}")
 
             ch.basic_ack(delivery_tag=method.delivery_tag)
 

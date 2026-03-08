@@ -401,6 +401,8 @@ services:
     image: "gluconext-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
+      - DATA_SOURCE_API_HOST=gluconext-data-api-composer-${PROFILE}
+      - DATA_SOURCE_API_PORT=5120
       - DB_HOST=carp-postgres-${PROFILE}
       - DB_PORT=5432
       - DB_NAME=analytics
