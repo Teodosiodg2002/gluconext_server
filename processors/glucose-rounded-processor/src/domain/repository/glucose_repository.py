@@ -11,6 +11,6 @@ class IGlucoseRepository(ABC):
         pass
 
     @abstractmethod
-    def save(self, record: GlucoseRecord):
+    def save(self, record: GlucoseRecord) -> GlucoseRecord | None:
         pass
     

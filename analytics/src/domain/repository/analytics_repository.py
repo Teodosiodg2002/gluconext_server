@@ -1,6 +1,8 @@
 from abc import ABC, abstractmethod
-import datetime
+
+from domain.model.analytic_record import AnalyticRecord
 
 class IAnalyticsRepository(ABC):
-    # TODO
-    pass
+    @abstractmethod
+    def save(self, record: AnalyticRecord) -> AnalyticRecord | None:
+        pass

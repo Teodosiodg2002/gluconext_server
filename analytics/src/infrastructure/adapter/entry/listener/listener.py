@@ -19,7 +19,7 @@ def run_processor(analytics_service: AnalyticsService):
 
             two_hours_ago = datetime.datetime.now() - datetime.timedelta(hours=2)
 
-            prediction_value = analytics_service.predict_value(message["study_id"], message["patient_id"], two_hours_ago, datetime.datetime.now(), message["glucose_value"])
+            prediction_value = analytics_service.predict_value(message["study_id"], message["patient_id"], two_hours_ago, datetime.datetime.now())
             logger.info(f"🔍 Valor predicho: {prediction_value}")
 
             ch.basic_ack(delivery_tag=method.delivery_tag)

@@ -1,26 +1,35 @@
 import datetime
-import random
 
+from domain.model.analytic_record import AnalyticRecord
 from domain.repository.analytics_repository import IAnalyticsRepository
 from domain.repository.data_source_repository import IDataSourceRepository
 
 class AnalyticsService:
-    def __init__(self, data_source_repository: IDataSourceRepository):
+    def __init__(self, data_source_repository: IDataSourceRepository, analytics_repository: IAnalyticsRepository):
         self.data_source_repository = data_source_repository
+        self.analytics_repository = analytics_repository
 
-    def predict_value(self, study_id: str, pacient_id: str, start_date: datetime, end_date: datetime, glucose_value: float):
-        data = self.data_source_repository.get_data(study_id, pacient_id, start_date, end_date)
+    def predict_value(self, study_id: str, pacient_id: str, start_date: datetime, end_date: datetime):
+        data = self.data_source_repository.search_data(study_id, pacient_id, start_date, end_date)
 
+        num_records = len(data.glucose_data);
+        if num_records < 8:
+            return None
 
+        sum = 0
+        for record in data.glucose_data:
+            sum += record.glucose_value
 
-        # random value between 0 and 10
-        desv = random.randint(0, 10)
-        up = random.randint(0, 1)
+        value = sum / num_records
 
-        if up == 1:
-            value = glucose_value + desv
-        else:
-            value = glucose_value - desv
+        record = AnalyticRecord(study_id, pacient_id, value, datetime.datetime.now())
+        saved = self.save_analytic(record)
 
-        return value
-        
+        if saved is not None:
+            # TODO
+            pass
+             
+        return record
+    
+    def save_analytic(self, record: AnalyticRecord):
+        return self.analytics_repository.save(record)

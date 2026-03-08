@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from application.service.analytics_service import AnalyticsService
 from infrastructure.adapter.out.http.data_source_http_repository import DataSourceHttpRepository
 from infrastructure.adapter.entry.listener.listener import run_processor as run_listener
+from infrastructure.adapter.out.persistence.analytics_sqlalchemy_repository import AnalyticsSqlAlchemyRepository
 
 # Servidor web
 app = FastAPI()
@@ -18,7 +19,8 @@ logging.basicConfig(
 )
 
 data_source_repository = DataSourceHttpRepository()
-analytics_service = AnalyticsService(data_source_repository)
+analytics_repository = AnalyticsSqlAlchemyRepository()
+analytics_service = AnalyticsService(data_source_repository, analytics_repository)
 #router = create_router(service)
 #app.include_router(router, prefix="/api")
 #app.include_router(analytics_router.router)

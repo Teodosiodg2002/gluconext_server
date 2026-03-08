@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter
 
 from application.service.glucose_service import GlucoseService
@@ -9,7 +8,7 @@ from infrastructure.adapter.entry.mapper.glucose_search_mapper import GlucoseSea
 def create_router(service: GlucoseService) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/glucose-data")
+    @router.post("/data")
     def get_glucose_data(request: GlucoseSearchRequest):
         criteria = GlucoseSearchMapper().to_model(request)
         records = service.get_glucose_data(criteria)

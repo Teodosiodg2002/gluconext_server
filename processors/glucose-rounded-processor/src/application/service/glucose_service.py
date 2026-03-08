@@ -19,8 +19,11 @@ class GlucoseService:
 
     def save_glucose_data(self, record: GlucoseRecord):
         record = self.round_glucose_data(record)
-        self.repository.save(record)
-        self.processed_glucose_repository.publish(record)
+        saved = self.repository.save(record)
+
+        if (saved is not None):
+            self.processed_glucose_repository.publish(saved)
+            
         return record
 
     def round_glucose_data(self, record: GlucoseRecord) -> GlucoseRecord:
