@@ -430,6 +430,8 @@ services:
       - RABBIT_HOST=rabbitmq-local
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    ports:
+      - "6020:6010"
     depends_on:
       - postgres-local
       - rabbitmq-local

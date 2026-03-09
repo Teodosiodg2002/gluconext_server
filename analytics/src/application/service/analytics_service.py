@@ -1,5 +1,6 @@
 import datetime
 
+from domain.model.criteria import Criteria
 from domain.model.analytic_record import AnalyticRecord
 from domain.repository.analytics_repository import IAnalyticsRepository
 from domain.repository.data_source_repository import IDataSourceRepository
@@ -9,6 +10,9 @@ class AnalyticsService:
         self.data_source_repository = data_source_repository
         self.analytics_repository = analytics_repository
 
+    def get_analytics_data(self, criteria: Criteria) -> list[AnalyticRecord]:
+        return self.analytics_repository.fetch(criteria)
+        
     def predict_value(self, study_id: str, pacient_id: str, start_date: datetime, end_date: datetime):
         data = self.data_source_repository.search_data(study_id, pacient_id, start_date, end_date)
 

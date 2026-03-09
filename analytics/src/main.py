@@ -5,6 +5,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from application.service.analytics_service import AnalyticsService
+from infrastructure.adapter.entry.router.analytics_router import create_router
 from infrastructure.adapter.out.http.data_source_http_repository import DataSourceHttpRepository
 from infrastructure.adapter.entry.listener.listener import run_processor as run_listener
 from infrastructure.adapter.out.persistence.analytics_sqlalchemy_repository import AnalyticsSqlAlchemyRepository
@@ -21,9 +22,8 @@ logging.basicConfig(
 data_source_repository = DataSourceHttpRepository()
 analytics_repository = AnalyticsSqlAlchemyRepository()
 analytics_service = AnalyticsService(data_source_repository, analytics_repository)
-#router = create_router(service)
-#app.include_router(router, prefix="/api")
-#app.include_router(analytics_router.router)
+router = create_router(analytics_service)
+app.include_router(router, prefix="/api")
 
 
 if __name__ == "__main__":

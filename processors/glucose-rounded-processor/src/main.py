@@ -24,14 +24,14 @@ logging.basicConfig(
 
 glucose_repository = GlucoseSqlAlchemyRepository()
 processed_glucose_repository = ProcessedGlucoseRabbitMQRepository()
-service = GlucoseService(glucose_repository, processed_glucose_repository)
-router = create_router(service)
+glucose_service = GlucoseService(glucose_repository, processed_glucose_repository)
+router = create_router(glucose_service)
 app.include_router(router, prefix="/api")
 
 if __name__ == "__main__":
 
     # Arranca el listener de RabbitMQ en un hilo
-    listener_thread = threading.Thread(target=run_processor, daemon=True, args=(service,))
+    listener_thread = threading.Thread(target=run_processor, daemon=True, args=(glucose_service,))
     listener_thread.start()
     
     # Arranca el servidor FastAPI en el puerto 6010
