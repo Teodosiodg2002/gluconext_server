@@ -44,8 +44,7 @@ done
 shift $((OPTIND -1))
 
 # Create volumes used by the profile
-# https://stackoverflow.com/a/45674488/13179591
-VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-glucose-rounded" "mirroring" "patient-doctor-postgres")
+VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-glucose-rounded" "timescaledb-analytics" "mirroring" "patient-doctor-postgres")
 for volume in "${VOLUMES[@]}"
 do
   docker volume create --name "${volume}"-"${PROFILE}"
@@ -74,6 +73,7 @@ if [ "$REMOVE" = true ]; then
   remove_container_and_untag_image "gluconext-webapp-${PROFILE}" "gluconext-webapp:${PROFILE}"
   remove_container_and_untag_image "gluconext-data-api-composer-${PROFILE}" "gluconext-data-api-composer:${PROFILE}"
   remove_container_and_untag_image "gluconext-patient-doctor-${PROFILE}" "gluconext-patient-doctor:${PROFILE}"
+  remove_container_and_untag_image "gluconext-analytics-${PROFILE}" "gluconext-analytics:${PROFILE}"
   
   # Hace un docker compose down para asegurar limpieza total
   docker compose --profile "${PROFILE}" -p "gluconext-${PROFILE}" down

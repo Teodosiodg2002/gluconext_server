@@ -9,6 +9,10 @@ CREATE TABLE IF NOT EXISTS processed_glucose (
     processed_at TIMESTAMPTZ NOT NULL
 );
 
+ALTER TABLE processed_glucose 
+ADD CONSTRAINT pk_processed_glucose 
+PRIMARY KEY (id, measured_at);
+
 SELECT create_hypertable('processed_glucose', 'measured_at', if_not_exists => TRUE);
 
 CREATE INDEX IF NOT EXISTS idx_processed_glucose_patient_study 

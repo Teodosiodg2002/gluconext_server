@@ -5,5 +5,6 @@ class RabbitMQSettings(BaseSettings):
     rabbit_host: str
     rabbit_user: str
     rabbit_password: str
-    exchange_name: str = "processed_glucose_updates"
+    exchange_glucose_name: str = "glucose_updates"
+    exchange_processed_glucose_name: str = "processed_glucose_updates"
     queue_name: str = "glucose_processing_queue"

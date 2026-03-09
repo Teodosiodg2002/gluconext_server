@@ -3,7 +3,8 @@ from datetime import datetime
 
 class GlucoseResponse(BaseModel):
     id: int
-    studyId: str
-    patientId: str
-    glucoseValue: float
-    measuredAt: datetime
+    study_id: str
+    patient_id: str
+    glucose_value: float
+    measured_at: int
+    measured_at_rounded: int

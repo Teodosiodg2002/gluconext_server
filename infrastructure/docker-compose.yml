@@ -392,6 +392,53 @@ services:
       - local
       - production
 
+
+  timescaledb-analytics:
+    <<: *carp-base-config
+    container_name: "gluconext-timescaledb-analytics-${PROFILE}"
+    hostname: "gluconext-timescaledb-analytics-${PROFILE}"
+    image: timescale/timescaledb:latest-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=analytics
+    ports:
+      - "5435:5432"
+    volumes:
+      - timescaledb-analytics:/var/lib/postgresql/data
+      - ./deployment/postgres/init-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
+    profiles:
+      - local
+      - production
+      
+  analytics:
+    <<: *carp-base-config
+    build:
+      context: ../analytics
+      dockerfile: Dockerfile
+    container_name: "gluconext-analytics-${PROFILE}"
+    image: "gluconext-analytics:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DATA_SOURCE_API_HOST=gluconext-data-api-composer-${PROFILE}
+      - DATA_SOURCE_API_PORT=5120
+      - DB_HOST=gluconext-timescaledb-analytics-${PROFILE}
+      - DB_PORT=5432
+      - DB_NAME=analytics
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq-local
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    ports:
+      - "6020:6010"
+    depends_on:
+      - postgres-local
+      - rabbitmq-local
+    profiles:
+      - local
+      - production
+
   node-exporter:
     <<: *carp-base-config
     command:
@@ -426,6 +473,9 @@ volumes:
     external: true
   timescaledb-glucose-rounded:
     name: "timescaledb-glucose-rounded-${PROFILE}"
+    external: true
+  timescaledb-analytics:
+    name: "timescaledb-analytics-${PROFILE}"
     external: true
   patient-doctor-postgres:
     name: "patient-doctor-postgres-${PROFILE}"
