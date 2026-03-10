@@ -10,17 +10,21 @@ settings = RabbitMQSettings()
 
 logger = logging.getLogger(__name__)
 
+
 def run_processor(analytics_service: AnalyticsService):
     def callback(ch, method, properties, body):
         try:
             message = json.loads(body)
             logger.info(f"📥 Evento de glucosa procesada recibido: {message}")
-            
 
             two_hours_ago = datetime.datetime.now() - datetime.timedelta(hours=2)
-
-            prediction_value = analytics_service.predict_value(message["study_id"], message["patient_id"], two_hours_ago, datetime.datetime.now())
-            logger.info(f"🔍 Valor predicho: {prediction_value}")
+            record = analytics_service.predict_value(
+                message["study_id"],
+                message["patient_id"],
+                two_hours_ago,
+                datetime.datetime.now(),
+            )
+            logger.info(f"🔍 Valor predicho: {record}")
 
             ch.basic_ack(delivery_tag=method.delivery_tag)
 
@@ -35,9 +39,9 @@ def run_processor(analytics_service: AnalyticsService):
             channel = connection.channel()
             
             logger.info(f"🔍 Conectado a RabbitMQ en {settings.rabbit_host}")
-            channel.exchange_declare(exchange=settings.exchange_name, exchange_type="topic", durable=True)
+            channel.exchange_declare(exchange=settings.exchange_processed_glucose_name, exchange_type="topic", durable=True)
             channel.queue_declare(queue=settings.queue_name, durable=True)
-            channel.queue_bind(queue=settings.queue_name, exchange=settings.exchange_name, routing_key="processed_glucose_rounded")
+            channel.queue_bind(queue=settings.queue_name, exchange=settings.exchange_processed_glucose_name, routing_key="processed_glucose_rounded")
 
             logger.info("🎧 Esperando datos de glucosa procesada... (Ctrl+C para salir)")
 

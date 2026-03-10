@@ -438,6 +438,47 @@ services:
     profiles:
       - local
       - production
+  
+  recommendation-postgres:
+    <<: *postgres
+    container_name: "gluconext-recommendation-postgres-${PROFILE}"
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=recommendation
+    ports:
+      - "5436:5432"
+    volumes:
+      - recommendation-postgres:/var/lib/postgresql/data
+      - ./deployment/postgres/init-recommendation.sql:/docker-entrypoint-initdb.d/02-init-recommendation.sql
+    profiles:
+      - local
+      - production
+
+  recommendation:
+    <<: *carp-base-config
+    build:
+      context: ../recommendation
+      dockerfile: Dockerfile
+    container_name: "gluconext-recommendation-${PROFILE}"
+    image: "gluconext-recommendation:${PROFILE}"
+    environment:
+      - DB_HOST=gluconext-recommendation-postgres-${PROFILE}
+      - DB_PORT=5432
+      - DB_NAME=recommendation
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq-${PROFILE}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    ports:
+      - "6021:6011"
+    depends_on:
+      - recommendation-postgres
+      - rabbitmq-local
+    profiles:
+      - local
+      - production
 
   node-exporter:
     <<: *carp-base-config
@@ -476,6 +517,9 @@ volumes:
     external: true
   timescaledb-analytics:
     name: "timescaledb-analytics-${PROFILE}"
+    external: true
+  recommendation-postgres:
+    name: "recommendation-postgres-${PROFILE}"
     external: true
   patient-doctor-postgres:
     name: "patient-doctor-postgres-${PROFILE}"
