@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -13,8 +16,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gluconext.data_api_composer.application.dto.ComposedDataResponse;
 import com.gluconext.data_api_composer.domain.exception.DataUnavailableException;
@@ -70,7 +71,7 @@ class GetDataUseCaseTest {
 			ComposedDataResponse response = useCase.getData(criteria);
 
 			assertThat(response.glucoseData()).isEmpty();
-			verify(glucosePort, org.mockito.Mockito.never()).getData(any());
+			verify(glucosePort, Mockito.never()).getData(any());
 		}
 
 		@Test

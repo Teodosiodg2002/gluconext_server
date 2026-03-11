@@ -16,14 +16,14 @@ import org.springframework.web.client.RestTemplate;
 import com.gluconext.analytics_api_composer.domain.exception.AnalyticsUnavailableException;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticRecord;
-import com.gluconext.analytics_api_composer.domain.port.AnalyticsProcessorPort;
-import com.gluconext.analytics_api_composer.infrastructure.dto.AnalyticsProcessorRequest;
-import com.gluconext.analytics_api_composer.infrastructure.dto.AnalyticsProcessorResponse;
-import com.gluconext.analytics_api_composer.infrastructure.dto.AnalyticsRecordMapper;
-import com.gluconext.analytics_api_composer.infrastructure.dto.mapper.AnalyticsProcessorRequestMapper;
+import com.gluconext.analytics_api_composer.domain.port.AnalyticsPort;
+import com.gluconext.analytics_api_composer.infrastructure.dto.AnalyticsRequest;
+import com.gluconext.analytics_api_composer.infrastructure.dto.AnalyticsResponse;
+import com.gluconext.analytics_api_composer.infrastructure.dto.mapper.AnalyticsRecordMapper;
+import com.gluconext.analytics_api_composer.infrastructure.dto.mapper.AnalyticsRequestMapper;
 
 @Component
-public class AnalyticsAdapter implements AnalyticsProcessorPort<AnalyticRecord> {
+public class AnalyticsAdapter implements AnalyticsPort {
     private final String baseUrl;
     private final RestTemplate restTemplate;
 
@@ -35,17 +35,17 @@ public class AnalyticsAdapter implements AnalyticsProcessorPort<AnalyticRecord> 
     
     public List<AnalyticRecord> getAnalytics(AnalyticsSearchCriteria criteria) {
         String url = baseUrl + "/api/analytics";
-        AnalyticsProcessorRequest request = AnalyticsProcessorRequestMapper.fromCriteria(criteria);
+        AnalyticsRequest request = AnalyticsRequestMapper.fromCriteria(criteria);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        HttpEntity<AnalyticsProcessorRequest> requestEntity = new HttpEntity<>(request, headers);
+        HttpEntity<AnalyticsRequest> requestEntity = new HttpEntity<>(request, headers);
         try {
-            ResponseEntity<List<AnalyticsProcessorResponse>> response = restTemplate.exchange(
+            ResponseEntity<List<AnalyticsResponse>> response = restTemplate.exchange(
                 url,
                 HttpMethod.POST,
                 requestEntity,
-                new ParameterizedTypeReference<List<AnalyticsProcessorResponse>>() {}
+                new ParameterizedTypeReference<List<AnalyticsResponse>>() {}
             );
 
             List<AnalyticRecord> analyticsRecords = response.getBody().stream()

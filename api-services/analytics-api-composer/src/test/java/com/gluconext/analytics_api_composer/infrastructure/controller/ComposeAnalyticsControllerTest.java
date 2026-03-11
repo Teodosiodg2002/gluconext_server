@@ -17,8 +17,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.gluconext.analytics_api_composer.application.dto.AnalyticsResponse;
 import com.gluconext.analytics_api_composer.application.dto.ComposedAnalyticsResponse;
+import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 import com.gluconext.analytics_api_composer.application.usecase.GetAnalyticsUseCase;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticRecord;
 

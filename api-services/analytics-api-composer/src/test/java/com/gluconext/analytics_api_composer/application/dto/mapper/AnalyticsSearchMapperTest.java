@@ -21,10 +21,7 @@ class AnalyticsSearchMapperTest {
 			"user-1",
 			"study-1",
 			start,
-			end,
-			true,
-			false,
-			true
+			end
 		);
 
 		AnalyticsSearchCriteria criteria = AnalyticsSearchMapper.fromRequest(request);
