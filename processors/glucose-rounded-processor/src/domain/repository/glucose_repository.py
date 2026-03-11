@@ -1,0 +1,16 @@
+from abc import ABC, abstractmethod
+from typing import List
+
+from domain.model.glucose_record import GlucoseRecord
+from domain.model.criteria import Criteria
+
+
+class IGlucoseRepository(ABC):
+    @abstractmethod
+    def fetch(self, criteria: Criteria) -> List[GlucoseRecord]:
+        pass
+
+    @abstractmethod
+    def save(self, record: GlucoseRecord) -> GlucoseRecord | None:
+        pass
+    

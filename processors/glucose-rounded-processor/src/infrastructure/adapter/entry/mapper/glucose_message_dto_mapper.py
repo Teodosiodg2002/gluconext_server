@@ -1,0 +1,7 @@
+from infrastructure.adapter.entry.dto.glucose_message_dto import GlucoseMessageDto
+from domain.model.glucose_record import GlucoseRecord
+from datetime import datetime
+
+class GlucoseMessageDtoMapper:
+    def to_model(self, message: GlucoseMessageDto) -> GlucoseRecord:
+        return GlucoseRecord(patient_id=message.patient_id, study_id=message.study_id, glucose_value=message.glucose_mg_dl, measured_at=datetime.fromtimestamp(message.timestamp / 1000))

@@ -1,8 +1,7 @@
 psycopg2-binary
 pika
-numpy
-scikit-learn
 fastapi
 uvicorn
 sqlalchemy
 pydantic-settings
+python-dotenv
