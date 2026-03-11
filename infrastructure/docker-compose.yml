@@ -439,6 +439,26 @@ services:
       - local
       - production
   
+
+  analytics-api-composer:
+    <<: *carp-base-config
+    build:
+      context: ../api-services/analytics-api-composer
+      dockerfile: Dockerfile
+    container_name: "gluconext-analytics-api-composer-${PROFILE}"
+    image: "gluconext-analytics-api-composer:${PROFILE}"
+    environment:
+      - SPRING_PROFILES_ACTIVE=${PROFILE}
+    ports:
+      - "6030:6010"
+    depends_on:
+      - timescaledb-analytics
+      - rabbitmq-local
+      - analytics
+    profiles:
+      - local
+      - production
+
   recommendation-postgres:
     <<: *postgres
     container_name: "gluconext-recommendation-postgres-${PROFILE}"
