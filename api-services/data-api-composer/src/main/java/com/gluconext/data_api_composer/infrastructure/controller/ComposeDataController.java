@@ -26,9 +26,6 @@ public class ComposeDataController {
         DataSearchCriteria criteria = DataSearchMapper.fromRequest(request);
         ComposedDataResponse result = getDataUseCase.getData(criteria);
         
-        for(GlucoseRecord glucoseRecord : result.glucoseData()) {
-            System.out.println("Glucose data: " + glucoseRecord.glucoseValue());
-        }
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(result);

@@ -54,7 +54,6 @@ public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRec
 
             return glucoseRecords;
         } catch (Exception e) {
-            System.err.println("Error calling glucose processor at " + url + ": " + e.getMessage());
             throw new DataUnavailableException("glucose", e);
         }
     }
