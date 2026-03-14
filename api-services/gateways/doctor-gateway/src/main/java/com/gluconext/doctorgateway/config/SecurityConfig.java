@@ -1,27 +1,40 @@
 package com.gluconext.doctorgateway.config;
 
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
 import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 import org.springframework.web.cors.CorsConfiguration;
 
 import org.springframework.web.server.WebFilter;
+
+import reactor.core.publisher.Mono;
+
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-
+import org.springframework.core.convert.converter.Converter;
 
 @Configuration
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
-    // Filtro global para añadir cabeceras CORS incluso en respuestas de error
     @Bean
     @Order(Ordered.HIGHEST_PRECEDENCE)
     public WebFilter corsResponseHeaderWebFilter() {
@@ -43,10 +56,13 @@ public class SecurityConfig {
                 exchanges -> exchanges
                 .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .pathMatchers("/actuator/health").permitAll()
+                .pathMatchers("/api/data/**").hasAnyRole("doctor", "admin")
+                .pathMatchers("/api/my-patients").hasAnyRole("doctor", "admin")
                 .anyExchange().authenticated()
             )
-            .oauth2ResourceServer(
-                oauth2 -> oauth2.jwt(jwt -> {}));
+            .oauth2ResourceServer(oauth2 ->
+                oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakJwtAuthenticationConverter()))
+            );
         return http.build();
     }
 
@@ -70,5 +86,31 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
+    }
+
+
+    private Converter<Jwt, Mono<AbstractAuthenticationToken>> keycloakJwtAuthenticationConverter() {
+        return jwt -> {
+            Collection<GrantedAuthority> authorities = extractRealmRoles(jwt);
+            return Mono.just(new JwtAuthenticationToken(jwt, authorities));
+        };
+    }
+    
+    private Collection<GrantedAuthority> extractRealmRoles(Jwt jwt) {
+        Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+        if (realmAccess == null) {
+            return List.of();
+        }
+    
+        Object rolesObj = realmAccess.get("roles");
+        if (!(rolesObj instanceof List<?> roles)) {
+            return List.of();
+        }
+    
+        return roles.stream()
+                .filter(r -> r instanceof String)
+                .map(r -> "ROLE_" + r)
+                .map(SimpleGrantedAuthority::new)
+                .collect(Collectors.toList());
     }
 }
