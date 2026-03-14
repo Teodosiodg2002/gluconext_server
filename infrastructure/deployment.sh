@@ -70,6 +70,7 @@ if [ "$REMOVE" = true ]; then
   remove_container_and_untag_image "gluconext-glucose-processor-${PROFILE}" "gluconext-glucose-processor:${PROFILE}"
   remove_container_and_untag_image "gluconext-glucose-rounded-processor-${PROFILE}" "gluconext-glucose-rounded-processor:${PROFILE}"
   remove_container_and_untag_image "gluconext-doctor-gateway" "gluconext-doctor-gateway:${PROFILE}"
+  remove_container_and_untag_image "gluconext-patient-gateway" "gluconext-patient-gateway:${PROFILE}"
   remove_container_and_untag_image "gluconext-webapp-${PROFILE}" "gluconext-webapp:${PROFILE}"
   remove_container_and_untag_image "gluconext-data-api-composer-${PROFILE}" "gluconext-data-api-composer:${PROFILE}"
   remove_container_and_untag_image "gluconext-analytics-api-composer-${PROFILE}" "gluconext-analytics-api-composer:${PROFILE}"

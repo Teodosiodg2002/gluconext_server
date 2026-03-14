@@ -99,6 +99,8 @@ services:
       - "KEYCLOAK_HTTP_COOKIE_SAMESITE=none"
       - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
     image: quay.io/keycloak/keycloak:25.0.6
+    depends_on:
+      - postgres-local
     profiles:
       - base
     ports:
@@ -294,6 +296,33 @@ services:
       - keycloak-dev
       - patient-doctor
       - data-api-composer
+    networks:
+      - carp
+    profiles:
+       - local
+       - production
+
+  patient-gateway:
+    <<: *carp-base-config
+    build:
+      context: ../api-services/gateways/patient-gateway
+      dockerfile: Dockerfile
+    container_name: "gluconext-patient-gateway"
+    image: "gluconext-patient-gateway:${PROFILE}"
+    ports:
+      - "9091:9091"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - KEYCLOAK_HOST=${KC_HOST}
+      - KEYCLOAK_PORT=${KC_PORT}
+      - KEYCLOAK_JWK_PORT=${KC_JWK_PORT}
+      - KEYCLOAK_JWK_HOST=${KC_JWK_HOST}
+      
+    depends_on:
+      - keycloak-dev
+      - analytics-api-composer
+      - data-api-composer
+      - recommendation
     networks:
       - carp
     profiles:
