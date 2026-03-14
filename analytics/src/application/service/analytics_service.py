@@ -25,7 +25,6 @@ class AnalyticsService:
         data = self.data_source_repository.search_data(study_id, pacient_id, start_date, end_date)
 
         num_records = len(data.glucose_data);
-        print(f"🔍 Número de registros: {num_records}")
         if num_records < 8:
             return None
 
