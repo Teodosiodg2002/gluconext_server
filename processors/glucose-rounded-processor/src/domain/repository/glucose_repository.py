@@ -8,9 +8,9 @@ from domain.model.criteria import Criteria
 class IGlucoseRepository(ABC):
     @abstractmethod
     def fetch(self, criteria: Criteria) -> List[GlucoseRecord]:
-        pass
+        pass  # pragma: no cover
 
     @abstractmethod
     def save(self, record: GlucoseRecord) -> GlucoseRecord | None:
-        pass
+        pass  # pragma: no cover
     
