@@ -45,7 +45,7 @@ public class ApiController {
     public Mono<Map<String, Object>> getData(@RequestBody RequestData requestData) {       
 
         Mono<Map<String, Object>> response = webClient.post()
-                .uri(dataApiComposerUrl + "/data/search")
+                .uri(dataApiComposerUrl + "/api/data/search")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestData)
                 .retrieve()
