@@ -4,7 +4,7 @@ from infrastructure.adapter.entry.dto.glucose_message_dto import GlucoseMessageD
 from infrastructure.adapter.entry.mapper.glucose_message_dto_mapper import GlucoseMessageDtoMapper
 
 
-def test_to_model_convierte_dto_a_glucose_record():
+def test_to_model():
     # Arrange
     dto = GlucoseMessageDto(
         patient_id="123",

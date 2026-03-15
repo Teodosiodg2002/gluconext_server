@@ -11,19 +11,22 @@ settings = RabbitMQSettings()
 logger = logging.getLogger(__name__)
 
 
+def process_message(body: bytes, analytics_service: AnalyticsService):
+    message = json.loads(body)
+    two_hours_ago = datetime.datetime.now() - datetime.timedelta(hours=2)
+    return analytics_service.predict_value(
+        message["study_id"],
+        message["patient_id"],
+        two_hours_ago,
+        datetime.datetime.now(),
+    )
+
+
 def run_processor(analytics_service: AnalyticsService):
     def callback(ch, method, properties, body):
         try:
-            message = json.loads(body)
-            logger.info(f"📥 Evento de glucosa procesada recibido: {message}")
-
-            two_hours_ago = datetime.datetime.now() - datetime.timedelta(hours=2)
-            record = analytics_service.predict_value(
-                message["study_id"],
-                message["patient_id"],
-                two_hours_ago,
-                datetime.datetime.now(),
-            )
+            logger.info(f"📥 Evento de glucosa procesada recibido: {body.decode()}")
+            record = process_message(body, analytics_service)
             logger.info(f"🔍 Valor predicho: {record}")
 
             ch.basic_ack(delivery_tag=method.delivery_tag)
