@@ -40,3 +40,6 @@ class RecommendationService:
             created_at=now,
         )
         return self.recommendation_repository.save(record)
+
+    def get_latest_recommendation(self, study_id: str, patient_id: str) -> RecommendationRecord | None:
+        return self.recommendation_repository.find_latest(study_id, patient_id)
