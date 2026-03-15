@@ -34,10 +34,11 @@ class ComposeDataControllerTest {
 	@Test
 	@DisplayName("POST /data/search con body válido devuelve 200 y el body del use case")
 	void postDataSearch_withValidBody_returns200AndComposedData() throws Exception {
+		// Arrange
 		String body = """
 			{
-				"patientId": "user-1",
-				"studyId": "study-1",
+				"patientId": "123",
+				"studyId": "456",
 				"startDate": "2025-01-01T00:00:00",
 				"endDate": "2025-01-31T23:59:59",
 				"includeGlucose": true,
@@ -46,25 +47,26 @@ class ComposeDataControllerTest {
 			}
 			""";
 		ComposedDataResponse response = new ComposedDataResponse(
-			List.of(new GlucoseRecord("user-1", "study-1", 95.0, 1234567890L))
+			List.of(new GlucoseRecord("123", "456", 95.0, 1234567890L))
 		);
 		when(getDataUseCase.getData(argThat(ComposeDataControllerTest::isExpectedCriteria))).thenReturn(response);
 
+		// Act & Assert
 		mockMvc.perform(post("/data/search")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.glucoseData").isArray())
 			.andExpect(jsonPath("$.glucoseData.length()").value(1))
-			.andExpect(jsonPath("$.glucoseData[0].patientId").value("user-1"))
+			.andExpect(jsonPath("$.glucoseData[0].patientId").value("123"))
 			.andExpect(jsonPath("$.glucoseData[0].glucoseValue").value(95));
 
 		verify(getDataUseCase).getData(argThat(ComposeDataControllerTest::isExpectedCriteria));
 	}
 
 	private static boolean isExpectedCriteria(DataSearchCriteria c) {
-		return "user-1".equals(c.patientId())
-			&& "study-1".equals(c.studyId())
+		return "123".equals(c.patientId())
+			&& "456".equals(c.studyId())
 			&& c.includeGlucose()
 			&& !c.includeActivity()
 			&& !c.includeSleep();

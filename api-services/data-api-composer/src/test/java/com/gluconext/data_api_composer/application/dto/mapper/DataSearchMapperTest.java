@@ -15,11 +15,12 @@ class DataSearchMapperTest {
 	@Test
 	@DisplayName("fromRequest mapea todos los campos del request al criteria")
 	void fromRequest_mapsAllFieldsToCriteria() {
+		// Arrange
 		LocalDateTime start = LocalDateTime.of(2025, 1, 1, 0, 0);
 		LocalDateTime end = LocalDateTime.of(2025, 1, 31, 23, 59);
 		DataSearchRequest request = new DataSearchRequest(
-			"user-1",
-			"study-1",
+			"123",
+			"456",
 			start,
 			end,
 			true,
@@ -27,14 +28,43 @@ class DataSearchMapperTest {
 			true
 		);
 
+		// Act
 		DataSearchCriteria criteria = DataSearchMapper.fromRequest(request);
 
-		assertThat(criteria.patientId()).isEqualTo("user-1");
-		assertThat(criteria.studyId()).isEqualTo("study-1");
+		// Assert
+		assertThat(criteria.patientId()).isEqualTo("123");
+		assertThat(criteria.studyId()).isEqualTo("456");
 		assertThat(criteria.startDate()).isEqualTo(start);
 		assertThat(criteria.endDate()).isEqualTo(end);
 		assertThat(criteria.includeGlucose()).isTrue();
 		assertThat(criteria.includeActivity()).isFalse();
 		assertThat(criteria.includeSleep()).isTrue();
+	}
+
+	@Test
+	@DisplayName("fromRequest mapea correctamente cuando todos los includes son false")
+	void fromRequest_mapsAllFalseIncludes() {
+		// Arrange
+		LocalDateTime start = LocalDateTime.of(2024, 6, 15, 10, 30);
+		LocalDateTime end = LocalDateTime.of(2024, 6, 20, 18, 0);
+		DataSearchRequest request = new DataSearchRequest(
+			"123",
+			"456",
+			start,
+			end,
+			false,
+			false,
+			false
+		);
+
+		// Act
+		DataSearchCriteria criteria = DataSearchMapper.fromRequest(request);
+
+		// Assert
+		assertThat(criteria.patientId()).isEqualTo("123");
+		assertThat(criteria.studyId()).isEqualTo("456");
+		assertThat(criteria.includeGlucose()).isFalse();
+		assertThat(criteria.includeActivity()).isFalse();
+		assertThat(criteria.includeSleep()).isFalse();
 	}
 }

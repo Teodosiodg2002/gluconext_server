@@ -27,11 +27,12 @@ public class AnalyticsAdapter implements AnalyticsPort {
     private final String baseUrl;
     private final RestTemplate restTemplate;
 
-    public AnalyticsAdapter(@Value("${analytics.processor.base-url}") String baseUrl) {
+    public AnalyticsAdapter(
+            @Value("${analytics.processor.base-url}") String baseUrl,
+            RestTemplate restTemplate) {
         this.baseUrl = baseUrl;
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = restTemplate;
     }
-
     
     public List<AnalyticRecord> getAnalytics(AnalyticsSearchCriteria criteria) {
         String url = baseUrl + "/api/analytics";

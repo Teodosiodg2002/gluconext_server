@@ -43,18 +43,21 @@ class GetDataUseCaseTest {
 		@Test
 		@DisplayName("cuando includeGlucose es true y el port devuelve datos, la respuesta los incluye")
 		void whenIncludeGlucoseTrue_andPortReturnsData_thenResponseContainsData() {
+			// Arrange
 			DataSearchCriteria criteria = new DataSearchCriteria(
-				"user1", "study1",
+				"123", "456",
 				LocalDateTime.now(), LocalDateTime.now(),
 				true, false, false
 			);
 			List<GlucoseRecord> records = List.of(
-				new GlucoseRecord("user1", "study1", 100.0, 1234567890L)
+				new GlucoseRecord("123", "456", 100.0, 1234567890L)
 			);
 			when(glucosePort.getData(any())).thenReturn(records);
 
+			// Act
 			ComposedDataResponse response = useCase.getData(criteria);
 
+			// Assert
 			assertThat(response.glucoseData()).isEqualTo(records);
 			verify(glucosePort).getData(criteria);
 		}
@@ -62,14 +65,17 @@ class GetDataUseCaseTest {
 		@Test
 		@DisplayName("cuando includeGlucose es false, no llama al port y devuelve lista vacía")
 		void whenIncludeGlucoseFalse_thenDoesNotCallPort_andReturnsEmptyGlucose() {
+			// Arrange
 			DataSearchCriteria criteria = new DataSearchCriteria(
-				"user1", "study1",
+				"123", "456",
 				LocalDateTime.now(), LocalDateTime.now(),
 				false, false, false
 			);
 
+			// Act
 			ComposedDataResponse response = useCase.getData(criteria);
 
+			// Assert
 			assertThat(response.glucoseData()).isEmpty();
 			verify(glucosePort, Mockito.never()).getData(any());
 		}
@@ -77,15 +83,18 @@ class GetDataUseCaseTest {
 		@Test
 		@DisplayName("cuando el port lanza DataUnavailableException, devuelve lista vacía y no propaga")
 		void whenPortThrowsDataUnavailableException_thenReturnsEmptyList() {
+			// Arrange
 			DataSearchCriteria criteria = new DataSearchCriteria(
-				"user1", "study1",
+				"123", "456",
 				LocalDateTime.now(), LocalDateTime.now(),
 				true, false, false
 			);
 			when(glucosePort.getData(any())).thenThrow(new DataUnavailableException("Unavailable", new Throwable("Data unavailable")));
 
+			// Act
 			ComposedDataResponse response = useCase.getData(criteria);
 
+			// Assert
 			assertThat(response.glucoseData()).isEmpty();
 		}
 	}

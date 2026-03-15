@@ -27,9 +27,11 @@ public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRec
     private final String baseUrl;
     private final RestTemplate restTemplate;
 
-    public GlucoseDataProcessorAdapter(@Value("${glucose.processor.base-url}") String baseUrl) {
+    public GlucoseDataProcessorAdapter(
+            @Value("${glucose.processor.base-url}") String baseUrl,
+            RestTemplate restTemplate) {
         this.baseUrl = baseUrl;
-        this.restTemplate = new RestTemplate();
+        this.restTemplate = restTemplate;
     }
 
     
