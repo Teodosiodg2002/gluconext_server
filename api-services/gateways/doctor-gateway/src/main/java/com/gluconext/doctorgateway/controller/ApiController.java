@@ -1,6 +1,7 @@
 package com.gluconext.doctorgateway.controller;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.gluconext.doctorgateway.dto.RequestData;
 
@@ -44,14 +46,15 @@ public class ApiController {
     @PostMapping("/api/data/search")
     public Mono<Map<String, Object>> getData(@RequestBody RequestData requestData) {       
 
-        Mono<Map<String, Object>> response = webClient.post()
+        return webClient.post()
                 .uri(dataApiComposerUrl + "/api/data/search")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestData)
                 .retrieve()
+                .onStatus(HttpStatus.NOT_FOUND::equals, response ->
+                        Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Data not found")))
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
-    System.out.println("Response: " + response);
-            return response;
+
     }
 
     @GetMapping("/api/my-patients")
@@ -65,6 +68,8 @@ public class ApiController {
                 .flatMap(doctorId -> webClient.get()
                         .uri(patientDoctorUrl + "/api/patient-doctor/doctors/" + doctorId + "/patients")
                         .retrieve()
+                        .onStatus(HttpStatus.NOT_FOUND::equals, response ->
+                                Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Patients not found")))
                         .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {}));
     }
 }
