@@ -8,7 +8,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.gluconext.patientgateway.dto.RequestData;
 import com.gluconext.patientgateway.dto.RequestAnalytics;
@@ -94,6 +96,8 @@ public class ApiController {
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(Map.of("studyId", studyId, "patientId", patientId))
                 .retrieve()
+                .onStatus(HttpStatus.NOT_FOUND::equals, response ->
+                        Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Recommendation not found")))
                 .bodyToMono(new ParameterizedTypeReference<Object>() {});
     }
 }
