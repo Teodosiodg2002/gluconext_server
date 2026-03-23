@@ -50,7 +50,7 @@ def run_processor(recommendation_service: RecommendationService):
                 pika.ConnectionParameters(
                     host=settings.rabbit_host,
                     credentials=credentials,
-                    heartbeat=60,
+                    heartbeat=600,
                 )
             )
             channel = connection.channel()

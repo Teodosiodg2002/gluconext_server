@@ -51,3 +51,20 @@ def test_post_data(api_client):
     assert data[0]["patient_id"] == "123"
     assert data[0]["glucose_value"] == 100.0
     assert "measured_at_rounded" in data[0]
+
+
+def test_post_data_returns_404_when_not_found(api_client, mock_repo):
+    mock_repo.fetch.return_value = []
+
+    response = api_client.post(
+        "/api/data",
+        json={
+            "patientId": "123",
+            "studyId": "456",
+            "startDate": "2025-01-01T00:00:00",
+            "endDate": "2025-03-14T23:59:59",
+        },
+    )
+
+    assert response.status_code == 404
+    assert "detail" in response.json()

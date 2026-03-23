@@ -38,7 +38,7 @@ def run_processor(analytics_service: AnalyticsService):
 
     while True:
         try:
-            connection = pika.BlockingConnection(pika.ConnectionParameters(host=settings.rabbit_host, credentials=credentials, heartbeat=60))
+            connection = pika.BlockingConnection(pika.ConnectionParameters(host=settings.rabbit_host, credentials=credentials, heartbeat=600))
             channel = connection.channel()
             
             logger.info(f"🔍 Conectado a RabbitMQ en {settings.rabbit_host}")
