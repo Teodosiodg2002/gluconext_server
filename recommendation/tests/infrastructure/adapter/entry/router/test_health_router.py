@@ -45,7 +45,7 @@ def test_post_recommendations_returns_latest(api_client, mock_repo):
     mock_repo.find_latest.assert_called_once_with("456", "123")
 
 
-def test_post_recommendations_returns_none_when_not_found(api_client, mock_repo):
+def test_post_recommendations_returns_404_when_not_found(api_client, mock_repo):
     mock_repo.find_latest.return_value = None
 
     response = api_client.post(
@@ -53,5 +53,5 @@ def test_post_recommendations_returns_none_when_not_found(api_client, mock_repo)
         json={"studyId": "456", "patientId": "123"},
     )
 
-    assert response.status_code == 200
-    assert response.json() is None
+    assert response.status_code == 404
+    assert "detail" in response.json()

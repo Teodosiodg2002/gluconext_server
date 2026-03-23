@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 from application.service.glucose_service import GlucoseService
 from infrastructure.adapter.entry.dto.glucose_search_request import GlucoseSearchRequest
@@ -12,6 +12,8 @@ def create_router(service: GlucoseService) -> APIRouter:
     def get_glucose_data(request: GlucoseSearchRequest):
         criteria = GlucoseSearchMapper().to_model(request)
         records = service.get_glucose_data(criteria)
+        if not records:
+            raise HTTPException(status_code=404, detail="Glucose data not found")
         return [GlucoseResponseMapper().to_response(record) for record in records]
 
     return router
