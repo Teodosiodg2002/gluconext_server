@@ -82,6 +82,12 @@ services:
     volumes:
       - postgres:/var/lib/postgresql/data
       - ./deployment/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER && psql -U $$POSTGRES_USER -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='keycloak'\" | grep -q 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
   postgres-local:
     <<: *postgres
@@ -100,7 +106,8 @@ services:
       - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
     image: quay.io/keycloak/keycloak:25.0.6
     depends_on:
-      - postgres-local
+      postgres-local:
+        condition: service_healthy
     profiles:
       - base
     ports:
@@ -417,6 +424,7 @@ services:
       - KEYCLOAK_REALM=Carp
     depends_on:
       - patient-doctor-postgres
+      - keycloak-dev
     profiles:
       - local
       - production
