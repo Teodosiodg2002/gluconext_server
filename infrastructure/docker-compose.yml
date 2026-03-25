@@ -286,6 +286,48 @@ services:
       - local
       - production
 
+  timescaledb-step:
+    <<: *carp-base-config
+    container_name: "gluconext-timescaledb-step-${PROFILE}"
+    hostname: "gluconext-timescaledb-step-${PROFILE}"
+    image: timescale/timescaledb:latest-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=step
+    ports:
+      - "5437:5432"
+    volumes:
+      - timescaledb-step:/var/lib/postgresql/data
+      - ./deployment/postgres/init-step.sql:/docker-entrypoint-initdb.d/01-init.sql
+    profiles:
+      - local
+      - production
+ 
+  step-processor:
+    <<: *carp-base-config
+    build:
+      context: ../processors/step-processor
+      dockerfile: Dockerfile
+    container_name: "gluconext-step-processor-${PROFILE}"
+    image: "gluconext-step-processor:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=gluconext-timescaledb-step-${PROFILE}
+      - DB_PORT=5432
+      - DB_NAME=step
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq-local
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    depends_on:
+      - timescaledb-step
+      - rabbitmq-local
+    profiles:
+      - local
+      - production
+
   doctor-gateway:
     <<: *carp-base-config
     build:
@@ -568,6 +610,9 @@ volumes:
     external: true
   timescaledb-glucose:
     name: "timescaledb-glucose-${PROFILE}"
+    external: true
+  timescaledb-step:
+    name: "timescaledb-step-${PROFILE}"
     external: true
   timescaledb-glucose-rounded:
     name: "timescaledb-glucose-rounded-${PROFILE}"

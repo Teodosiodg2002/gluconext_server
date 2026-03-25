@@ -42,16 +42,16 @@ def run_processor(service: TemplateMetricService):
             channel = connection.channel()
 
             logger.info(
-                "RabbitMQ conectado (exchange=%s)", settings.incoming_exchange
+                "RabbitMQ conectado (exchange=%s)", settings.exchange_name
             )
             channel.exchange_declare(
-                exchange=settings.incoming_exchange,
+                exchange=settings.exchange_name,
                 exchange_type="topic",
                 durable=True,
             )
             channel.queue_declare(queue=settings.queue_name, durable=True)
             channel.queue_bind(
-                exchange=settings.incoming_exchange,
+                exchange=settings.exchange_name,
                 queue=settings.queue_name,
                 routing_key=settings.routing_key_incoming,
             )

@@ -11,6 +11,8 @@ logger = logging.getLogger(__name__)
 
 
 def run_processor(service: GlucoseService):
+    settings = RabbitMQSettings()
+
     def callback(ch, method, properties, body):
         try:
             message = GlucoseMessageDto.model_validate_json(body)
@@ -22,14 +24,14 @@ def run_processor(service: GlucoseService):
             logger.error(f"❌ Error procesando mensaje: {e}")
 
     credentials = pika.PlainCredentials(
-        RabbitMQSettings().rabbit_user, RabbitMQSettings().rabbit_password
+        settings.rabbit_user, settings.rabbit_password
     )
 
     while True:
         try:
             connection = pika.BlockingConnection(
                 pika.ConnectionParameters(
-                    host=RabbitMQSettings().rabbit_host,
+                    host=settings.rabbit_host,
                     credentials=credentials,
                     heartbeat=600,
                 )
@@ -38,15 +40,15 @@ def run_processor(service: GlucoseService):
 
             logger.info("🔍 Conexión a RabbitMQ establecida correctamente")
             channel.exchange_declare(
-                exchange=RabbitMQSettings().exchange_glucose_name,
+                exchange=settings.exchange_name,
                 exchange_type="topic",
                 durable=True,
             )
-            channel.queue_declare(queue=RabbitMQSettings().queue_name, durable=True)
+            channel.queue_declare(queue=settings.queue_name, durable=True)
             channel.queue_bind(
-                exchange=RabbitMQSettings().exchange_glucose_name,
-                queue=RabbitMQSettings().queue_name,
-                routing_key="carp_glucose",
+                exchange=settings.exchange_name,
+                queue=settings.queue_name,
+                routing_key=settings.routing_key_incoming,
             )
 
             logger.info("🎧 Esperando datos de glucosa... (Ctrl+C para salir)")

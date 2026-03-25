@@ -42,9 +42,9 @@ def run_processor(analytics_service: AnalyticsService):
             channel = connection.channel()
             
             logger.info(f"🔍 Conectado a RabbitMQ en {settings.rabbit_host}")
-            channel.exchange_declare(exchange=settings.exchange_processed_glucose_name, exchange_type="topic", durable=True)
+            channel.exchange_declare(exchange=settings.exchange_name, exchange_type="topic", durable=True)
             channel.queue_declare(queue=settings.queue_name, durable=True)
-            channel.queue_bind(queue=settings.queue_name, exchange=settings.exchange_processed_glucose_name, routing_key="processed_glucose_rounded")
+            channel.queue_bind(queue=settings.queue_name, exchange=settings.exchange_name, routing_key=settings.routing_key_incoming)
 
             logger.info("🎧 Esperando datos de glucosa procesada... (Ctrl+C para salir)")
 
