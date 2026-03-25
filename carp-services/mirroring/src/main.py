@@ -143,13 +143,23 @@ def extract_glucose_events(rows):
     return events
 
 
+def _routing_key_for_event(event_payload: dict) -> str:
+    et = event_payload.get("event_type")
+    if et == "GLUCOSE_MEASURED":
+        return rabbitmq_settings.routing_key_glucose
+    if et == "STEP_COUNT_MEASURED":
+        return rabbitmq_settings.routing_key_step
+    logger.warning("event_type desconocido %s, usando routing glucosa", et)
+    return rabbitmq_settings.routing_key_glucose
+
+
 def publish_events(events, rabbit_channel):
     for event_payload, _ in events:
         rabbit_channel.basic_publish(
             exchange=rabbitmq_settings.exchange_name,
-            routing_key="carp_glucose",
+            routing_key=_routing_key_for_event(event_payload),
             body=json.dumps(event_payload),
-            properties=pika.BasicProperties(delivery_mode=2)
+            properties=pika.BasicProperties(delivery_mode=2),
         )
 
 

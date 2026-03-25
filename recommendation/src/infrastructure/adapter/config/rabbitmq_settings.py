@@ -5,6 +5,6 @@ class RabbitMQSettings(BaseSettings):
     rabbit_host: str
     rabbit_user: str
     rabbit_password: str
-    exchange_name: str = "generated_analytic_updates"
+    exchange_name: str = "gluconext.events"
     queue_name: str = "recommendation_queue"
-    routing_key: str = "analytic_generated"
+    routing_key_incoming: str = "analytic"

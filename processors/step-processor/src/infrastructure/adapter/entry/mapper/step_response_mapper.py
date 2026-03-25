@@ -1,0 +1,16 @@
+from domain.model.step_record import StepRecord
+from infrastructure.adapter.entry.dto.step_response import StepResponse
+
+
+class StepResponseMapper:
+    def to_response(self, record: StepRecord) -> StepResponse:
+        measured_at_ms = (
+            int(record.measured_at.timestamp() * 1000) if record.measured_at else 0
+        )
+        return StepResponse(
+            id=record.id,
+            patient_id=record.patient_id,
+            study_id=record.study_id,
+            step_count=record.step_count,
+            measured_at=measured_at_ms,
+        )
