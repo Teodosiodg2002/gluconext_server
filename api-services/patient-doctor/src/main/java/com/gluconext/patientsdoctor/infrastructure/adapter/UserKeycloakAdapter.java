@@ -92,11 +92,35 @@ public class UserKeycloakAdapter implements UserPort {
                 .collect(Collectors.toList());
     }
 
-    private String resolveSingleToUserId(String patientUsername) {
-        if (patientUsername == null || patientUsername.isBlank()) {
+
+    private String resolveSingleToUserId(String identifier) {
+        if (identifier == null || identifier.isBlank()) {
             return null;
         }
-        return findUserIdByUsername(patientUsername);
+        String trimmed = identifier.trim();
+        Patient byId = findUserById(trimmed);
+        if (byId != null && !byId.id().isEmpty()) {
+            return byId.id();
+        }
+        String byUsername = findUserIdByUsername(trimmed);
+        if (byUsername != null) {
+            return byUsername;
+        }
+        return findUserIdByEmail(trimmed);
+    }
+
+    private String findUserIdByEmail(String email) {
+        log.debug("Buscando usuario por email en Keycloak: {}", email);
+        if (email == null || email.isBlank() || !email.contains("@")) {
+            return null;
+        }
+        List<UserRepresentation> users = keycloak.realm(realm).users().searchByEmail(email.trim(), true);
+        if (users == null || users.isEmpty()) {
+            log.debug("Usuario no encontrado por email en Keycloak: {}", email);
+            return null;
+        }
+        log.debug("Usuario encontrado por email en Keycloak: {}", email);
+        return users.get(0).getId();
     }
 
     private Patient toPatient(UserRepresentation user) {

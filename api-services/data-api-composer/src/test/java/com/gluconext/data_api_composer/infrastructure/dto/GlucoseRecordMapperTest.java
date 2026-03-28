@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
+import com.gluconext.data_api_composer.infrastructure.dto.mapper.GlucoseRecordMapper;
 
 class GlucoseRecordMapperTest {
 

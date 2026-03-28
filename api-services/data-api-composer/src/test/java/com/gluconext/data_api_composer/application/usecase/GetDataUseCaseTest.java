@@ -4,18 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import org.mockito.Mock;
-import org.mockito.Mockito;
-import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.gluconext.data_api_composer.application.dto.ComposedDataResponse;
 import com.gluconext.data_api_composer.domain.exception.DataUnavailableException;
@@ -31,71 +30,56 @@ class GetDataUseCaseTest {
 
 	private GetDataUseCase useCase;
 
-	@BeforeEach
-	void setUp() {
-		useCase = new GetDataUseCase(glucosePort);
-	}
-
-	@Nested
 	@DisplayName("getData")
 	class GetData {
 
 		@Test
-		@DisplayName("cuando includeGlucose es true y el port devuelve datos, la respuesta los incluye")
-		void whenIncludeGlucoseTrue_andPortReturnsData_thenResponseContainsData() {
-			// Arrange
+		@DisplayName("cuando dataTypes incluye glucose y el port devuelve datos, la respuesta los incluye bajo esa clave")
+		void whenDataTypesIncludeGlucose_andPortReturnsData_thenResponseContainsData() {
 			DataSearchCriteria criteria = new DataSearchCriteria(
 				"123", "456",
 				LocalDateTime.now(), LocalDateTime.now(),
-				true, false, false
+				List.of("glucose")
 			);
 			List<GlucoseRecord> records = List.of(
 				new GlucoseRecord("123", "456", 100.0, 1234567890L)
 			);
 			when(glucosePort.getData(any())).thenReturn(records);
 
-			// Act
 			ComposedDataResponse response = useCase.getData(criteria);
 
-			// Assert
-			assertThat(response.glucoseData()).isEqualTo(records);
+			assertThat(response.data()).containsEntry("glucose", records);
 			verify(glucosePort).getData(criteria);
 		}
 
 		@Test
-		@DisplayName("cuando includeGlucose es false, no llama al port y devuelve lista vacía")
-		void whenIncludeGlucoseFalse_thenDoesNotCallPort_andReturnsEmptyGlucose() {
-			// Arrange
+		@DisplayName("cuando dataTypes está vacío, no llama al port y devuelve mapa vacío")
+		void whenDataTypesEmpty_thenDoesNotCallPort_andReturnsEmptyData() {
 			DataSearchCriteria criteria = new DataSearchCriteria(
 				"123", "456",
 				LocalDateTime.now(), LocalDateTime.now(),
-				false, false, false
+				List.of()
 			);
 
-			// Act
 			ComposedDataResponse response = useCase.getData(criteria);
 
-			// Assert
-			assertThat(response.glucoseData()).isEmpty();
+			assertThat(response.data()).isEmpty();
 			verify(glucosePort, Mockito.never()).getData(any());
 		}
 
 		@Test
-		@DisplayName("cuando el port lanza DataUnavailableException, devuelve lista vacía y no propaga")
-		void whenPortThrowsDataUnavailableException_thenReturnsEmptyList() {
-			// Arrange
+		@DisplayName("cuando el port lanza DataUnavailableException, devuelve lista vacía bajo la clave y no propaga")
+		void whenPortThrowsDataUnavailableException_thenReturnsEmptyListForType() {
 			DataSearchCriteria criteria = new DataSearchCriteria(
 				"123", "456",
 				LocalDateTime.now(), LocalDateTime.now(),
-				true, false, false
+				List.of("glucose")
 			);
 			when(glucosePort.getData(any())).thenThrow(new DataUnavailableException("Unavailable", new Throwable("Data unavailable")));
 
-			// Act
 			ComposedDataResponse response = useCase.getData(criteria);
 
-			// Assert
-			assertThat(response.glucoseData()).isEmpty();
+			assertThat(response.data()).containsEntry("glucose", List.of());
 		}
 	}
 }

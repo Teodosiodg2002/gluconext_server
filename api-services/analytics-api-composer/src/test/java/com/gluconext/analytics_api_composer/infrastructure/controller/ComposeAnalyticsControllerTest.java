@@ -32,7 +32,7 @@ class ComposeAnalyticsControllerTest {
 	private GetAnalyticsUseCase getAnalyticsUseCase;
 
 	@Test
-	@DisplayName("POST /analytics/search con body válido devuelve 200 y el body del use case")
+	@DisplayName("POST /api/analytics/search con body válido devuelve 200 y el body del use case")
 	void postAnalyticsSearch_withValidBody_returns200AndComposedAnalytics() throws Exception {
 		// Arrange
 		String body = """
@@ -49,7 +49,7 @@ class ComposeAnalyticsControllerTest {
 		when(getAnalyticsUseCase.getAnalytics(argThat(ComposeAnalyticsControllerTest::isExpectedCriteria))).thenReturn(response);
 
 		// Act & Assert
-		mockMvc.perform(post("/analytics/search")
+		mockMvc.perform(post("/api/analytics/search")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk())

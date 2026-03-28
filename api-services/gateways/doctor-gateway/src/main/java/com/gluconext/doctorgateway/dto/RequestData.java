@@ -1,13 +1,12 @@
 package com.gluconext.doctorgateway.dto;
 
+import java.util.List;
 
 public record RequestData(
     String patientId,
     String studyId,
     String startDate,
     String endDate,
-    boolean includeGlucose,
-    boolean includeActivity,
-    boolean includeSleep
+    List<String> dataTypes
 ) {
 }

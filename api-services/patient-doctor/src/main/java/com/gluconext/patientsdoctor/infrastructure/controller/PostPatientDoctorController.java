@@ -1,5 +1,7 @@
 package com.gluconext.patientsdoctor.infrastructure.controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -11,6 +13,9 @@ import com.gluconext.patientsdoctor.infrastructure.controller.dto.AssignPatients
 @RestController
 @RequestMapping("/api/patient-doctor")
 public class PostPatientDoctorController {
+
+    private static final Logger log = LoggerFactory.getLogger(PostPatientDoctorController.class);
+
     private final AssignPatientsToDoctorStudyUsecase assignPatientsToDoctorStudyUseCase;
 
     public PostPatientDoctorController(AssignPatientsToDoctorStudyUsecase assignPatientsToDoctorStudyUseCase) {
@@ -19,6 +24,11 @@ public class PostPatientDoctorController {
 
     @PostMapping("/patient-doctor")
     public void postPatientsDoctor(@RequestBody AssignPatientsToStudyRequest request) {
+        log.debug(
+                "POST /patient-doctor recibido: studyId={}, doctorId={}, patientIds={}",
+                request.getStudyId(),
+                request.getDoctorId(),
+                request.getPatientIds());
         assignPatientsToDoctorStudyUseCase.assign(
             request.getDoctorId(),
             request.getStudyId(),

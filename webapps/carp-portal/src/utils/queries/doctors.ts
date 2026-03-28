@@ -10,7 +10,8 @@ interface DoctorError {
   message: string;
 }
 
-interface PatientDoctor {
+/** Identificadores enviados al backend: emails (reclutamiento por correo) o usernames/ids de Keycloak (anónimos desde el CSV). */
+export interface AssignPatientDoctorPayload {
   patientIds: string[];
   doctorId: string;
   studyId: string;
@@ -28,7 +29,7 @@ export const useDoctors = () => {
 
 export const useCreatePatientDoctor = () => {
   return useMutation({
-    mutationFn: async (input: PatientDoctor) => {
+    mutationFn: async (input: AssignPatientDoctorPayload) => {
       const { data } = await patientsDoctorApi.post('/api/patient-doctor/patient-doctor', input);
       return data;
     },

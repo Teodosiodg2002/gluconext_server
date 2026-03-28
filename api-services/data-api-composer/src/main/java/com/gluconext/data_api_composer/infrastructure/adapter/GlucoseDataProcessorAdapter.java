@@ -19,7 +19,7 @@ import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
 import com.gluconext.data_api_composer.domain.port.DataProcessorPort;
 import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorRequest;
 import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorResponse;
-import com.gluconext.data_api_composer.infrastructure.dto.GlucoseRecordMapper;
+import com.gluconext.data_api_composer.infrastructure.dto.mapper.GlucoseRecordMapper;
 import com.gluconext.data_api_composer.infrastructure.dto.mapper.GlucoseProcessorRequestMapper;
 
 @Component

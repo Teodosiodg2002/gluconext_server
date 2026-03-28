@@ -11,7 +11,6 @@ import com.gluconext.data_api_composer.application.dto.DataSearchRequest;
 import com.gluconext.data_api_composer.application.dto.mapper.DataSearchMapper;
 import com.gluconext.data_api_composer.application.usecase.GetDataUseCase;
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
-import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
 
 @RestController
 public class ComposeDataController {
@@ -21,7 +20,7 @@ public class ComposeDataController {
         this.getDataUseCase = getDataUseCase;
     }
 
-    @PostMapping("/data/search")
+    @PostMapping("/api/data/search")
     public ResponseEntity<ComposedDataResponse> searchData(@RequestBody DataSearchRequest request) {
         DataSearchCriteria criteria = DataSearchMapper.fromRequest(request);
         ComposedDataResponse result = getDataUseCase.getData(criteria);

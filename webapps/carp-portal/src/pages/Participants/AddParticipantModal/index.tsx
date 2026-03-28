@@ -1,21 +1,35 @@
 import { TabContext, TabPanel } from '@mui/lab';
 import { Modal, Tab, Tabs } from '@mui/material';
 import { useState } from 'react';
+import { useParams } from 'react-router-dom';
 import AddAnonymousParticipantsContent from './AddAnonymousParticipantsContent';
 import AddParticipantContent from './AddParticipantContent';
 import { ModalBox } from './styles';
+import { useCreatePatientDoctor } from '@Utils/queries/doctors';
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  onParticipantsIdsGenerated?: (participantIds: string[], doctorId: string) => void | Promise<void>;
 };
 
-const AddParticipantModal = ({ open, onClose, onParticipantsIdsGenerated }: Props) => {
+const AddParticipantModal = ({ open, onClose }: Props) => {
   const [value, setValue] = useState('Participant');
+  const createPatientDoctor = useCreatePatientDoctor();
+  const { id: studyId } = useParams();
 
   const handleChange = (event: React.SyntheticEvent, newValue: string) => {
     setValue(newValue);
+  };
+
+  const assignDoctor = (participantIds: string[], doctorId: string) => {
+    if (!studyId || !doctorId || participantIds.length === 0) {
+      return;
+    }
+    createPatientDoctor.mutate({
+      patientIds: participantIds,
+      doctorId,
+      studyId,
+    });
   };
 
   return (
@@ -32,17 +46,21 @@ const AddParticipantModal = ({ open, onClose, onParticipantsIdsGenerated }: Prop
             <Tab label="Add anonymous participants" value="Anonymous" />
           </Tabs>
           <TabPanel value="Participant">
-            <AddParticipantContent 
+            <AddParticipantContent
               open={open}
               onClose={onClose}
-              onParticipantsIdsGenerated={onParticipantsIdsGenerated}
+              onParticipantsIdsGenerated={(participantIds, doctorId) => {
+                assignDoctor(participantIds, doctorId);
+              }}
             />
           </TabPanel>
           <TabPanel value="Anonymous">
             <AddAnonymousParticipantsContent
               open={open}
               onClose={onClose}
-              onParticipantIdsGenerated={onParticipantsIdsGenerated}
+              onParticipantIdsGenerated={(participantIds, doctorId) => {
+                assignDoctor(participantIds, doctorId);
+              }}
             />
           </TabPanel>
         </TabContext>

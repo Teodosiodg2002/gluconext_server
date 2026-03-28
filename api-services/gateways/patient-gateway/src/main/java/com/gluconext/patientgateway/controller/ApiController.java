@@ -55,9 +55,7 @@ public class ApiController {
                 requestData.studyId(),
                 requestData.startDate(),
                 requestData.endDate(),
-                requestData.includeGlucose(),
-                requestData.includeActivity(),
-                requestData.includeSleep()
+                requestData.dataTypes()
         );
         return webClient.post()
                 .uri(dataApiComposerUrl + "/api/data/search")

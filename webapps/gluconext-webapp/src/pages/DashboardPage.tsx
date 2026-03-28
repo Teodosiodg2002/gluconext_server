@@ -1,6 +1,8 @@
 import useDoctorPatients from "@/hooks/useDoctorPatients";
 import usePatientData from "@/hooks/usePatientData";
+import { DataTypes } from "@/types/DataTypes";
 import { usePatientStore } from "@/stores/patientStore";
+import type { UnifiedRow } from "@/types/Data";
 import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 
@@ -18,11 +20,22 @@ export const DashboardPage = () => {
     }, []);
 
     const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} = usePatientData(selectedPatient?.id ?? '', selectedStudy ?? '', startDate, endDate);
-    const lastPatientData = useMemo(() => {
-        if (!dataPatientData?.glucoseData) return undefined;
-        const toMs = (t: string | number) => typeof t === 'number' ? t : new Date(t).getTime();
-        return [...dataPatientData.glucoseData]
-            .sort((a, b) => toMs(b.measuredAt) - toMs(a.measuredAt))
+    const lastPatientData = useMemo((): UnifiedRow[] => {
+        if (!dataPatientData) return [];
+        const { glucose = [], step = [] } = dataPatientData.data;
+        return [
+        ...glucose.map((g) => ({
+            source: DataTypes.GLUCOSE,
+            measuredAt: g.measuredAt,
+            glucoseValue: g.glucoseValue,
+        })), 
+        ...step.map((s) => ({
+            source: DataTypes.STEP,
+            measuredAt: s.measuredAt,
+            stepCount: s.stepCount,
+        })),
+        ]
+            .sort((a, b) => b.measuredAt - a.measuredAt)
             .slice(0, 10);
     }, [dataPatientData]);
     const uniquePatients = dataPatients ? [...new Map(dataPatients.map(ps => [ps.patient.id, ps])).values()] : [];
@@ -95,7 +108,8 @@ export const DashboardPage = () => {
                         {lastPatientData && lastPatientData.length > 0 && (
                             <div>{lastPatientData.map((data) => 
                                 <div key={String(data.measuredAt)}>
-                                    <i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}
+                                    {data.source === DataTypes.GLUCOSE && (<><i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}</>)}
+                                    {data.source === DataTypes.STEP && (<><i className="bi bi-person-walking"/> {data.stepCount} pasos - {formatDate(data.measuredAt)}</>)}
                                 </div>
                             )}</div>
                         )}

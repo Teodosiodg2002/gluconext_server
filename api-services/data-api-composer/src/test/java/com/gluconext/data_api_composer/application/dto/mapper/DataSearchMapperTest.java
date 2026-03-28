@@ -3,6 +3,7 @@ package com.gluconext.data_api_composer.application.dto.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,9 +24,7 @@ class DataSearchMapperTest {
 			"456",
 			start,
 			end,
-			true,
-			false,
-			true
+			List.of("glucose")
 		);
 
 		// Act
@@ -36,9 +35,7 @@ class DataSearchMapperTest {
 		assertThat(criteria.studyId()).isEqualTo("456");
 		assertThat(criteria.startDate()).isEqualTo(start);
 		assertThat(criteria.endDate()).isEqualTo(end);
-		assertThat(criteria.includeGlucose()).isTrue();
-		assertThat(criteria.includeActivity()).isFalse();
-		assertThat(criteria.includeSleep()).isTrue();
+		assertThat(criteria.dataTypes()).containsExactly("glucose");
 	}
 
 	@Test
@@ -52,9 +49,7 @@ class DataSearchMapperTest {
 			"456",
 			start,
 			end,
-			false,
-			false,
-			false
+			List.of("glucose")
 		);
 
 		// Act
@@ -63,8 +58,6 @@ class DataSearchMapperTest {
 		// Assert
 		assertThat(criteria.patientId()).isEqualTo("123");
 		assertThat(criteria.studyId()).isEqualTo("456");
-		assertThat(criteria.includeGlucose()).isFalse();
-		assertThat(criteria.includeActivity()).isFalse();
-		assertThat(criteria.includeSleep()).isFalse();
+		assertThat(criteria.dataTypes()).containsExactly("glucose");
 	}
 }

@@ -1,16 +1,30 @@
 import { z } from "zod";
 
-export const GlucoseSchema = z.object({
-    glucoseValue: z.number(),
+
+export const DataSchema = z.object({
     studyId: z.string(),
     patientId: z.string(),
     measuredAt: z.number(),
 });
 
-export type Glucose = z.infer<typeof GlucoseSchema>;
+export const GlucoseSchema = DataSchema.extend({
+    glucoseValue: z.number()
+});
+
+export const StepSchema = DataSchema.extend({
+    stepCount: z.number(),
+});
 
 export const ComposedDataSchema = z.object({
-    glucoseData: z.array(GlucoseSchema),
-});
+    data: z.object({
+        glucose: z.array(GlucoseSchema),
+        step: z.array(StepSchema),
+    }),
+}); 
+
+export type UnifiedRow =
+  | { source: "glucose"; measuredAt: number; glucoseValue: number }
+  | { source: "step"; measuredAt: number; stepCount: number };
+
 
 export type ComposedData = z.infer<typeof ComposedDataSchema>;

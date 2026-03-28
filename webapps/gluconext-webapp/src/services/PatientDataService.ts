@@ -9,9 +9,7 @@ export async function getPatientData(token: string | undefined, patientId: strin
             studyId: studyId,
             startDate: startDate,
             endDate: endDate,
-            includeGlucose: true,
-            includeActivity: true,
-            includeSleep: true
+            dataTypes: ["glucose", "step"],
         }
         const { data } = await api.post('/data/search', body);
         const result = ComposedDataSchema.safeParse(data);

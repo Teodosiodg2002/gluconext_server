@@ -1,34 +1,38 @@
 package com.gluconext.data_api_composer.application.usecase;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.gluconext.data_api_composer.application.dto.ComposedDataResponse;
-import com.gluconext.data_api_composer.domain.exception.DataUnavailableException;
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
+import com.gluconext.data_api_composer.domain.model.StepRecord;
 import com.gluconext.data_api_composer.domain.port.DataProcessorPort;
 
 @Service
 public class GetDataUseCase {
-	private final DataProcessorPort<GlucoseRecord> _glucosePort;
 
-	public GetDataUseCase(DataProcessorPort<GlucoseRecord> glucosePort) {
-		this._glucosePort = glucosePort;
+	private final DataProcessorPort<GlucoseRecord> glucoseProcessor;
+	private final DataProcessorPort<StepRecord> stepProcessor;
+
+	public GetDataUseCase(DataProcessorPort<GlucoseRecord> glucoseProcessor, DataProcessorPort<StepRecord> stepProcessor) {
+		this.glucoseProcessor = glucoseProcessor;
+		this.stepProcessor = stepProcessor;
 	}
-
 	public ComposedDataResponse getData(DataSearchCriteria criteria) {
-		List<GlucoseRecord> glucose = new ArrayList<>();
-		if (criteria.includeGlucose()) {
-			try {
-				glucose = _glucosePort.getData(criteria);
-			} catch (DataUnavailableException e) {
-				glucose = List.of();
+
+		List<String> types = criteria.dataTypes() != null ? criteria.dataTypes() : List.of();
+		Map<String, Object> data = new LinkedHashMap<>();
+		for (String type : types) {
+			if (type.equals("glucose")) {
+				data.put(type, glucoseProcessor.getData(criteria));
+			} else if (type.equals("step")) {
+				data.put(type, stepProcessor.getData(criteria));
 			}
 		}
-
-		return new ComposedDataResponse(glucose);
+		return new ComposedDataResponse(Map.copyOf(data));
 	}
 }
