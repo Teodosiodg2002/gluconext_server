@@ -11,18 +11,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
-
-import com.gluconext.doctorgateway.dto.RequestData;
-
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.web.bind.annotation.RequestBody;
+import com.gluconext.doctorgateway.dto.RequestData;
+import com.gluconext.doctorgateway.dto.RequestAnalytics;
 
 @RestController
 public class ApiController {
@@ -31,6 +30,9 @@ public class ApiController {
 
     @Value("${data.api.composer.url}")
     private String dataApiComposerUrl;
+
+    @Value("${analytics.api.composer.url}")
+    private String analyticsApiComposerUrl;
     
     @Value("${patient.doctor.url}")
     private String patientDoctorUrl;
@@ -45,7 +47,6 @@ public class ApiController {
 
     @PostMapping("/api/data/search")
     public Mono<Map<String, Object>> getData(@RequestBody RequestData requestData) {       
-
         return webClient.post()
                 .uri(dataApiComposerUrl + "/api/data/search")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -54,7 +55,18 @@ public class ApiController {
                 .onStatus(HttpStatus.NOT_FOUND::equals, response ->
                         Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Data not found")))
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
+    }
 
+    @PostMapping("/api/analytics/search")
+    public Mono<Map<String, Object>> getAnalytics(@RequestBody RequestAnalytics requestAnalytics) {       
+        return webClient.post()
+                .uri(analyticsApiComposerUrl + "/api/analytics/search")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(requestAnalytics)
+                .retrieve()
+                .onStatus(HttpStatus.NOT_FOUND::equals, response ->
+                        Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Data not found")))
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
     @GetMapping("/api/my-patients")
