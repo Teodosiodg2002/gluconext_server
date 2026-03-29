@@ -1,0 +1,43 @@
+from datetime import datetime
+from unittest.mock import Mock
+
+from application.service.step_service import StepService
+from domain.model.criteria import Criteria
+from domain.model.step_record import StepRecord
+
+
+def test_get_step_data():
+    mock_repo = Mock()
+    criteria = Criteria(patient_id="123", study_id="456")
+    expected = [
+        StepRecord(
+            patient_id="123",
+            study_id="456",
+            step_count=5000,
+            measured_at=datetime.now(),
+        )
+    ]
+    mock_repo.fetch.return_value = expected
+
+    service = StepService(mock_repo)
+    result = service.get_step_data(criteria)
+
+    assert result == expected
+    mock_repo.fetch.assert_called_once_with(criteria)
+
+
+def test_save_step_data():
+    mock_repo = Mock()
+    record = StepRecord(
+        patient_id="123",
+        study_id="456",
+        step_count=12000,
+        measured_at=datetime.now(),
+    )
+    mock_repo.save.return_value = record
+
+    service = StepService(mock_repo)
+    result = service.save_step_data(record)
+
+    assert result == record
+    mock_repo.save.assert_called_once_with(record)

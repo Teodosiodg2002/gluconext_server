@@ -15,20 +15,45 @@ class AnalyticsSearchMapperTest {
 	@Test
 	@DisplayName("fromRequest mapea todos los campos del request al criteria")
 	void fromRequest_mapsAllFieldsToCriteria() {
+		// Arrange
 		LocalDateTime start = LocalDateTime.of(2025, 1, 1, 0, 0);
 		LocalDateTime end = LocalDateTime.of(2025, 1, 31, 23, 59);
 		AnalyticsSearchRequest request = new AnalyticsSearchRequest(
-			"user-1",
-			"study-1",
+			"123",
+			"456",
 			start,
 			end
 		);
 
+		// Act
 		AnalyticsSearchCriteria criteria = AnalyticsSearchMapper.fromRequest(request);
 
-		assertThat(criteria.patientId()).isEqualTo("user-1");
-		assertThat(criteria.studyId()).isEqualTo("study-1");
+		// Assert
+		assertThat(criteria.patientId()).isEqualTo("123");
+		assertThat(criteria.studyId()).isEqualTo("456");
 		assertThat(criteria.startDate()).isEqualTo(start);
 		assertThat(criteria.endDate()).isEqualTo(end);
+	}
+
+	@Test
+	@DisplayName("fromRequest mapea correctamente con fechas en el mismo instante")
+	void fromRequest_mapsSameInstantDates() {
+		// Arrange
+		LocalDateTime instant = LocalDateTime.of(2024, 6, 15, 10, 30);
+		AnalyticsSearchRequest request = new AnalyticsSearchRequest(
+			"123",
+			"456",
+			instant,
+			instant
+		);
+
+		// Act
+		AnalyticsSearchCriteria criteria = AnalyticsSearchMapper.fromRequest(request);
+
+		// Assert
+		assertThat(criteria.patientId()).isEqualTo("123");
+		assertThat(criteria.studyId()).isEqualTo("456");
+		assertThat(criteria.startDate()).isEqualTo(instant);
+		assertThat(criteria.endDate()).isEqualTo(instant);
 	}
 }

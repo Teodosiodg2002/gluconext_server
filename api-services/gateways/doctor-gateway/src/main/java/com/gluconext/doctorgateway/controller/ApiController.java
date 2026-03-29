@@ -1,6 +1,7 @@
 package com.gluconext.doctorgateway.controller;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
@@ -9,18 +10,18 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
-
-import com.gluconext.doctorgateway.dto.RequestData;
-
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.web.bind.annotation.RequestBody;
+import com.gluconext.doctorgateway.dto.RequestData;
+import com.gluconext.doctorgateway.dto.RequestAnalytics;
 
 @RestController
 public class ApiController {
@@ -29,6 +30,9 @@ public class ApiController {
 
     @Value("${data.api.composer.url}")
     private String dataApiComposerUrl;
+
+    @Value("${analytics.api.composer.url}")
+    private String analyticsApiComposerUrl;
     
     @Value("${patient.doctor.url}")
     private String patientDoctorUrl;
@@ -43,15 +47,26 @@ public class ApiController {
 
     @PostMapping("/api/data/search")
     public Mono<Map<String, Object>> getData(@RequestBody RequestData requestData) {       
-
-        Mono<Map<String, Object>> response = webClient.post()
-                .uri(dataApiComposerUrl + "/data/search")
+        return webClient.post()
+                .uri(dataApiComposerUrl + "/api/data/search")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestData)
                 .retrieve()
+                .onStatus(HttpStatus.NOT_FOUND::equals, response ->
+                        Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Data not found")))
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
-    System.out.println("Response: " + response);
-            return response;
+    }
+
+    @PostMapping("/api/analytics/search")
+    public Mono<Map<String, Object>> getAnalytics(@RequestBody RequestAnalytics requestAnalytics) {       
+        return webClient.post()
+                .uri(analyticsApiComposerUrl + "/api/analytics/search")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(requestAnalytics)
+                .retrieve()
+                .onStatus(HttpStatus.NOT_FOUND::equals, response ->
+                        Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Data not found")))
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
     @GetMapping("/api/my-patients")
@@ -65,6 +80,8 @@ public class ApiController {
                 .flatMap(doctorId -> webClient.get()
                         .uri(patientDoctorUrl + "/api/patient-doctor/doctors/" + doctorId + "/patients")
                         .retrieve()
+                        .onStatus(HttpStatus.NOT_FOUND::equals, response ->
+                                Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Patients not found")))
                         .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {}));
     }
 }

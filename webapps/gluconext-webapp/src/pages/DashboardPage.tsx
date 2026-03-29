@@ -1,10 +1,16 @@
 import useDoctorPatients from "@/hooks/useDoctorPatients";
 import usePatientData from "@/hooks/usePatientData";
+import { DataTypes } from "@/types/DataTypes";
 import { usePatientStore } from "@/stores/patientStore";
+import type { UnifiedRow } from "@/types/Data";
 import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 
 export const DashboardPage = () => {
+    const navigate = useNavigate();
+
     const {data: dataPatients, isLoading: isLoadingPatients, isError: isErrorPatients} = useDoctorPatients();
     const [studies, setStudies] = useState<string[]>([]);
 
@@ -17,12 +23,23 @@ export const DashboardPage = () => {
         }
     }, []);
 
-    const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} = usePatientData(selectedPatient?.id ?? '', selectedStudy ?? '', startDate, endDate);
-    const lastPatientData = useMemo(() => {
-        if (!dataPatientData?.glucoseData) return undefined;
-        const toMs = (t: string | number) => typeof t === 'number' ? t : new Date(t).getTime();
-        return [...dataPatientData.glucoseData]
-            .sort((a, b) => toMs(b.measuredAt) - toMs(a.measuredAt))
+    const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} = usePatientData(selectedPatient?.id ?? '', selectedStudy ?? '', startDate, endDate, ["all"]);
+    const lastPatientData = useMemo((): UnifiedRow[] => {
+        if (!dataPatientData) return [];
+        const { glucose = [], step = [] } = dataPatientData.data;
+        return [
+        ...glucose.map((g) => ({
+            source: DataTypes.GLUCOSE,
+            measuredAt: g.measuredAt,
+            glucoseValue: g.glucoseValue,
+        })), 
+        ...step.map((s) => ({
+            source: DataTypes.STEP,
+            measuredAt: s.measuredAt,
+            stepCount: s.stepCount,
+        })),
+        ]
+            .sort((a, b) => b.measuredAt - a.measuredAt)
             .slice(0, 10);
     }, [dataPatientData]);
     const uniquePatients = dataPatients ? [...new Map(dataPatients.map(ps => [ps.patient.id, ps])).values()] : [];
@@ -40,7 +57,6 @@ export const DashboardPage = () => {
             resetPatient();
             resetStudy();
         }
-
     }
     
     const formatDate = (timestamp: string | number) => {
@@ -54,9 +70,36 @@ export const DashboardPage = () => {
 
     { isLoadingPatients && <div>Cargando...</div> }
     { (isErrorPatients || !dataPatients)  && <Navigate to="/error" />}
-    return (
-        <div className="p-4">
 
+    function checkSelectedPatientAndStudy(): boolean {
+        if (!selectedPatient || !selectedStudy) {
+            toast.error("Selecciona un paciente y un estudio para ver los datos");
+            return false;
+        }
+        return true;
+    }
+    
+    function handleNavigateToGlucoseData(): void {
+        if (checkSelectedPatientAndStudy()) {
+            navigate(`/glucose-data/${selectedStudy}/${selectedPatient?.id}`);
+        }
+    }
+
+    function handleNavigateToStepData(): void {
+        if (checkSelectedPatientAndStudy()) {
+            navigate(`/step-data/${selectedStudy}/${selectedPatient?.id}`);
+        }
+    }
+
+    function handleNavigateToAnalytics(): void {
+        if (checkSelectedPatientAndStudy()) {
+            navigate(`/analytics/${selectedStudy}/${selectedPatient?.id}`);
+        }
+    }
+
+    return (
+        
+        <div className="p-4">
             <div className="flex justify-end gap-4 mb-16">
                 <div className="bg-gray-100 p-2 rounded-lg shadow-lg">
                     <select onChange={(e) => handleSelectPatient(e.target.value)}>
@@ -95,7 +138,8 @@ export const DashboardPage = () => {
                         {lastPatientData && lastPatientData.length > 0 && (
                             <div>{lastPatientData.map((data) => 
                                 <div key={String(data.measuredAt)}>
-                                    <i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}
+                                    {data.source === DataTypes.GLUCOSE && (<><i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}</>)}
+                                    {data.source === DataTypes.STEP && (<><i className="bi bi-person-walking"/> {data.stepCount} pasos - {formatDate(data.measuredAt)}</>)}
                                 </div>
                             )}</div>
                         )}
@@ -106,11 +150,15 @@ export const DashboardPage = () => {
 
 
             <div className="mt-6 grid grid-cols-2 gap-4">
-                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">
-                    <h2 className="text-lg font-semibold text-white">Resumen de Glucosa</h2>
-                    <p className="text-white">`Últimos datos de glucosa registrados`.</p>
+                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer" onClick={() => handleNavigateToGlucoseData()}>
+                        <h2 className="text-lg font-semibold text-white">Resumen de Glucosa</h2>
+                    <p className="text-white">Últimos datos de glucosa registrados.</p>
                 </div>
-                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">
+                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer" onClick={() => handleNavigateToStepData()}>
+                        <h2 className="text-lg font-semibold text-white">Resumen de Actividad Física</h2>
+                    <p className="text-white">Últimos datos de actividad física registrados.</p>
+                </div>
+                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer" onClick={() => handleNavigateToAnalytics()}>
                     <h2 className="text-lg font-semibold text-white">Analíticas Recientes</h2>
                     <p className="text-white">Analíticas recientes.</p>
                 </div>

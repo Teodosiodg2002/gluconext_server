@@ -1,0 +1,80 @@
+from datetime import datetime
+from unittest.mock import Mock
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from application.service.step_service import StepService
+from domain.model.step_record import StepRecord
+from infrastructure.adapter.entry.router.step_router import create_router
+
+
+@pytest.fixture
+def mock_repo():
+    repo = Mock()
+    repo.fetch.return_value = [
+        StepRecord(
+            patient_id="123",
+            study_id="456",
+            step_count=3000,
+            measured_at=datetime(2025, 3, 14, 10, 0, 0),
+            id=1,
+        ),
+    ]
+    return repo
+
+
+@pytest.fixture
+def api_client(mock_repo):
+    app = FastAPI()
+    service = StepService(mock_repo)
+    app.include_router(create_router(service), prefix="/api")
+    return TestClient(app)
+
+
+def test_post_data(api_client, mock_repo):
+    start = datetime(2025, 1, 1, 0, 0, 0).isoformat()
+    end = datetime(2025, 3, 14, 23, 59, 59).isoformat()
+    expected = [
+        StepRecord(
+            patient_id="123",
+            study_id="456",
+            step_count=3000,
+            measured_at=datetime(2025, 3, 14, 10, 0, 0),
+            id=1,
+        ),
+    ]
+    mock_repo.fetch.return_value = expected
+    response = api_client.post(
+        "/api/data",
+        json={
+            "patientId": "123",
+            "studyId": "456",
+            "startDate": start,
+            "endDate": end,
+        },
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]["patient_id"] == "123"
+    assert data[0]["step_count"] == 3000
+
+
+def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
+    mock_repo.fetch.return_value = []
+
+    response = api_client.post(
+        "/api/data",
+        json={
+            "patientId": "123",
+            "studyId": "456",
+            "startDate": "2025-01-01T00:00:00",
+            "endDate": "2025-03-14T23:59:59",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []

@@ -8,10 +8,7 @@ import AddNewDeploymentModal from './AddNewDeploymentModal';
 import AddParticipantModal from './AddParticipantModal';
 import ImportParticipantsModal from './ImportParticipantsModal';
 import ParticipantsTable from './ParticipantsTable';
-import { useCreatePatientDoctor } from '@Utils/queries/doctors';
-
 const Participants = () => {
-  const createPatientDoctor = useCreatePatientDoctor();
   const [addParticipantModalOpen, setAddParticipantModalOpen] = useState(false);
   const [importParticipantsModalOpen, setImportParticipantsModalOpen] =
     useState(false);
@@ -66,16 +63,6 @@ const Participants = () => {
       <AddParticipantModal
         open={addParticipantModalOpen}
         onClose={closeAddParticipantModal}
-        onParticipantsIdsGenerated={(participantIds, doctorId) => {
-          createPatientDoctor.mutate({
-            patientIds: participantIds,
-            doctorId: doctorId,
-            studyId: studyId,
-          });
-          console.log('Participant IDs generated (send to your microservice):', participantIds);
-          console.log('Doctor ID:', doctorId);
-          console.log('Study ID:', studyId);
-        }}
       />
       <AddNewDeploymentModal
         participantsToAdd={participantsToAdd}

@@ -32,35 +32,37 @@ class ComposeAnalyticsControllerTest {
 	private GetAnalyticsUseCase getAnalyticsUseCase;
 
 	@Test
-	@DisplayName("POST /analytics/search con body válido devuelve 200 y el body del use case")
+	@DisplayName("POST /api/analytics/search con body válido devuelve 200 y el body del use case")
 	void postAnalyticsSearch_withValidBody_returns200AndComposedAnalytics() throws Exception {
+		// Arrange
 		String body = """
 			{
-				"patientId": "user-1",
-				"studyId": "study-1",
+				"patientId": "123",
+				"studyId": "456",
 				"startDate": "2025-01-01T00:00:00",
-				"endDate": "2025-01-31T23:59:59",
+				"endDate": "2025-01-31T23:59:59"
 			}
 			""";
 		ComposedAnalyticsResponse response = new ComposedAnalyticsResponse(
-			List.of(new AnalyticRecord("user-1", "study-1", 95.0, 1234567890L))
+			List.of(new AnalyticRecord("123", "456", 95.0, 1234567890L))
 		);
 		when(getAnalyticsUseCase.getAnalytics(argThat(ComposeAnalyticsControllerTest::isExpectedCriteria))).thenReturn(response);
 
-		mockMvc.perform(post("/analytics/search")
+		// Act & Assert
+		mockMvc.perform(post("/api/analytics/search")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.analyticsData").isArray())
 			.andExpect(jsonPath("$.analyticsData.length()").value(1))
-			.andExpect(jsonPath("$.analyticsData[0].patientId").value("user-1"))
+			.andExpect(jsonPath("$.analyticsData[0].patientId").value("123"))
 			.andExpect(jsonPath("$.analyticsData[0].predictedValue").value(95));
 
 		verify(getAnalyticsUseCase).getAnalytics(argThat(ComposeAnalyticsControllerTest::isExpectedCriteria));
 	}
 
 	private static boolean isExpectedCriteria(AnalyticsSearchCriteria c) {
-		return "user-1".equals(c.patientId())
-			&& "study-1".equals(c.studyId());
+		return "123".equals(c.patientId())
+			&& "456".equals(c.studyId());
 	}
 }

@@ -16,7 +16,7 @@ def mock_repo():
     measured_at = datetime(2025, 3, 14, 10, 0, 0)
     measured_at_rounded = datetime(2025, 3, 14, 10, 0, 0)
     repo.fetch.return_value = [
-        GlucoseRecord("p1", "s1", 100.0, measured_at, id=1, measured_at_rounded=measured_at_rounded),
+        GlucoseRecord("123", "456", 100.0, measured_at, id=1, measured_at_rounded=measured_at_rounded),
     ]
     return repo
 
@@ -34,12 +34,12 @@ def api_client(mock_repo, mock_processed_repo):
     return TestClient(app)
 
 
-def test_post_data_devuelve_registros(api_client):
+def test_post_data(api_client):
     response = api_client.post(
         "/api/data",
         json={
-            "patientId": "p1",
-            "studyId": "s1",
+            "patientId": "123",
+            "studyId": "456",
             "startDate": "2025-01-01T00:00:00",
             "endDate": "2025-03-14T23:59:59",
         },
@@ -48,6 +48,23 @@ def test_post_data_devuelve_registros(api_client):
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
-    assert data[0]["patient_id"] == "p1"
+    assert data[0]["patient_id"] == "123"
     assert data[0]["glucose_value"] == 100.0
     assert "measured_at_rounded" in data[0]
+
+
+def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
+    mock_repo.fetch.return_value = []
+
+    response = api_client.post(
+        "/api/data",
+        json={
+            "patientId": "123",
+            "studyId": "456",
+            "startDate": "2025-01-01T00:00:00",
+            "endDate": "2025-03-14T23:59:59",
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []

@@ -15,4 +15,3 @@ def create_router(service: GlucoseService) -> APIRouter:
         return [GlucoseResponseMapper().to_response(record) for record in records]
 
     return router
-

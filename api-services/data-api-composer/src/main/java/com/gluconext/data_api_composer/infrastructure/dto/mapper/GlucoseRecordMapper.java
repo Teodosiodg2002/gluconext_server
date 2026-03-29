@@ -1,6 +1,7 @@
-package com.gluconext.data_api_composer.infrastructure.dto;
+package com.gluconext.data_api_composer.infrastructure.dto.mapper;
 
 import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
+import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorResponse;
 
 public class GlucoseRecordMapper {
     public static GlucoseRecord fromResponse (GlucoseProcessorResponse response) {

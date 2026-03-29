@@ -4,6 +4,7 @@ class RabbitMQSettings(BaseSettings):
     rabbit_host: str
     rabbit_user: str
     rabbit_password: str
-    exchange_glucose_name: str = "glucose_updates"
-    exchange_processed_glucose_name: str = "processed_glucose_updates"
+    exchange_name: str = "gluconext.events"
     queue_name: str = "glucose_rounded_processing_queue"
+    routing_key_incoming: str = "measurement.glucose"
+    routing_key_outgoing: str = "processed_glucose_rounded"

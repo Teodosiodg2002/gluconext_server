@@ -9,5 +9,4 @@ class DataApiComposerApplicationTests {
 	@Test
 	void contextLoads() {
 	}
-
 }

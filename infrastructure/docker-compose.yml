@@ -82,6 +82,12 @@ services:
     volumes:
       - postgres:/var/lib/postgresql/data
       - ./deployment/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER && psql -U $$POSTGRES_USER -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='keycloak'\" | grep -q 1"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
   postgres-local:
     <<: *postgres
@@ -100,7 +106,8 @@ services:
       - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
     image: quay.io/keycloak/keycloak:25.0.6
     depends_on:
-      - postgres-local
+      postgres-local:
+        condition: service_healthy
     profiles:
       - base
     ports:
@@ -279,6 +286,48 @@ services:
       - local
       - production
 
+  timescaledb-step:
+    <<: *carp-base-config
+    container_name: "gluconext-timescaledb-step-${PROFILE}"
+    hostname: "gluconext-timescaledb-step-${PROFILE}"
+    image: timescale/timescaledb:latest-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=step
+    ports:
+      - "5437:5432"
+    volumes:
+      - timescaledb-step:/var/lib/postgresql/data
+      - ./deployment/postgres/init-step.sql:/docker-entrypoint-initdb.d/01-init.sql
+    profiles:
+      - local
+      - production
+ 
+  step-processor:
+    <<: *carp-base-config
+    build:
+      context: ../processors/step-processor
+      dockerfile: Dockerfile
+    container_name: "gluconext-step-processor-${PROFILE}"
+    image: "gluconext-step-processor:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=gluconext-timescaledb-step-${PROFILE}
+      - DB_PORT=5432
+      - DB_NAME=step
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq-local
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    depends_on:
+      - timescaledb-step
+      - rabbitmq-local
+    profiles:
+      - local
+      - production
+
   doctor-gateway:
     <<: *carp-base-config
     build:
@@ -417,6 +466,7 @@ services:
       - KEYCLOAK_REALM=Carp
     depends_on:
       - patient-doctor-postgres
+      - keycloak-dev
     profiles:
       - local
       - production
@@ -560,6 +610,9 @@ volumes:
     external: true
   timescaledb-glucose:
     name: "timescaledb-glucose-${PROFILE}"
+    external: true
+  timescaledb-step:
+    name: "timescaledb-step-${PROFILE}"
     external: true
   timescaledb-glucose-rounded:
     name: "timescaledb-glucose-rounded-${PROFILE}"

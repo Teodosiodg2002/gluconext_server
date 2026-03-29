@@ -16,8 +16,8 @@ from out.id_manager import get_last_id, save_last_id
 # --- LOGGING ---
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    stream=sys.stdout
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+    stream=sys.stdout,
 )
 logger = logging.getLogger(__name__)
 
@@ -61,23 +61,23 @@ def get_rabbitmq_connection():
             connection = pika.BlockingConnection(params)
             channel = connection.channel()
             channel.exchange_declare(exchange=rabbitmq_settings.exchange_name, exchange_type='topic', durable=True)
-            logger.info(f"✅ Conectado a RabbitMQ en {rabbitmq_settings.rabbit_host}")
+            logger.info("rabbitmq conectado host=%s", rabbitmq_settings.rabbit_host)
             return connection, channel
         except Exception as e:
-            logger.warning(f"⚠️  RabbitMQ intento {attempt + 1}/{max_retries}: {e}")
+            logger.warning("rabbitmq intento %s/%s fallido: %s", attempt + 1, max_retries, e)
             if attempt < max_retries - 1:
                 time.sleep(2 ** attempt)
-    logger.error(f"❌ No se pudo conectar a RabbitMQ después de {max_retries} intentos")
+    logger.error("rabbitmq sin conexión tras %s intentos", max_retries)
     return None, None
 
 def get_db_connection():
     try:
         conn = psycopg2.connect(**DB_CONFIG)
         conn.set_isolation_level(psycopg2.extensions.ISOLATION_LEVEL_READ_COMMITTED)
-        logger.info(f"✅ Conectado a PostgreSQL {DB_CONFIG['host']}:{DB_CONFIG['database']}")
+        logger.info("postgres conectado host=%s db=%s", DB_CONFIG["host"], DB_CONFIG["database"])
         return conn
     except Exception as e:
-        logger.error(f"❌ Error conectando a Postgres: {e}")
+        logger.error("postgres conexión rechazada: %s", e)
         return None
 
 def extract_glucose_events(rows):
@@ -112,20 +112,54 @@ def extract_glucose_events(rows):
                         }
                         events.append((event_payload, row_id))
                         logger.debug(
-                            f"💉 Glucosa extraída: {glucose_value} mg/dL | Estudio: {study_id} | (Paciente: {user_id})"
+                            "medición glucosa mg_dl=%s study_id=%s patient_id=%s",
+                            glucose_value,
+                            study_id,
+                            user_id,
+                        )
+                if "stepcount" in data_type.lower():
+                    step_count = data.get("steps")
+                    sensor_time = item.get("sensorStartTime")
+
+                    if step_count is not None:
+                        event_payload = {
+                            "event_type": "STEP_COUNT_MEASURED",
+                            "patient_id": user_id,
+                            "step_count": step_count,
+                            "study_id": study_id,
+                            "timestamp": sensor_time,
+                            "source_id": row_id,
+                            "received_at": datetime.now().isoformat()
+                        }
+                        events.append((event_payload, row_id))
+                        logger.debug(
+                            "medición pasos patient_id=%s step_count=%s study_id=%s",
+                            user_id,
+                            step_count,
+                            study_id,
                         )
         except Exception as e:
-            logger.error(f"Error extrayendo snapshot en fila {row.get('sequence_id', '?')}: {e}")
+            logger.error("snapshot sequence_id=%s: %s", row.get("sequence_id", "?"), e)
     return events
+
+
+def _routing_key_for_event(event_payload: dict) -> str:
+    et = event_payload.get("event_type")
+    if et == "GLUCOSE_MEASURED":
+        return rabbitmq_settings.routing_key_glucose
+    if et == "STEP_COUNT_MEASURED":
+        return rabbitmq_settings.routing_key_step
+    logger.warning("event_type desconocido %s, usando routing glucosa", et)
+    return rabbitmq_settings.routing_key_glucose
 
 
 def publish_events(events, rabbit_channel):
     for event_payload, _ in events:
         rabbit_channel.basic_publish(
             exchange=rabbitmq_settings.exchange_name,
-            routing_key="carp_glucose",
+            routing_key=_routing_key_for_event(event_payload),
             body=json.dumps(event_payload),
-            properties=pika.BasicProperties(delivery_mode=2)
+            properties=pika.BasicProperties(delivery_mode=2),
         )
 
 
@@ -149,19 +183,19 @@ def fetch_batch(conn, last_id):
         cursor.close()
         return rows
     except Exception as e:
-        logger.error(f"Error obteniendo lote: {e}")
+        logger.error("consulta lote: %s", e)
         return []
 
 def wait_for_notify(conn, timeout=LISTEN_TIMEOUT):
-    logger.debug("Esperando cambios en la BD...")
+    logger.debug("listen notify (timeout=%ss)", timeout)
 
     if select([conn], [], [], timeout) == ([], [], []):
-        logger.debug("Timeout de notificación, haciendo check de cambios...")
+        logger.debug("notify timeout, comprobando cambios")
     else:
         conn.poll()
 
 def run_mirroring():
-    logger.info(f"🚀 Iniciando Mirroring de Glucosa")
+    logger.info("inicio worker glucosa (tabla=%s)", TABLE_NAME)
 
     conn = None
     rabbit_connection = None
@@ -176,7 +210,7 @@ def run_mirroring():
                         cursor = conn.cursor()
                         cursor.execute(f"LISTEN {TABLE_NAME}_changes")
                         cursor.close()
-                        logger.info(f"✅ Escuchando cambios en la tabla {TABLE_NAME}")
+                        logger.info("postgres LISTEN canal=%s_changes", TABLE_NAME)
 
                 if not rabbit_connection or not rabbit_connection.is_open:
                     if rabbit_connection:
@@ -197,7 +231,7 @@ def run_mirroring():
                 if not rows:
                     continue
 
-                logger.debug(f"Procesando {len(rows)} registros nuevos (desde ID {last_id})...")
+                logger.debug("lote rows=%s desde sequence_id=%s", len(rows), last_id)
 
                 events = extract_glucose_events(rows)
                 publish_events(events, rabbit_channel)
@@ -205,22 +239,26 @@ def run_mirroring():
                 max_id_in_batch = rows[-1]["sequence_id"] if rows else last_id
                 save_last_id(max_id_in_batch)
 
-                logger.debug(f"✅ Batch completado: {len(events)} eventos publicados, max_id={max_id_in_batch}")
+                logger.debug(
+                    "lote publicado eventos=%s max_sequence_id=%s",
+                    len(events),
+                    max_id_in_batch,
+                )
 
             except psycopg2.OperationalError as e:
-                logger.error(f"❌ Error operacional en BD: {e}")
+                logger.error("postgres operacional: %s", e)
                 if conn:
                     conn.close()
                 conn = None
                 time.sleep(5)
             except Exception as e:
-                logger.error(f"❌ Error en bucle principal: {e}", exc_info=True)
+                logger.error("bucle principal: %s", e, exc_info=True)
                 time.sleep(5)
     finally:
         if rabbit_connection and rabbit_connection.is_open:
             try:
                 rabbit_connection.close()
-                logger.info("🔌 Conexión RabbitMQ cerrada")
+                logger.info("rabbitmq conexión cerrada")
             except Exception:
                 pass
 
@@ -229,7 +267,7 @@ if __name__ == "__main__":
     try:
         run_mirroring()
     except KeyboardInterrupt:
-        logger.info("🛑 Mirroring detenido por usuario")
+        logger.info("terminado (SIGINT)")
     except Exception as e:
-        logger.critical(f"💥 Error crítico: {e}", exc_info=True)
+        logger.critical("error no controlado: %s", e, exc_info=True)
 

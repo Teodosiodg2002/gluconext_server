@@ -6,4 +6,4 @@ from infrastructure.adapter.out.dto.data_search_response import ComposedDataResp
 class IDataSourceRepository(ABC):
     @abstractmethod
     def search_data(self, study_id: str, pacient_id: str, start_date: datetime, end_date: datetime) -> ComposedDataResponse:
-        pass
+        pass  # pragma: no cover
