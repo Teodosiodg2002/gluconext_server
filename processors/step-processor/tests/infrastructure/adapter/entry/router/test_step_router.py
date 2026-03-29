@@ -63,7 +63,7 @@ def test_post_data(api_client, mock_repo):
     assert data[0]["step_count"] == 3000
 
 
-def test_post_data_returns_404_when_not_found(api_client, mock_repo):
+def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
     mock_repo.fetch.return_value = []
 
     response = api_client.post(
@@ -76,5 +76,5 @@ def test_post_data_returns_404_when_not_found(api_client, mock_repo):
         },
     )
 
-    assert response.status_code == 404
-    assert "detail" in response.json()
+    assert response.status_code == 200
+    assert response.json() == []

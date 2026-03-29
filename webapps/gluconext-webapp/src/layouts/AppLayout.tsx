@@ -2,6 +2,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "@/provider/AuthProvider";
 import NavMenu from "@/components/NavMenu";
 import { Logo } from "@/components/Logo";
+import { ToastContainer } from "react-toastify";
 
 
 export  const AppLayout = () => {
@@ -18,6 +19,7 @@ export  const AppLayout = () => {
 
     return (
         <>
+            <ToastContainer />
             <header className="bg-teal-950 py-5">
             <div className="max-w-screen-2xl mx-auto flex flex-col md:flex-row justify-between items-center">
                 <div className="w-72">

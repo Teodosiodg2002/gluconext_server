@@ -3,6 +3,7 @@ import { AuthLayout } from "@/layouts/AuthLayout";
 import { LoginPage } from "@/pages/LoginPage";
 import { AppLayout } from "@/layouts/AppLayout";
 import { DashboardPage } from "./pages/DashboardPage";
+import { GlucoseDataPage } from "./pages/GlucoseDataPage";
 
 export default function Router() {
     return (
@@ -14,6 +15,10 @@ export default function Router() {
 
                 <Route element={<AuthLayout/>}>
                     <Route path="/login" element={<LoginPage/>} />
+                </Route>
+
+                <Route element={<AppLayout/>}>
+                    <Route path="/glucose-data/:study/:patient" element={<GlucoseDataPage/>} />
                 </Route>
             </Routes>
         

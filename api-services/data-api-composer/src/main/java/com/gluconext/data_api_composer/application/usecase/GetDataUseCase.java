@@ -27,10 +27,10 @@ public class GetDataUseCase {
 		List<String> types = criteria.dataTypes() != null ? criteria.dataTypes() : List.of();
 		Map<String, Object> data = new LinkedHashMap<>();
 		for (String type : types) {
-			if (type.equals("glucose")) {
-				data.put(type, glucoseProcessor.getData(criteria));
-			} else if (type.equals("step")) {
-				data.put(type, stepProcessor.getData(criteria));
+			if (type.equals("glucose") || type.equals("all")) {
+				data.put("glucose", glucoseProcessor.getData(criteria));
+			} else if (type.equals("step") || type.equals("all")) {
+				data.put("step", stepProcessor.getData(criteria));
 			}
 		}
 		return new ComposedDataResponse(Map.copyOf(data));

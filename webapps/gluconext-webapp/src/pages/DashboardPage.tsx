@@ -4,9 +4,13 @@ import { DataTypes } from "@/types/DataTypes";
 import { usePatientStore } from "@/stores/patientStore";
 import type { UnifiedRow } from "@/types/Data";
 import { useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
 
 export const DashboardPage = () => {
+    const navigate = useNavigate();
+
     const {data: dataPatients, isLoading: isLoadingPatients, isError: isErrorPatients} = useDoctorPatients();
     const [studies, setStudies] = useState<string[]>([]);
 
@@ -19,7 +23,7 @@ export const DashboardPage = () => {
         }
     }, []);
 
-    const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} = usePatientData(selectedPatient?.id ?? '', selectedStudy ?? '', startDate, endDate);
+    const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} = usePatientData(selectedPatient?.id ?? '', selectedStudy ?? '', startDate, endDate, ["all"]);
     const lastPatientData = useMemo((): UnifiedRow[] => {
         if (!dataPatientData) return [];
         const { glucose = [], step = [] } = dataPatientData.data;
@@ -53,7 +57,6 @@ export const DashboardPage = () => {
             resetPatient();
             resetStudy();
         }
-
     }
     
     const formatDate = (timestamp: string | number) => {
@@ -67,9 +70,18 @@ export const DashboardPage = () => {
 
     { isLoadingPatients && <div>Cargando...</div> }
     { (isErrorPatients || !dataPatients)  && <Navigate to="/error" />}
-    return (
-        <div className="p-4">
 
+    function handleNavigateToGlucoseData(): void {
+        if (selectedPatient && selectedStudy) {
+            navigate(`/glucose-data/${selectedStudy}/${selectedPatient?.id}`);
+        } else {
+            toast.error("Selecciona un paciente y un estudio para ver los datos");
+        }
+    }
+
+    return (
+        
+        <div className="p-4">
             <div className="flex justify-end gap-4 mb-16">
                 <div className="bg-gray-100 p-2 rounded-lg shadow-lg">
                     <select onChange={(e) => handleSelectPatient(e.target.value)}>
@@ -120,9 +132,15 @@ export const DashboardPage = () => {
 
 
             <div className="mt-6 grid grid-cols-2 gap-4">
+                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer" onClick={() => handleNavigateToGlucoseData()}>
+                        <h2 className="text-lg font-semibold text-white">Resumen de Glucosa</h2>
+                    <p className="text-white">Últimos datos de glucosa registrados.</p>
+                </div>
                 <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">
-                    <h2 className="text-lg font-semibold text-white">Resumen de Glucosa</h2>
-                    <p className="text-white">`Últimos datos de glucosa registrados`.</p>
+                    <Link to={`/glucose-data/${selectedStudy}/${selectedPatient?.id}`}>
+                        <h2 className="text-lg font-semibold text-white">Resumen de Actividad Física</h2>
+                    </Link>
+                    <p className="text-white">Últimos datos de actividad física registrados.</p>
                 </div>
                 <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">
                     <h2 className="text-lg font-semibold text-white">Analíticas Recientes</h2>
