@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
 from application.service.step_service import StepService
 from infrastructure.adapter.entry.dto.step_search_request import StepSearchRequest
@@ -13,8 +13,6 @@ def create_router(service: StepService) -> APIRouter:
     def get_step_data(request: StepSearchRequest):
         criteria = StepSearchMapper().to_model(request)
         records = service.get_step_data(criteria)
-        if not records:
-            raise HTTPException(status_code=404, detail="Step data not found")
         return [StepResponseMapper().to_response(record) for record in records]
 
     return router

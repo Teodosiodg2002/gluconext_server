@@ -17,8 +17,8 @@ export const StepSchema = DataSchema.extend({
 
 export const ComposedDataSchema = z.object({
     data: z.object({
-        glucose: z.array(GlucoseSchema),
-        step: z.array(StepSchema),
+        glucose: z.array(GlucoseSchema).default([]),
+        step: z.array(StepSchema).default([]),
     }),
 }); 
 
@@ -26,5 +26,8 @@ export type UnifiedRow =
   | { source: "glucose"; measuredAt: number; glucoseValue: number }
   | { source: "step"; measuredAt: number; stepCount: number };
 
+
+export type GlucoseData = z.infer<typeof GlucoseSchema>;
+export type StepData = z.infer<typeof StepSchema>;
 
 export type ComposedData = z.infer<typeof ComposedDataSchema>;
