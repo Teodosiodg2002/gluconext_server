@@ -71,11 +71,23 @@ export const DashboardPage = () => {
     { isLoadingPatients && <div>Cargando...</div> }
     { (isErrorPatients || !dataPatients)  && <Navigate to="/error" />}
 
-    function handleNavigateToGlucoseData(): void {
-        if (selectedPatient && selectedStudy) {
-            navigate(`/glucose-data/${selectedStudy}/${selectedPatient?.id}`);
-        } else {
+    function checkSelectedPatientAndStudy(): boolean {
+        if (!selectedPatient || !selectedStudy) {
             toast.error("Selecciona un paciente y un estudio para ver los datos");
+            return false;
+        }
+        return true;
+    }
+    
+    function handleNavigateToGlucoseData(): void {
+        if (checkSelectedPatientAndStudy()) {
+            navigate(`/glucose-data/${selectedStudy}/${selectedPatient?.id}`);
+        }
+    }
+
+    function handleNavigateToStepData(): void {
+        if (checkSelectedPatientAndStudy()) {
+            navigate(`/step-data/${selectedStudy}/${selectedPatient?.id}`);
         }
     }
 
@@ -136,10 +148,8 @@ export const DashboardPage = () => {
                         <h2 className="text-lg font-semibold text-white">Resumen de Glucosa</h2>
                     <p className="text-white">Últimos datos de glucosa registrados.</p>
                 </div>
-                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">
-                    <Link to={`/glucose-data/${selectedStudy}/${selectedPatient?.id}`}>
+                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer" onClick={() => handleNavigateToStepData()}>
                         <h2 className="text-lg font-semibold text-white">Resumen de Actividad Física</h2>
-                    </Link>
                     <p className="text-white">Últimos datos de actividad física registrados.</p>
                 </div>
                 <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">

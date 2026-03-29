@@ -5,7 +5,7 @@ import { useParams } from "react-router-dom";
 import { LineChart } from "@mui/x-charts";
 import { toast } from "react-toastify";
 
-function initialGlucoseRangeISO(): { startDate: string; endDate: string } {
+function initialRangeISO(): { startDate: string; endDate: string } {
     const end = new Date();
     const start = new Date(end);
     start.setDate(start.getDate() - 7);
@@ -17,7 +17,7 @@ export const GlucoseDataPage = () => {
     const study = useParams().study;
     const patient = useParams().patient;
 
-    const [{ startDate, endDate }, setDateRange] = useState(initialGlucoseRangeISO);
+    const [{ startDate, endDate }, setDateRange] = useState(initialRangeISO);
 
     const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} 
         = usePatientData(patient ?? '', study ?? '', startDate, endDate, ["glucose"]);
@@ -49,7 +49,7 @@ export const GlucoseDataPage = () => {
 
     const handleStartDateChange = (e: ChangeEvent<HTMLInputElement>) => {
         if ( e.target.value === '') {
-            setDateRange((r) => ({ ...r, startDate: initialGlucoseRangeISO().startDate }));
+            setDateRange((r) => ({ ...r, startDate: initialRangeISO().startDate }));
             return;
         }
         if (new Date(e.target.value) > new Date(endDate)) {
@@ -61,7 +61,7 @@ export const GlucoseDataPage = () => {
 
     const handleEndDateChange = (e: ChangeEvent<HTMLInputElement>) => {
         if ( e.target.value === '') {
-            setDateRange((r) => ({ ...r, endDate: initialGlucoseRangeISO().endDate }));
+            setDateRange((r) => ({ ...r, endDate: initialRangeISO().endDate }));
             return;
         }
         if (new Date(e.target.value) < new Date(startDate)) {
