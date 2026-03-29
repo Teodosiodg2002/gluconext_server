@@ -4,7 +4,7 @@ import { DataTypes } from "@/types/DataTypes";
 import { usePatientStore } from "@/stores/patientStore";
 import type { UnifiedRow } from "@/types/Data";
 import { useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
@@ -91,6 +91,12 @@ export const DashboardPage = () => {
         }
     }
 
+    function handleNavigateToAnalytics(): void {
+        if (checkSelectedPatientAndStudy()) {
+            navigate(`/analytics/${selectedStudy}/${selectedPatient?.id}`);
+        }
+    }
+
     return (
         
         <div className="p-4">
@@ -152,7 +158,7 @@ export const DashboardPage = () => {
                         <h2 className="text-lg font-semibold text-white">Resumen de Actividad Física</h2>
                     <p className="text-white">Últimos datos de actividad física registrados.</p>
                 </div>
-                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">
+                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer" onClick={() => handleNavigateToAnalytics()}>
                     <h2 className="text-lg font-semibold text-white">Analíticas Recientes</h2>
                     <p className="text-white">Analíticas recientes.</p>
                 </div>
