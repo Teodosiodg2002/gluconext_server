@@ -3,6 +3,7 @@ package com.gluconext.data_api_composer.infrastructure.dto.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,9 +24,7 @@ class GlucoseProcessorRequestMapperTest {
             "456",
             start,
             end,
-            true,
-            false,
-            false
+            List.of("glucose")
         );
 
         // Act
@@ -48,9 +47,7 @@ class GlucoseProcessorRequestMapperTest {
             "456",
             instant,
             instant,
-            false,
-            true,
-            true
+            List.of("glucose")
         );
 
         // Act

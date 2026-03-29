@@ -10,9 +10,7 @@ public class DataSearchMapper {
             request.studyId(),
             request.startDate(),
             request.endDate(),
-            request.includeGlucose(),
-            request.includeActivity(),
-            request.includeSleep()
+            request.dataTypes()
         );
     }
 }

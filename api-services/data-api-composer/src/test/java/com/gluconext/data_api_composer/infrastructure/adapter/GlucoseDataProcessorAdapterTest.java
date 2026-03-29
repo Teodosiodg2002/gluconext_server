@@ -59,7 +59,7 @@ class GlucoseDataProcessorAdapterTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                 "123", "456",
                 LocalDateTime.now(), LocalDateTime.now(),
-                true, false, false
+                List.of("glucose")
             );
 
             // Act
@@ -92,7 +92,7 @@ class GlucoseDataProcessorAdapterTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                 "123", "456",
                 LocalDateTime.now(), LocalDateTime.now(),
-                true, false, false
+                List.of("glucose")
             );
 
             List<GlucoseRecord> result = adapter.getData(criteria);
@@ -111,7 +111,7 @@ class GlucoseDataProcessorAdapterTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                 "123", "456",
                 LocalDateTime.now(), LocalDateTime.now(),
-                true, false, false
+                List.of("glucose")
             );
 
             // Act & Assert

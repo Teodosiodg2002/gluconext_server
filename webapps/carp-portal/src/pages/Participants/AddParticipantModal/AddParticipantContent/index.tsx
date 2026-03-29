@@ -13,11 +13,12 @@ import {
   ModalTitle,
   Spinner,
 } from '../styles';
-import {useDoctors} from '@Utils/queries/doctors';
+import { useDoctors } from '@Utils/queries/doctors';
 
 type Props = {
   open: boolean;
   onClose: () => void;
+  /** Un participante «normal»: un único elemento, el email (el backend lo resuelve en Keycloak). */
   onParticipantsIdsGenerated?: (participantIds: string[], doctorId: string) => void | Promise<void>;
 };
 
@@ -38,9 +39,9 @@ const AddParticipantContent = ({ open, onClose, onParticipantsIdsGenerated }: Pr
     },
     validationSchema,
     onSubmit: async (values) => {
-      const participant = await addParticipant.mutateAsync(values.email);
+      await addParticipant.mutateAsync(values.email);
       if (onParticipantsIdsGenerated) {
-        onParticipantsIdsGenerated([participant.id.toString()], values.doctor);
+        onParticipantsIdsGenerated([values.email.trim()], values.doctor);
       }
     },
   });
@@ -92,7 +93,7 @@ const AddParticipantContent = ({ open, onClose, onParticipantsIdsGenerated }: Pr
             }
             onBlur={addParticipantFormik.handleBlur}
           />
-          
+
           <FormLabel required>Doctor</FormLabel>
           <Select
             sx={{ width: '100%' }}

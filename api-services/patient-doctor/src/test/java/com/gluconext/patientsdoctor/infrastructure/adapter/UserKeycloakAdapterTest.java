@@ -2,6 +2,7 @@ package com.gluconext.patientsdoctor.infrastructure.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
@@ -195,9 +196,11 @@ class UserKeycloakAdapterTest {
 		}
 
 		@Test
-		@DisplayName("resuelve usernames a ids")
+		@DisplayName("resuelve usernames a ids cuando no hay usuario con ese id en Keycloak")
 		void resolvesUsernamesToIds() {
-			// Arrange
+			// Arrange: resolve intenta primero GET por id; "u1"/"u2" no son ids válidos
+			lenient().when(usersResource.get(anyString())).thenReturn(userResource);
+			lenient().when(userResource.toRepresentation()).thenThrow(new NotFoundException("Not found"));
 			UserRepresentation u1 = new UserRepresentation();
 			u1.setId("1");
 			UserRepresentation u2 = new UserRepresentation();
@@ -210,6 +213,37 @@ class UserKeycloakAdapterTest {
 
 			// Assert
 			assertThat(result).containsExactly("1", "2");
+		}
+
+		@Test
+		@DisplayName("resuelve por id de Keycloak sin usar búsqueda por username")
+		void resolvesByKeycloakUserId() {
+			UserRepresentation userRep = new UserRepresentation();
+			userRep.setId("keycloak-uuid-1");
+			userRep.setUsername("invited_user");
+			userRep.setEmail("x@test.com");
+			when(usersResource.get(eq("keycloak-uuid-1"))).thenReturn(userResource);
+			when(userResource.toRepresentation()).thenReturn(userRep);
+			when(usersResource.searchByUsername("keycloak-uuid-1", true)).thenReturn(List.of());
+
+			List<String> result = adapter.resolveToUserIds(List.of("keycloak-uuid-1"));
+
+			assertThat(result).containsExactly("keycloak-uuid-1");
+		}
+
+		@Test
+		@DisplayName("resuelve por email cuando no coincide id ni username")
+		void resolvesByEmail() {
+			UserRepresentation userRep = new UserRepresentation();
+			userRep.setId("kc-email-1");
+			when(usersResource.get("invited@test.com")).thenReturn(userResource);
+			when(userResource.toRepresentation()).thenThrow(new NotFoundException("Not found"));
+			when(usersResource.searchByUsername("invited@test.com", true)).thenReturn(List.of());
+			when(usersResource.searchByEmail("invited@test.com", true)).thenReturn(List.of(userRep));
+
+			List<String> result = adapter.resolveToUserIds(List.of("invited@test.com"));
+
+			assertThat(result).containsExactly("kc-email-1");
 		}
 	}
 }
