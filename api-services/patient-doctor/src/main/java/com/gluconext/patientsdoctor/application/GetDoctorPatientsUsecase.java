@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import com.gluconext.patientsdoctor.domain.model.Patient;
 import com.gluconext.patientsdoctor.domain.model.PatientDoctor;
+import com.gluconext.patientsdoctor.domain.model.Study;
 import com.gluconext.patientsdoctor.domain.model.PatientWithStudy;
 import com.gluconext.patientsdoctor.domain.port.PatientsDoctorPort;
 import com.gluconext.patientsdoctor.domain.port.UserPort;
@@ -26,8 +27,9 @@ public class GetDoctorPatientsUsecase {
         List<PatientWithStudy> result = new ArrayList<>();
         for (PatientDoctor pd : patientDoctors) {
             Patient patient = userPort.findUserById(pd.patientId());
+            Study study = new Study(pd.studyId(), pd.studyName());  
             if (patient != null) {
-                result.add(new PatientWithStudy(patient, pd.studyId()));
+                result.add(new PatientWithStudy(patient, study));
             }
         }
         return result;

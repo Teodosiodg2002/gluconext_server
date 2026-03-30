@@ -7,12 +7,13 @@ import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import type { Study } from "@/types/StudyPatient";
 
 export const DashboardPage = () => {
     const navigate = useNavigate();
 
     const {data: dataPatients, isLoading: isLoadingPatients, isError: isErrorPatients} = useDoctorPatients();
-    const [studies, setStudies] = useState<string[]>([]);
+    const [studies, setStudies] = useState<Study[]>([]);
 
     const { selectedPatient, selectedStudy, resetPatient, resetStudy, setPatient, setStudy } = usePatientStore();
 
@@ -47,11 +48,11 @@ export const DashboardPage = () => {
     const handleSelectPatient = (patientId: string) => {
         const patient = uniquePatients.find((patientStudy) => patientStudy.patient.id === patientId);
         const dataStudies = dataPatients?.filter((patientStudy) => patientStudy.patient.id === patientId);
-        setStudies(dataStudies?.map((study) => study.studyId) ?? []);
+        setStudies(dataStudies?.map((study) => study.study) ?? []);
 
         if (patient) {
             setPatient(patient.patient);
-            setStudy(patient.studyId);
+            setStudy(patient.study.id);
         }
         else {
             resetPatient();
@@ -117,10 +118,10 @@ export const DashboardPage = () => {
                 <div className="bg-gray-100 p-2 rounded-lg shadow-lg">
                     <select value={selectedStudy} onChange={(e) => handleSelectStudy(e.target.value)}>
                         <option value="">Selecciona un estudio</option>
-                        {studies.map((studyId) => {
+                        {studies.map((study) => {
                             return (
-                                <option key={studyId} value={studyId}>
-                                    Estudio {studyId}
+                                <option key={study.id} value={study.id}>
+                                    {study.name}
                                 </option>
                             )
                         })}

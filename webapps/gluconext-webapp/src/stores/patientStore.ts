@@ -1,4 +1,4 @@
-import type { Patient } from '@/types/Patient';
+import type { Patient } from '@/types/StudyPatient';
 import { create } from 'zustand';
 
 type PatientState = {

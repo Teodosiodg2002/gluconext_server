@@ -46,38 +46,39 @@ class AssignPatientsToDoctorStudyUsecaseTest {
 			// Arrange
 			String doctorId = "123";
 			String studyId = "456";
+			String studyName = "Study 1";
 			List<String> usernames = List.of("101", "102");
 			when(userPort.resolveToUserIds(eq(usernames))).thenReturn(List.of("1", "2"));
 
 			// Act
-			useCase.assign(doctorId, studyId, usernames);
+			useCase.assign(doctorId, studyId, studyName, usernames);
 
 			// Assert
 			verify(userPort).resolveToUserIds(usernames);
-			verify(createPatientDoctorUsecase).createPatientDoctor("1", doctorId, studyId);
-			verify(createPatientDoctorUsecase).createPatientDoctor("2", doctorId, studyId);
+			verify(createPatientDoctorUsecase).createPatientDoctor("1", doctorId, studyId, "Study 1");
+			verify(createPatientDoctorUsecase).createPatientDoctor("2", doctorId, studyId, "Study 1");
 		}
 
 		@Test
 		@DisplayName("cuando patientIds es null, no hace nada")
 		void whenPatientIdsNull_thenDoesNothing() {
 			// Act
-			useCase.assign("123", "456", null);
+			useCase.assign("123", "456", "Study 1", null);
 
 			// Assert
 			verify(userPort, never()).resolveToUserIds(any());
-			verify(createPatientDoctorUsecase, never()).createPatientDoctor(any(), any(), any());
+			verify(createPatientDoctorUsecase, never()).createPatientDoctor(any(), any(), any(), any());
 		}
 
 		@Test
 		@DisplayName("cuando patientIds está vacío, no hace nada")
 		void whenPatientIdsEmpty_thenDoesNothing() {
 			// Act
-			useCase.assign("123", "456", List.of());
+			useCase.assign("123", "456", "Study 1", List.of());
 
 			// Assert
 			verify(userPort, never()).resolveToUserIds(any());
-			verify(createPatientDoctorUsecase, never()).createPatientDoctor(any(), any(), any());
+			verify(createPatientDoctorUsecase, never()).createPatientDoctor(any(), any(), any(), any());
 		}
 
 		@Test
@@ -86,15 +87,16 @@ class AssignPatientsToDoctorStudyUsecaseTest {
 			// Arrange
 			String doctorId = "123";
 			String studyId = "456";
+			String studyName = "Study 1";
 			List<String> usernames = List.of("301", "302");
 			when(userPort.resolveToUserIds(eq(usernames))).thenReturn(Arrays.asList(null, "2"));
 
 			// Act
-			useCase.assign(doctorId, studyId, usernames);
+			useCase.assign(doctorId, studyId, studyName, usernames);
 
 			// Assert
-			verify(createPatientDoctorUsecase).createPatientDoctor("2", doctorId, studyId);
-			verify(createPatientDoctorUsecase, times(1)).createPatientDoctor(any(), any(), any());
+			verify(createPatientDoctorUsecase).createPatientDoctor("2", doctorId, studyId, "Study 1");
+			verify(createPatientDoctorUsecase, times(1)).createPatientDoctor(any(), any(), any(), any());
 		}
 	}
 }

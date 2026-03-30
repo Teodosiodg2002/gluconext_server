@@ -20,6 +20,9 @@ public class PatientDoctorEntity {
     @EmbeddedId
     private PatientDoctorId id;
 
+    @Column(name = "study_name", nullable = false, length = 255)
+    private String studyName;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -39,8 +42,9 @@ public class PatientDoctorEntity {
     public PatientDoctorEntity() {
     }
 
-    public PatientDoctorEntity(String patientId, String doctorId, String studyId) {
+    public PatientDoctorEntity(String patientId, String doctorId, String studyId, String studyName) {
         this.id = new PatientDoctorId(patientId, doctorId, studyId);
+        this.studyName = studyName;
     }
 
     public PatientDoctorEntity(PatientDoctorId id) {
@@ -49,10 +53,6 @@ public class PatientDoctorEntity {
 
     public PatientDoctorId getId() {
         return id;
-    }
-
-    public void setId(PatientDoctorId id) {
-        this.id = id;
     }
 
     public String getPatientId() {
@@ -67,19 +67,15 @@ public class PatientDoctorEntity {
         return id != null ? id.getStudyId() : null;
     }
 
+    public String getStudyName() {
+        return studyName;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
     }
 }

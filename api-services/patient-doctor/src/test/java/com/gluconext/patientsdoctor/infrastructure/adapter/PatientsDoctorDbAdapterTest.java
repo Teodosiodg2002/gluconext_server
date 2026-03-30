@@ -5,7 +5,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -42,8 +41,8 @@ class PatientsDoctorDbAdapterTest {
 		void whenRepositoryReturnsEntities_thenMapsToPatientDoctor() {
 			// Arrange
 			String doctorId = "123";
-			PatientDoctorEntity entity1 = createEntity("1", doctorId, "100");
-			PatientDoctorEntity entity2 = createEntity("2", doctorId, "200");
+			PatientDoctorEntity entity1 = createEntity("1", doctorId, "100", "Study 1");
+			PatientDoctorEntity entity2 = createEntity("2", doctorId, "200", "Study 2");
 			when(repository.findById_DoctorId(doctorId)).thenReturn(List.of(entity1, entity2));
 
 			// Act
@@ -54,13 +53,15 @@ class PatientsDoctorDbAdapterTest {
 			assertThat(result.get(0)).extracting(
 				PatientDoctor::patientId,
 				PatientDoctor::doctorId,
-				PatientDoctor::studyId
-			).containsExactly("1", doctorId, "100");
+				PatientDoctor::studyId,
+				PatientDoctor::studyName
+			).containsExactly("1", doctorId, "100", "Study 1");
 			assertThat(result.get(1)).extracting(
 				PatientDoctor::patientId,
 				PatientDoctor::doctorId,
-				PatientDoctor::studyId
-			).containsExactly("2", doctorId, "200");
+				PatientDoctor::studyId,
+				PatientDoctor::studyName
+			).containsExactly("2", doctorId, "200", "Study 2");
 			verify(repository).findById_DoctorId(doctorId);
 		}
 
@@ -87,7 +88,7 @@ class PatientsDoctorDbAdapterTest {
 		@Test
 		@DisplayName("cuando el repository devuelve entidades, mapea correctamente")
 		void whenRepositoryReturnsEntities_thenMapsCorrectly() {
-			PatientDoctorEntity entity = createEntity("1", "123", "456");
+			PatientDoctorEntity entity = createEntity("1", "123", "456", "Study 1");
 			when(repository.findAll()).thenReturn(List.of(entity));
 
 			List<PatientDoctor> result = adapter.findAll();
@@ -96,6 +97,7 @@ class PatientsDoctorDbAdapterTest {
 			assertThat(result.get(0).patientId()).isEqualTo("1");
 			assertThat(result.get(0).doctorId()).isEqualTo("123");
 			assertThat(result.get(0).studyId()).isEqualTo("456");
+			assertThat(result.get(0).studyName()).isEqualTo("Study 1");
 			verify(repository).findAll();
 		}
 	}
@@ -108,7 +110,7 @@ class PatientsDoctorDbAdapterTest {
 		@DisplayName("guarda la entidad en el repository con los datos correctos")
 		void savesEntityWithCorrectData() {
 			// Arrange
-			PatientDoctor patientDoctor = new PatientDoctor("1", "123", "456");
+			PatientDoctor patientDoctor = new PatientDoctor("1", "123", "456", "Study 1");
 
 			// Act
 			adapter.create(patientDoctor);
@@ -118,15 +120,13 @@ class PatientsDoctorDbAdapterTest {
 				"1".equals(e.getPatientId())
 					&& "123".equals(e.getDoctorId())
 					&& "456".equals(e.getStudyId())
+					&& "Study 1".equals(e.getStudyName())
 			));
 		}
 	}
 
-	private static PatientDoctorEntity createEntity(String patientId, String doctorId, String studyId) {
-		PatientDoctorEntity entity = new PatientDoctorEntity(patientId, doctorId, studyId);
-		LocalDateTime now = LocalDateTime.now();
-		entity.setCreatedAt(now);
-		entity.setUpdatedAt(now);
+	private static PatientDoctorEntity createEntity(String patientId, String doctorId, String studyId, String studyName) {
+		PatientDoctorEntity entity = new PatientDoctorEntity(patientId, doctorId, studyId, studyName);
 		return entity;
 	}
 }

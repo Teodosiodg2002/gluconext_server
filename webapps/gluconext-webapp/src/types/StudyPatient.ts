@@ -1,6 +1,5 @@
 import z from "zod";
 
-
 export const PatientSchema = z.object({
     id: z.string(),
     name: z.string(),
@@ -12,9 +11,16 @@ export const PatientSchema = z.object({
 export type Patient = z.infer<typeof PatientSchema>;
 
 
+export const StudySchema = z.object({
+    id: z.string(),
+    name: z.string(),
+})
+
+export type Study = z.infer<typeof StudySchema>;
+
 export const PatientStudySchema = z.object({
     patient: PatientSchema,
-    studyId: z.string(),
+    study: StudySchema,
 })
 
 export const PatientsStudySchema = z.array(PatientStudySchema);

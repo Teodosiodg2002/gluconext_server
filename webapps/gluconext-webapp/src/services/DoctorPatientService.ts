@@ -1,4 +1,4 @@
-import { PatientsStudySchema } from "@/types/Patient";
+import { PatientsStudySchema } from "@/types/StudyPatient";
 import api from "@/lib/axios";
 
 

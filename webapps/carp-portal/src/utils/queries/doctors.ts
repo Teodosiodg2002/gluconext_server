@@ -15,6 +15,7 @@ export interface AssignPatientDoctorPayload {
   patientIds: string[];
   doctorId: string;
   studyId: string;
+  studyName: string;
 }
 
 export const useDoctors = () => {
