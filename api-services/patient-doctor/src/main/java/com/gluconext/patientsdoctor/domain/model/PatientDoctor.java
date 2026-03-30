@@ -6,10 +6,11 @@ public record PatientDoctor(
     String patientId, 
     String doctorId,
     String studyId,
+    String studyName,
     LocalDateTime createdAt, 
     LocalDateTime updatedAt
 ) {
-    public PatientDoctor(String patientId, String doctorId, String studyId) {
-        this(patientId, doctorId, studyId, null, null);
+    public PatientDoctor(String patientId, String doctorId, String studyId, String studyName) {
+        this(patientId, doctorId, studyId, studyName, null, null);
     }
 }

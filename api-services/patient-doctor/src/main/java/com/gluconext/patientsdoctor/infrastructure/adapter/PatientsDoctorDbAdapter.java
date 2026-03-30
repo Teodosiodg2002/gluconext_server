@@ -43,12 +43,13 @@ public class PatientsDoctorDbAdapter implements PatientsDoctorPort {
                 entity.getPatientId(),
                 entity.getDoctorId(),
                 entity.getStudyId(),
+                entity.getStudyName(),
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
     }
     
     private PatientDoctorEntity toEntity(PatientDoctor patientDoctor) {
-        return new PatientDoctorEntity(patientDoctor.patientId(), patientDoctor.doctorId(), patientDoctor.studyId());
+        return new PatientDoctorEntity(patientDoctor.patientId(), patientDoctor.doctorId(), patientDoctor.studyId(), patientDoctor.studyName());
     }
 }

@@ -47,6 +47,7 @@ class PostPatientDoctorControllerTest {
 		verify(assignPatientsToDoctorStudyUseCase).assign(
 			eq("123"),
 			eq("456"),
+			eq("Study 1"),
 			eq(List.of("101", "102"))
 		);
 	}
@@ -72,6 +73,7 @@ class PostPatientDoctorControllerTest {
 		verify(assignPatientsToDoctorStudyUseCase).assign(
 			eq("123"),
 			eq("456"),
+			eq("Study 1"),
 			eq(List.of())
 		);
 	}

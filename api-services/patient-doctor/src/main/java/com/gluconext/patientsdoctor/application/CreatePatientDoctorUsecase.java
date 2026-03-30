@@ -14,12 +14,13 @@ public class CreatePatientDoctorUsecase {
         this._port = port;
     }
 
-    public void createPatientDoctor(String patientId, String doctorId, String studyId) {
+    public void createPatientDoctor(String patientId, String doctorId, String studyId, String studyName) {
         _port.create(
             new PatientDoctor(
                 patientId, 
                 doctorId, 
-                studyId
+                studyId,
+                studyName
             )
         );
     }

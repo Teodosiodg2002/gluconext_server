@@ -11,7 +11,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gluconext.patientsdoctor.domain.model.PatientDoctor;
 import com.gluconext.patientsdoctor.domain.port.PatientsDoctorPort;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,15 +37,17 @@ class CreatePatientDoctorUsecaseTest {
 			String patientId = "1";
 			String doctorId = "123";
 			String studyId = "456";
-
+			String studyName = "Study 1";
+			
 			// Act
-			useCase.createPatientDoctor(patientId, doctorId, studyId);
+			useCase.createPatientDoctor(patientId, doctorId, studyId, studyName);
 
 			// Assert
 			verify(port).create(argThat(pd ->
 				patientId.equals(pd.patientId())
 					&& doctorId.equals(pd.doctorId())
 					&& studyId.equals(pd.studyId())
+					&& studyName.equals(pd.studyName())
 			));
 		}
 	}
