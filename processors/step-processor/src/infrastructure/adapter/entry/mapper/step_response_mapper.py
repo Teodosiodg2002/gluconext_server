@@ -1,3 +1,5 @@
+from datetime import timezone
+
 from domain.model.step_record import StepRecord
 from infrastructure.adapter.entry.dto.step_response import StepResponse
 
@@ -5,7 +7,9 @@ from infrastructure.adapter.entry.dto.step_response import StepResponse
 class StepResponseMapper:
     def to_response(self, record: StepRecord) -> StepResponse:
         measured_at_ms = (
-            int(record.measured_at.timestamp() * 1000) if record.measured_at else 0
+            int(record.measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000)
+            if record.measured_at
+            else 0
         )
         return StepResponse(
             id=record.id,

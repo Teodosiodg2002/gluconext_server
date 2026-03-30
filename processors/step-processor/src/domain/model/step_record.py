@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 class StepRecord:
@@ -24,10 +24,10 @@ class StepRecord:
             "patient_id": self.patient_id,
             "study_id": self.study_id,
             "step_count": self.step_count,
-            "measured_at": self.measured_at.timestamp() * 1000
+            "measured_at": self.measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
             if self.measured_at
             else None,
-            "processed_at": self.processed_at.timestamp() * 1000
+            "processed_at": self.processed_at.replace(tzinfo=timezone.utc).timestamp() * 1000
             if self.processed_at
             else None,
         }

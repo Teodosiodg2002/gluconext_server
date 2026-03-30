@@ -5,8 +5,8 @@ CREATE TABLE IF NOT EXISTS processed_step (
     patient_id VARCHAR(255) NOT NULL,
     study_id VARCHAR(255) NOT NULL,
     step_count INTEGER NOT NULL,
-    measured_at TIMESTAMPTZ NOT NULL,
-    processed_at TIMESTAMPTZ NOT NULL
+    measured_at TIMESTAMP NOT NULL,
+    processed_at TIMESTAMP NOT NULL
 );
 
 ALTER TABLE processed_step 

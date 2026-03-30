@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from domain.model.glucose_record import GlucoseRecord
 from infrastructure.adapter.entry.mapper.glucose_response_mapper import GlucoseResponseMapper
@@ -20,5 +20,9 @@ def test_to_response():
     assert response.patient_id == "123"
     assert response.study_id == "456"
     assert response.glucose_value == 120.5
-    assert response.measured_at == int(measured_at.timestamp() * 1000)
-    assert response.measured_at_rounded == int(measured_at_rounded.timestamp() * 1000)
+    assert response.measured_at == int(
+        measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )
+    assert response.measured_at_rounded == int(
+        measured_at_rounded.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )

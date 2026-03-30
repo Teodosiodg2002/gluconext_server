@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from domain.model.glucose_record import GlucoseRecord
 
@@ -47,6 +47,10 @@ def test_glucose_record_to_dict():
     assert result["study_id"] == "456"
     assert result["glucose_value"] == 120.5
     assert result["id"] == 1
-    assert result["measured_at"] == measured_at.timestamp() * 1000
-    assert result["measured_at_rounded"] == measured_at_rounded.timestamp() * 1000
+    assert result["measured_at"] == (
+        measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )
+    assert result["measured_at_rounded"] == (
+        measured_at_rounded.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )
     assert result["processed_at"] is None

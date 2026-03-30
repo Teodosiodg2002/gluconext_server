@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 class GlucoseRecord:
     def __init__(
@@ -20,12 +20,17 @@ class GlucoseRecord:
         self.processed_at = processed_at
 
     def to_dict(self):
+        def _ms(dt):
+            if dt is None:
+                return None
+            return dt.replace(tzinfo=timezone.utc).timestamp() * 1000
+
         return {
             "id": self.id,
             "patient_id": self.patient_id,
             "study_id": self.study_id,
             "glucose_value": self.glucose_value,
-            "measured_at": self.measured_at.timestamp() * 1000,
-            "measured_at_rounded": self.measured_at_rounded.timestamp() * 1000 if self.measured_at_rounded else None,
-            "processed_at": self.processed_at.timestamp() * 1000 if self.processed_at else None
+            "measured_at": _ms(self.measured_at),
+            "measured_at_rounded": _ms(self.measured_at_rounded),
+            "processed_at": _ms(self.processed_at),
         }
