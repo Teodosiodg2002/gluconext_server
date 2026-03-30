@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
+
 from domain.model.glucose_record import GlucoseRecord
 
 def test_glucose_record_correct_values():
@@ -26,8 +27,14 @@ def test_glucose_record_to_dict():
     )
     assert glucose_record.to_dict() == {
         "id": 1,
-        "processed_at": datetime(2026, 3, 14, 10, 0, 1).timestamp() * 1000,
-        "measured_at": datetime(2026, 3, 14, 10, 0, 0).timestamp() * 1000,
+        "processed_at": datetime(2026, 3, 14, 10, 0, 1)
+        .replace(tzinfo=timezone.utc)
+        .timestamp()
+        * 1000,
+        "measured_at": datetime(2026, 3, 14, 10, 0, 0)
+        .replace(tzinfo=timezone.utc)
+        .timestamp()
+        * 1000,
         "patient_id": "123",
         "study_id": "456",
         "glucose_value": 120,

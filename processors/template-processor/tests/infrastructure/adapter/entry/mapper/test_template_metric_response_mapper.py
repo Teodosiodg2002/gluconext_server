@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from domain.model.template_metric_record import TemplateMetricRecord
 from infrastructure.adapter.entry.mapper.template_metric_response_mapper import (
@@ -22,4 +22,6 @@ def test_to_response():
     assert response.patient_id == "123"
     assert response.study_id == "456"
     assert response.measure_value == 77.7
-    assert response.measured_at == int(measured_at.timestamp() * 1000)
+    assert response.measured_at == int(
+        measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )

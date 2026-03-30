@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from domain.model.step_record import StepRecord
 from infrastructure.adapter.entry.mapper.step_response_mapper import (
@@ -22,4 +22,6 @@ def test_to_response():
     assert response.patient_id == "123"
     assert response.study_id == "456"
     assert response.step_count == 9000
-    assert response.measured_at == int(measured_at.timestamp() * 1000)
+    assert response.measured_at == int(
+        measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )

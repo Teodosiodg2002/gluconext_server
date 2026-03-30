@@ -5,8 +5,8 @@ CREATE TABLE IF NOT EXISTS processed_glucose (
     patient_id VARCHAR(255) NOT NULL,
     study_id VARCHAR(255) NOT NULL,
     glucose_value DOUBLE PRECISION NOT NULL,
-    measured_at TIMESTAMPTZ NOT NULL,
-    processed_at TIMESTAMPTZ NOT NULL
+    measured_at TIMESTAMP NOT NULL,
+    processed_at TIMESTAMP NOT NULL
 );
 
 ALTER TABLE processed_glucose 

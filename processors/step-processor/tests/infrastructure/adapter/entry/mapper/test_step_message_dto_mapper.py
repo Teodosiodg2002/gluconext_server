@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from infrastructure.adapter.entry.dto.step_message_dto import StepMessageDto
 from infrastructure.adapter.entry.mapper.step_message_dto_mapper import (
@@ -11,7 +11,9 @@ def test_to_model():
         patient_id="123",
         study_id="456",
         step_count=7500,
-        timestamp=datetime(2026, 3, 14, 10, 0, 0).timestamp() * 1000,
+        timestamp=int(
+            datetime(2026, 3, 14, 10, 0, 0, tzinfo=timezone.utc).timestamp() * 1000
+        ),
     )
     mapper = StepMessageDtoMapper()
     record = mapper.to_model(dto)
