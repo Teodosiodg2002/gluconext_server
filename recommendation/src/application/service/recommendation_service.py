@@ -2,6 +2,7 @@ import datetime
 
 from domain.model.recommendation_record import RecommendationRecord
 from domain.repository.recommendation_repository import IRecommendationRepository
+from domain.model.criteria import Criteria
 
 
 THRESHOLD_LOW = 70
@@ -30,7 +31,8 @@ class RecommendationService:
     ) -> RecommendationRecord | None:
         recommendation_text = _recommendation_from_value(predicted_value)
         from datetime import timezone
-        now = datetime.datetime.now(timezone.utc)
+
+        now = datetime.datetime.now(timezone.utc).replace(tzinfo=None)
         record = RecommendationRecord(
             study_id=study_id,
             patient_id=patient_id,
@@ -41,5 +43,8 @@ class RecommendationService:
         )
         return self.recommendation_repository.save(record)
 
-    def get_latest_recommendation(self, study_id: str, patient_id: str) -> RecommendationRecord | None:
-        return self.recommendation_repository.find_latest(study_id, patient_id)
+    def get_latest_recommendation(self, criteria: Criteria) -> RecommendationRecord | None:
+        return self.recommendation_repository.find_latest(criteria.study_id, criteria.patient_id)
+
+    def get_recommendations(self, criteria: Criteria) -> list[RecommendationRecord]:
+        return self.recommendation_repository.fetch(criteria)

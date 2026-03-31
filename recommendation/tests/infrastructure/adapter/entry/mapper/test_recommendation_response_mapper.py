@@ -5,7 +5,7 @@ from infrastructure.adapter.entry.mapper.recommendation_response_mapper import R
 
 
 def test_to_response():
-    created_at = datetime(2025, 3, 14, 10, 30, 0, tzinfo=timezone.utc)
+    created_at = datetime(2025, 3, 14, 10, 30, 0)
     record = RecommendationRecord(
         "456", "123", 1, 120.5,
         "Glucosa en rango objetivo. Mantener hábitos actuales.",
@@ -22,4 +22,6 @@ def test_to_response():
     assert response.analytic_id == 1
     assert response.predicted_value == 120.5
     assert response.recommendation_text == "Glucosa en rango objetivo. Mantener hábitos actuales."
-    assert response.created_at == int(created_at.timestamp() * 1000)
+    assert response.created_at == int(
+        created_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )

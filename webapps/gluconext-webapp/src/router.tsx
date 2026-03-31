@@ -6,6 +6,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { GlucoseDataPage } from "./pages/GlucoseDataPage";
 import { StepDataPage } from "./pages/StepDataPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
+import { RecommendationsPage } from "./pages/RecommendationsPage";
 
 
 export default function Router() {
@@ -30,6 +31,10 @@ export default function Router() {
 
                 <Route element={<AppLayout/>}>
                     <Route path="/analytics/:study/:patient" element={<AnalyticsPage/>} />
+                </Route>
+
+                <Route element={<AppLayout/>}>
+                    <Route path="/recommendations/:study/:patient" element={<RecommendationsPage/>} />
                 </Route>
             </Routes>
         

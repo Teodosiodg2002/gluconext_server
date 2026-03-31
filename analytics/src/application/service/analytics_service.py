@@ -34,7 +34,12 @@ class AnalyticsService:
 
         value = sum / num_records
 
-        record = AnalyticRecord(study_id, pacient_id, value, datetime.datetime.now())
+        record = AnalyticRecord(
+            study_id,
+            pacient_id,
+            value,
+            datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None),
+        )
         saved = self.save_analytic(record)
 
         if saved is not None:

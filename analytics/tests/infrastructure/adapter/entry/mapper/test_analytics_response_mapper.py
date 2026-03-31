@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from domain.model.analytic_record import AnalyticRecord
 from infrastructure.adapter.entry.mapper.analytics_response_mapper import AnalyticsResponseMapper
@@ -15,4 +15,6 @@ def test_to_response():
     assert response.patient_id == "123"
     assert response.study_id == "456"
     assert response.predicted_value == 120.5
-    assert response.predicted_at == int(predicted_at.timestamp() * 1000)
+    assert response.predicted_at == int(
+        predicted_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )
