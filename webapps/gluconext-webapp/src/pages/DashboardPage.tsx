@@ -98,6 +98,12 @@ export const DashboardPage = () => {
         }
     }
 
+    function handleNavigateToRecommendations(): void {
+        if (checkSelectedPatientAndStudy()) {
+            navigate(`/recommendations/${selectedStudy}/${selectedPatient?.id}`);
+        }
+    }
+
     return (
         
         <div className="p-4">
@@ -163,7 +169,7 @@ export const DashboardPage = () => {
                     <h2 className="text-lg font-semibold text-white">Analíticas Recientes</h2>
                     <p className="text-white">Analíticas recientes.</p>
                 </div>
-                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">
+                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer" onClick={() => handleNavigateToRecommendations()}>
                     <h2 className="text-lg font-semibold text-white">Recomendaciones Recientes</h2>
                     <p className="text-white">Recomendaciones basadas en los últimos datos.</p>
                 </div>

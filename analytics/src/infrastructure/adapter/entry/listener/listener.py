@@ -13,12 +13,13 @@ logger = logging.getLogger(__name__)
 
 def process_message(body: bytes, analytics_service: AnalyticsService):
     message = json.loads(body)
-    two_hours_ago = datetime.datetime.now() - datetime.timedelta(hours=2)
+    now_utc = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    two_hours_ago = now_utc - datetime.timedelta(hours=2)
     return analytics_service.predict_value(
         message["study_id"],
         message["patient_id"],
         two_hours_ago,
-        datetime.datetime.now(),
+        now_utc,
     )
 
 

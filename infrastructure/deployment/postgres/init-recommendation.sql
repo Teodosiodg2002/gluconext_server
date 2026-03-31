@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS recommendations (
     analytic_id INTEGER,
     predicted_value DOUBLE PRECISION NOT NULL,
     recommendation_text VARCHAR(1024) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMP NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC')
 );
 
 CREATE INDEX IF NOT EXISTS idx_recommendations_study_patient ON recommendations (study_id, patient_id);

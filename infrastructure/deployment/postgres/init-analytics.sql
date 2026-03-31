@@ -5,8 +5,8 @@ CREATE TABLE IF NOT EXISTS analytics (
     patient_id VARCHAR(255) NOT NULL,
     study_id VARCHAR(255) NOT NULL,
     predicted_value DOUBLE PRECISION NOT NULL,
-    processed_at TIMESTAMPTZ NOT NULL,
-    predicted_at TIMESTAMPTZ NOT NULL
+    processed_at TIMESTAMP NOT NULL,
+    predicted_at TIMESTAMP NOT NULL
 );
 
 ALTER TABLE analytics 

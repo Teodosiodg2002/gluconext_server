@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.gluconext.doctorgateway.dto.RequestData;
+import com.gluconext.doctorgateway.dto.RequestRecommendation;
 import com.gluconext.doctorgateway.dto.RequestAnalytics;
 
 @RestController
@@ -36,6 +37,9 @@ public class ApiController {
     
     @Value("${patient.doctor.url}")
     private String patientDoctorUrl;
+
+    @Value("${recommendation.api.composer.url}")
+    private String recommendationApiComposerUrl;
 
     public ApiController() {
         int bufferSize = 10 * 1024 * 1024;
@@ -83,5 +87,15 @@ public class ApiController {
                         .onStatus(HttpStatus.NOT_FOUND::equals, response ->
                                 Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Patients not found")))
                         .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {}));
+    }
+
+    @PostMapping("/api/recommendation/search")
+    public Mono<List<Map<String, Object>>> getRecommendation(@RequestBody RequestRecommendation requestRecommendation) {
+        return webClient.post()
+                .uri(recommendationApiComposerUrl + "/api/recommendation")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(requestRecommendation)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
     }
 }
