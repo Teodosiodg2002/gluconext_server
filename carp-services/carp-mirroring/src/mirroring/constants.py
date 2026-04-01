@@ -1,0 +1,5 @@
+TABLE_NAME = "data_stream_sequence"
+ID_COLUMN = "dsq.id"
+BATCH_SIZE = 500
+LISTEN_TIMEOUT = 60
+RABBIT_AMQP_PORT = 5672
