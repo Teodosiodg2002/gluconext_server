@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import pika
 
 from config.rabbitmq_settings import RabbitMQSettings
-from mirroring.constants import RABBIT_AMQP_PORT
+from mirroring.constants import RABBIT_AMQP_PORT, MAX_RETRIES
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ def suppress_pika_logging():
         root.setLevel(prev)
 
 
-def connect(settings: RabbitMQSettings, *, max_retries: int = 5) -> tuple[pika.BlockingConnection | None, pika.channel.Channel | None]:
+def connect(settings: RabbitMQSettings, *, max_retries: int = MAX_RETRIES) -> tuple[pika.BlockingConnection | None, pika.channel.Channel | None]:
     for attempt in range(max_retries):
         try:
             with suppress_pika_logging():
@@ -35,6 +35,7 @@ def connect(settings: RabbitMQSettings, *, max_retries: int = 5) -> tuple[pika.B
                 )
                 connection = pika.BlockingConnection(params)
                 channel = connection.channel()
+                channel.confirm_delivery()
                 channel.exchange_declare(exchange=settings.exchange_name, exchange_type="topic", durable=True)
             logger.info("rabbitmq connected host=%s", settings.rabbit_host)
             return connection, channel

@@ -134,8 +134,8 @@ cmake-build-*/
 # File-based project format
 *.iws
 
-# IntelliJ
-out/
+# IntelliJ (solo raíz del módulo; no ocultar rutas tipo **/adapter/out/ en otros árboles)
+/out/
 
 # mpeltonen/sbt-idea plugin
 .idea_modules/

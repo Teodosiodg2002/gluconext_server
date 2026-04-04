@@ -44,7 +44,7 @@ done
 shift $((OPTIND -1))
 
 # Create volumes used by the profile
-VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-step" "timescaledb-glucose-rounded" "timescaledb-analytics" "recommendation-postgres" "mirroring" "patient-doctor-postgres")
+VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-step" "timescaledb-glucose-rounded" "timescaledb-analytics" "recommendation-postgres" "mirroring-state" "patient-doctor-postgres")
 for volume in "${VOLUMES[@]}"
 do
   docker volume create --name "${volume}"-"${PROFILE}"
@@ -63,10 +63,10 @@ elif [[ "$OSTYPE" == "darwin"* ]]; then
 fi
 
 if [ "$REMOVE" = true ]; then
-  # Elimina contenedores e imágenes principales
-  remove_container_and_untag_image "carp-ws-${PROFILE}" "carp-ws:${PROFILE}"
+  # Elimina contenedores e imágenes construidas por este compose (nombres = container_name / image del yaml).
+  remove_container_and_untag_image "gluconext-carp-webservices-${PROFILE}" "gluconext-carp-webservices:${PROFILE}"
   remove_container_and_untag_image "gluconext-carp-mirroring-${PROFILE}" "gluconext-carp-mirroring:${PROFILE}"
-  remove_container_and_untag_image "carp-portal-${PROFILE}" "carp-portal:${PROFILE}"
+  remove_container_and_untag_image "gluconext-carp-portal-${PROFILE}" "gluconext-carp-portal:${PROFILE}"
   remove_container_and_untag_image "gluconext-glucose-processor-${PROFILE}" "gluconext-glucose-processor:${PROFILE}"
   remove_container_and_untag_image "gluconext-glucose-rounded-processor-${PROFILE}" "gluconext-glucose-rounded-processor:${PROFILE}"
   remove_container_and_untag_image "gluconext-step-processor-${PROFILE}" "gluconext-step-processor:${PROFILE}"

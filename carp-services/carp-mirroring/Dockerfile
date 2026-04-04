@@ -7,15 +7,12 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Crear directorio para estado
-RUN mkdir -p /app/state_data && chmod 755 /app/state_data
-
 # Copiar código de aplicación
 COPY src/ ./src/
 
-# Healthcheck para Kubernetes/Docker
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import os; exit(0 if os.path.exists('/app/state_data/mirroring_state.txt') or True else 1)" || exit 1
+# Healthcheck: comprobar conectividad a la BD de estado (mismas vars que en runtime)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+    CMD python -c "import os, psycopg2; psycopg2.connect(host=os.environ['STATE_DB_HOST'], port=os.environ.get('STATE_DB_PORT','5432'), dbname=os.environ.get('STATE_DB_NAME','mirroring_state'), user=os.environ['STATE_DB_USER'], password=os.environ['STATE_DB_PASSWORD'], connect_timeout=3).close()" || exit 1
 
 # Ejecutar
 CMD ["python", "src/main.py"]
