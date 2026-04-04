@@ -4,7 +4,7 @@ import sys
 from mirroring.worker import run_mirroring
 
 logging.basicConfig(
-    level=logging.INFO,
+    level=logging.DEBUG,
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
     stream=sys.stdout,
 )

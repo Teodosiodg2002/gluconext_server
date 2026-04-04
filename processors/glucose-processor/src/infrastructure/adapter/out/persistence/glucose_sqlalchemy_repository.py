@@ -1,7 +1,9 @@
 import datetime
-from sqlalchemy import create_engine, select
-from sqlalchemy.orm import Session
 from typing import List
+
+from sqlalchemy import create_engine, select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from domain.model.criteria import Criteria
 from domain.model.glucose_record import GlucoseRecord
@@ -24,12 +26,7 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
     def fetch(self, criteria: Criteria) -> List[GlucoseRecord]:
         with Session(engine) as session:
             stmt = select(ProcessedGlucoseEntity)
-            
-            print(criteria.patient_id)
-            print(criteria.study_id)
-            print(criteria.start_date)
-            print(criteria.end_date)
-            
+
             if criteria.patient_id:
                 stmt = stmt.where(
                     ProcessedGlucoseEntity.patient_id == criteria.patient_id
@@ -49,17 +46,25 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
 
             rows = session.execute(stmt).scalars().all()
 
-            print(rows)
-            print(len(rows))
-
             return [GlucoseEntityMapper().to_model(row) for row in rows]
 
     def save(self, record: GlucoseRecord):
+        processed_at = record.processed_at
+        if processed_at is None:
+            processed_at = datetime.datetime.now(datetime.timezone.utc).replace(
+                tzinfo=None
+            )
+        stmt = (
+            insert(ProcessedGlucoseEntity)
+            .values(
+                patient_id=record.patient_id,
+                study_id=record.study_id,
+                glucose_value=record.glucose_value,
+                measured_at=record.measured_at,
+                processed_at=processed_at,
+            )
+            .on_conflict_do_nothing(constraint="uq_processed_glucose_natural")
+        )
         with Session(engine) as session:
-            entity = GlucoseEntityMapper().to_entity(record)
-            if entity.processed_at is None:
-                entity.processed_at = datetime.datetime.now(
-                    datetime.timezone.utc
-                ).replace(tzinfo=None)
-            session.add(entity)
+            session.execute(stmt)
             session.commit()

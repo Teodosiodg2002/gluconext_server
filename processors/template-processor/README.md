@@ -18,5 +18,10 @@ Plantilla de processor (copiar carpeta completa y personalizar)
      timestamp en ms, y tu campo en lugar de measure_value).
    - Tipo del medido: float en plantilla; cámbialo a int en Record/Entity/DTO/Response si aplica.
 
-4) Variables de entorno (mismas ideas que el resto de processors):
+4) Base de datos Timescale: usa `infrastructure/deployment/postgres/init-template-metric.sql`
+   como referencia (o cópialo renombrando tabla/columnas). Incluye PK compuesta,
+   hypertable y `UNIQUE (patient_id, study_id, measured_at)`; el repositorio hace
+   `ON CONFLICT DO NOTHING` sobre `uq_processed_template_metric_natural`.
+
+5) Variables de entorno (mismas ideas que el resto de processors):
    DB_*, RABBIT_*, y las que exponga BaseSettings en database_config / rabbitmq_config.

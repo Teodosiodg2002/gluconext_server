@@ -1,5 +1,6 @@
 import json
 import logging
+import hashlib
 from datetime import datetime
 
 import pika
@@ -7,7 +8,10 @@ import pika
 from config.rabbitmq_settings import RabbitMQSettings
 
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
 
+def generate_event_id(row_id: int, measurement_index: int) -> str:
+    return hashlib.sha256(f"{row_id}-{measurement_index}".encode()).hexdigest()
 
 def extract_glucose_events(rows) -> list[tuple[dict, int]]:
     events = []
@@ -21,10 +25,12 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
             if not isinstance(snapshot, dict):
                 continue
 
-            for item in snapshot.get("measurements", []):
+            for measurement_index, item in enumerate(snapshot.get("measurements", [])):
                 data = item.get("data", {})
                 data_type = data.get("__type", "")
 
+                event_id = generate_event_id(row_id, measurement_index)
+                
                 if "glucoseconcentration" in data_type.lower():
                     glucose_value = data.get("concentrationMgDl")
                     sensor_time = item.get("sensorStartTime")
@@ -38,6 +44,7 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
                                     "study_id": study_id,
                                     "timestamp": sensor_time,
                                     "source_id": row_id,
+                                    "event_id": event_id,
                                     "received_at": datetime.now().isoformat(),
                                 },
                                 row_id,
@@ -62,6 +69,7 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
                                     "study_id": study_id,
                                     "timestamp": sensor_time,
                                     "source_id": row_id,
+                                    "event_id": event_id,
                                     "received_at": datetime.now().isoformat(),
                                 },
                                 row_id,

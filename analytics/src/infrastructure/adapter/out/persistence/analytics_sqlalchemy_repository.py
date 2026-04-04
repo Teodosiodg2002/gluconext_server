@@ -1,4 +1,7 @@
+import datetime
+
 from sqlalchemy import create_engine, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 
@@ -34,8 +37,32 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
 
             return [AnalyticEntityMapper().to_model(row) for row in rows]
     def save(self, record: AnalyticRecord) -> AnalyticRecord | None:
+        processed_at = record.processed_at
+        if processed_at is None:
+            processed_at = datetime.datetime.now(datetime.timezone.utc).replace(
+                tzinfo=None
+            )
+        stmt = (
+            insert(AnalyticEntity)
+            .values(
+                study_id=record.study_id,
+                patient_id=record.patient_id,
+                predicted_value=record.predicted_value,
+                processed_at=processed_at,
+                predicted_at=record.predicted_at,
+            )
+            .on_conflict_do_nothing(constraint="uq_analytics")
+        )
         with Session(engine) as session:
-            entity = AnalyticEntityMapper().to_entity(record)
-            session.add(entity)
+            new_id = session.execute(stmt.returning(AnalyticEntity.id)).scalar_one_or_none()
             session.commit()
-            return AnalyticEntityMapper().to_model(entity)
+        if new_id is None:
+            return None
+        return AnalyticRecord(
+            id=new_id,
+            study_id=record.study_id,
+            patient_id=record.patient_id,
+            predicted_value=record.predicted_value,
+            predicted_at=record.predicted_at,
+            processed_at=processed_at,
+        )

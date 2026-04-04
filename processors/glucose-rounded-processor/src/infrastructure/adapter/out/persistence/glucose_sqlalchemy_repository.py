@@ -1,5 +1,7 @@
-from sqlalchemy import create_engine, select
+import datetime
 
+from sqlalchemy import create_engine, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from typing import List
@@ -36,21 +38,39 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             ]
 
     def save(self, record: GlucoseRecord):
+        processed_at = record.processed_at
+        if processed_at is None:
+            processed_at = datetime.datetime.now(datetime.timezone.utc).replace(
+                tzinfo=None
+            )
+        stmt = (
+            insert(ProcessedGlucoseRoundedEntity)
+            .values(
+                patient_id=record.patient_id,
+                study_id=record.study_id,
+                glucose_value=record.glucose_value,
+                measured_at=record.measured_at,
+                measured_at_rounded=record.measured_at_rounded,
+                processed_at=processed_at,
+            )
+            .on_conflict_do_nothing(
+                constraint="uq_processed_glucose_patient_study_rounded"
+            )
+        )
         with Session(engine) as session:
-            entity = GlucoseEntityMapper().to_entity(record)
-
-            existing = session.execute(
-                select(ProcessedGlucoseRoundedEntity).where(
-                    ProcessedGlucoseRoundedEntity.patient_id == entity.patient_id,
-                    ProcessedGlucoseRoundedEntity.study_id == entity.study_id,
-                    ProcessedGlucoseRoundedEntity.measured_at_rounded == entity.measured_at_rounded
-                )
+            new_id = session.execute(
+                stmt.returning(ProcessedGlucoseRoundedEntity.id)
             ).scalar_one_or_none()
-            
-            if not existing:
-                session.add(entity)
-                session.commit()
-                return GlucoseEntityMapper().to_model(entity)
-            else:
-                return None
+            session.commit()
+        if new_id is None:
+            return None
+        return GlucoseRecord(
+            id=new_id,
+            patient_id=record.patient_id,
+            study_id=record.study_id,
+            glucose_value=record.glucose_value,
+            measured_at=record.measured_at,
+            measured_at_rounded=record.measured_at_rounded,
+            processed_at=processed_at,
+        )
             

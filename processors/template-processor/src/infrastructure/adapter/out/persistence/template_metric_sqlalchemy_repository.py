@@ -2,6 +2,7 @@ import datetime
 from typing import List
 
 from sqlalchemy import create_engine, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from domain.model.criteria import Criteria
@@ -47,11 +48,24 @@ class TemplateMetricSqlAlchemyRepository(ITemplateMetricRepository):
             return [TemplateMetricEntityMapper().to_model(row) for row in rows]
 
     def save(self, record: TemplateMetricRecord):
+        processed_at = record.processed_at
+        if processed_at is None:
+            processed_at = datetime.datetime.now(datetime.timezone.utc).replace(
+                tzinfo=None
+            )
+        stmt = (
+            insert(ProcessedTemplateMetricEntity)
+            .values(
+                patient_id=record.patient_id,
+                study_id=record.study_id,
+                measure_value=record.measure_value,
+                measured_at=record.measured_at,
+                processed_at=processed_at,
+            )
+            .on_conflict_do_nothing(
+                constraint="uq_processed_template_metric_natural"
+            )
+        )
         with Session(engine) as session:
-            entity = TemplateMetricEntityMapper().to_entity(record)
-            if entity.processed_at is None:
-                entity.processed_at = datetime.datetime.now(
-                    datetime.timezone.utc
-                ).replace(tzinfo=None)
-            session.add(entity)
+            session.execute(stmt)
             session.commit()

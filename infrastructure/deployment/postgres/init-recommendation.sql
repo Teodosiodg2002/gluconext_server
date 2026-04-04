@@ -8,5 +8,8 @@ CREATE TABLE IF NOT EXISTS recommendations (
     created_at TIMESTAMP NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC')
 );
 
-CREATE INDEX IF NOT EXISTS idx_recommendations_study_patient ON recommendations (study_id, patient_id);
-CREATE INDEX IF NOT EXISTS idx_recommendations_created_at ON recommendations (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_recommendations_study_patient
+    ON recommendations (study_id, patient_id);
+
+CREATE INDEX IF NOT EXISTS idx_recommendations_created_at
+    ON recommendations (created_at DESC);
