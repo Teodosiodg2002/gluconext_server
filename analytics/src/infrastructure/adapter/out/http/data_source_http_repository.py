@@ -35,7 +35,7 @@ class DataSourceHttpRepository(IDataSourceRepository):
         )
         try:
             response = self._get_client().post(
-                "/data/search",
+                "/api/data-queries",
                 json=request.to_api_payload(),
             )
             response.raise_for_status()

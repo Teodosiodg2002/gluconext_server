@@ -35,7 +35,7 @@ public class AnalyticsAdapter implements AnalyticsPort {
     }
     
     public List<AnalyticRecord> getAnalytics(AnalyticsSearchCriteria criteria) {
-        String url = baseUrl + "/api/analytics";
+        String url = baseUrl + "/api/analytics-queries";
         AnalyticsRequest request = AnalyticsRequestMapper.fromCriteria(criteria);
 
         HttpHeaders headers = new HttpHeaders();

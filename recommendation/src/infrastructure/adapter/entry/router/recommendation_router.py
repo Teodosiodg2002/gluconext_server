@@ -10,7 +10,7 @@ from infrastructure.adapter.entry.mapper.recommendation_response_mapper import R
 def create_router(service: RecommendationService) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/recommendation/latest")
+    @router.post("/recommendations-queries/latest")
     def get_latest_recommendation(request: RecommendationSearchRequest):
         criteria = RecommendationSearchMapper().to_model(request)
         record = service.get_latest_recommendation(criteria)
@@ -18,7 +18,7 @@ def create_router(service: RecommendationService) -> APIRouter:
             raise HTTPException(status_code=404, detail="Recommendation not found")
         return RecommendationResponseMapper().to_response(record)
 
-    @router.post("/recommendation")
+    @router.post("/recommendations-queries")
     def get_recommendations(request: RecommendationSearchRequest):
         criteria = RecommendationSearchMapper().to_model(request)
         records = service.get_recommendations(criteria)

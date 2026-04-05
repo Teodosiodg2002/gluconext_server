@@ -10,7 +10,7 @@ export async function getAnalytics(token: string | undefined, patientId: string,
             startDate: startDate,
             endDate: endDate,
         }
-        const { data } = await api.post('/analytics/search', body);
+        const { data } = await api.post('analytics-queries', body);
         const result = AnalyticsComposedDataSchema.safeParse(data);
         if(result.success) {
             return result.data;

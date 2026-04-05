@@ -33,7 +33,7 @@ class ComposeDataControllerTest {
 	private GetDataUseCase getDataUseCase;
 
 	@Test
-	@DisplayName("POST /api/data/search con body válido devuelve 200 y el body del use case")
+	@DisplayName("POST /api/data-queries con body válido devuelve 200 y el body del use case")
 	void postDataSearch_withValidBody_returns200AndComposedData() throws Exception {
 		String body = """
 			{
@@ -56,7 +56,7 @@ class ComposeDataControllerTest {
 		);
 		when(getDataUseCase.getData(argThat(ComposeDataControllerTest::isExpectedCriteria))).thenReturn(response);
 
-		mockMvc.perform(post("/api/data/search")
+		mockMvc.perform(post("/api/data-queries")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk())

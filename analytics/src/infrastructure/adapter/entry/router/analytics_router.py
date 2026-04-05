@@ -9,7 +9,7 @@ from infrastructure.adapter.entry.mapper.analytics_response_mapper import Analyt
 def create_router(service: AnalyticsService) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/analytics")
+    @router.post("/analytics-queries")
     def get_analytics_data(request: AnalyticsSearchRequest):
         criteria = AnalyticsSearchMapper().to_model(request)
         records = service.get_analytics_data(criteria)

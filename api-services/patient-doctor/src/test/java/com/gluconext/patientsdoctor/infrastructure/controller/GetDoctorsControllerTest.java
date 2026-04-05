@@ -28,7 +28,7 @@ class GetDoctorsControllerTest {
 	private GetDoctorsUsecase getDoctorsUsecase;
 
 	@Test
-	@DisplayName("GET /api/patient-doctor/doctors devuelve 200 y la lista de doctores del use case")
+	@DisplayName("GET /api/doctors devuelve 200 y la lista de doctores del use case")
 	void getDoctors_returns200AndDoctorList() throws Exception {
 		// Arrange
 		List<Patient> doctors = List.of(
@@ -37,7 +37,7 @@ class GetDoctorsControllerTest {
 		when(getDoctorsUsecase.call()).thenReturn(doctors);
 
 		// Act & Assert
-		mockMvc.perform(get("/api/patient-doctor/doctors"))
+		mockMvc.perform(get("/api/doctors"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$").isArray())
 			.andExpect(jsonPath("$.length()").value(1))
@@ -49,13 +49,13 @@ class GetDoctorsControllerTest {
 	}
 
 	@Test
-	@DisplayName("GET /api/patient-doctor/doctors con lista vacía devuelve 200 y array vacío")
+	@DisplayName("GET /api/doctors con lista vacía devuelve 200 y array vacío")
 	void getDoctors_whenEmpty_returns200AndEmptyArray() throws Exception {
 		// Arrange
 		when(getDoctorsUsecase.call()).thenReturn(List.of());
 
 		// Act & Assert
-		mockMvc.perform(get("/api/patient-doctor/doctors"))
+		mockMvc.perform(get("/api/doctors"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$").isArray())
 			.andExpect(jsonPath("$.length()").value(0));

@@ -20,7 +20,7 @@ public class ComposeDataController {
         this.getDataUseCase = getDataUseCase;
     }
 
-    @PostMapping("/api/data/search")
+    @PostMapping("/api/data-queries")
     public ResponseEntity<ComposedDataResponse> searchData(@RequestBody DataSearchRequest request) {
         DataSearchCriteria criteria = DataSearchMapper.fromRequest(request);
         ComposedDataResponse result = getDataUseCase.getData(criteria);

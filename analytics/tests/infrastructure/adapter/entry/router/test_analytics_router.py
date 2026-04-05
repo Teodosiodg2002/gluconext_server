@@ -46,7 +46,7 @@ def api_client(mock_data_source, mock_analytics_repo, mock_publisher):
 
 def test_post_analytics(api_client):
     response = api_client.post(
-        "/api/analytics",
+        "/api/analytics-queries",
         json={
             "patientId": "123",
             "studyId": "456",
@@ -66,7 +66,7 @@ def test_post_analytics_returns_404_when_not_found(api_client, mock_analytics_re
     mock_analytics_repo.fetch.return_value = []
 
     response = api_client.post(
-        "/api/analytics",
+        "/api/analytics-queries",
         json={
             "patientId": "123",
             "studyId": "456",
