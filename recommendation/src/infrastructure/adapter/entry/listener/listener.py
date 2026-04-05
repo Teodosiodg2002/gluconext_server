@@ -30,7 +30,7 @@ def run_processor(recommendation_service: RecommendationService):
     def callback(ch, method, properties, body):
         try:
             message = json.loads(body)
-            logger.info("Analytic recibido para recomendación: %s", message)
+            logger.info("Analytics message received for recommendation: %s", message)
 
             study_id = message.get("study_id")
             patient_id = message.get("patient_id")
@@ -38,7 +38,9 @@ def run_processor(recommendation_service: RecommendationService):
             analytic_id = message.get("id")
 
             if not study_id or not patient_id:
-                logger.warning("Faltan study_id o patient_id en el mensaje, se omite.")
+                logger.warning(
+                    "Missing study_id or patient_id in message, skipping."
+                )
                 ch.basic_ack(delivery_tag=method.delivery_tag)
                 return
 
@@ -50,7 +52,7 @@ def run_processor(recommendation_service: RecommendationService):
             )
             if saved:
                 logger.info(
-                    "Recomendación guardada: study_id=%s, patient_id=%s, value=%s",
+                    "Recommendation saved: study_id=%s, patient_id=%s, value=%s",
                     study_id,
                     patient_id,
                     predicted_value,
@@ -58,7 +60,7 @@ def run_processor(recommendation_service: RecommendationService):
 
             ch.basic_ack(delivery_tag=method.delivery_tag)
         except Exception as e:
-            logger.error("Error al procesar analytic para recomendación: %s", e)
+            logger.error("Error processing analytics message for recommendation: %s", e)
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
     credentials = pika.PlainCredentials(settings.rabbit_user, settings.rabbit_password)
@@ -91,7 +93,7 @@ def run_processor(recommendation_service: RecommendationService):
                 )
 
             logger.info(
-                "RabbitMQ conectado (host=%s, exchange=%s, cola=%s)",
+                "RabbitMQ connected (host=%s, exchange=%s, queue=%s)",
                 settings.rabbit_host,
                 settings.exchange_name,
                 settings.queue_name,
@@ -105,7 +107,7 @@ def run_processor(recommendation_service: RecommendationService):
             now = time.monotonic()
             if now >= next_reconnect_log_at:
                 logger.warning(
-                    "RabbitMQ no disponible (%s). Reintento en 5s…",
+                    "RabbitMQ unavailable (%s). Retrying in 5s…",
                     e,
                 )
                 next_reconnect_log_at = now + _RECONNECT_LOG_INTERVAL_SEC
