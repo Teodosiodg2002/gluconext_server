@@ -86,7 +86,7 @@ export const StepDataPage = () => {
                         {isErrorPatientData && <div>Error al cargar los datos</div>}
                         {last10PatientData && last10PatientData.length > 0 && (
                             <div>{last10PatientData.map((data) => 
-                                <div key={String(data.measuredAt)}>
+                                <div key={data.id}>
                                     <i className="bi bi-person-walking"/> {data.stepCount} pasos - {formatDate(data.measuredAt)}
                                 </div>
                             )}</div>

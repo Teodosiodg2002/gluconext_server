@@ -19,6 +19,7 @@ export const StudySchema = z.object({
 export type Study = z.infer<typeof StudySchema>;
 
 export const PatientStudySchema = z.object({
+    id: z.string(),
     patient: PatientSchema,
     study: StudySchema,
 })
