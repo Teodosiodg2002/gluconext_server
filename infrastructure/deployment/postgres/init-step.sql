@@ -1,7 +1,7 @@
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
 CREATE TABLE IF NOT EXISTS processed_step (
-    id SERIAL,
+    id UUID NOT NULL DEFAULT gen_random_uuid(),
     patient_id VARCHAR(255) NOT NULL,
     study_id VARCHAR(255) NOT NULL,
     step_count INTEGER NOT NULL,

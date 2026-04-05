@@ -1,5 +1,7 @@
 import datetime
-from sqlalchemy import Column, Integer, String, Float, DateTime
+
+from sqlalchemy import Column, String, Float, DateTime, text
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.declarative import declarative_base
 
 Base = declarative_base()
@@ -11,10 +13,14 @@ def _utc_naive_now() -> datetime.datetime:
 
 class RecommendationEntity(Base):
     __tablename__ = "recommendations"
-    id = Column(Integer, primary_key=True, autoincrement=True)
+    id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("gen_random_uuid()"),
+    )
     study_id = Column(String(255), nullable=False)
     patient_id = Column(String(255), nullable=False)
-    analytic_id = Column(Integer, nullable=True)
+    analytic_id = Column(UUID(as_uuid=True), nullable=True)
     predicted_value = Column(Float, nullable=False)
     recommendation_text = Column(String(1024), nullable=False)
     created_at = Column(DateTime(timezone=False), default=_utc_naive_now)

@@ -29,7 +29,7 @@ public class GetDoctorPatientsUsecase {
             Patient patient = userPort.findUserById(pd.patientId());
             Study study = new Study(pd.studyId(), pd.studyName());  
             if (patient != null) {
-                result.add(new PatientWithStudy(patient, study));
+                result.add(new PatientWithStudy(pd.id(), patient, study));
             }
         }
         return result;

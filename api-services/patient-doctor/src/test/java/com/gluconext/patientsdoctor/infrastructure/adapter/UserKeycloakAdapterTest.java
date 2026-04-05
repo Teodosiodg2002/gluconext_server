@@ -224,7 +224,7 @@ class UserKeycloakAdapterTest {
 			userRep.setEmail("x@test.com");
 			when(usersResource.get(eq("keycloak-uuid-1"))).thenReturn(userResource);
 			when(userResource.toRepresentation()).thenReturn(userRep);
-			when(usersResource.searchByUsername("keycloak-uuid-1", true)).thenReturn(List.of());
+			lenient().when(usersResource.searchByUsername("keycloak-uuid-1", true)).thenReturn(List.of());
 
 			List<String> result = adapter.resolveToUserIds(List.of("keycloak-uuid-1"));
 

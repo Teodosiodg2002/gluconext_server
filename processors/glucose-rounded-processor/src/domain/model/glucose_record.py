@@ -1,15 +1,17 @@
 from datetime import datetime, timezone
+from uuid import UUID
+
 
 class GlucoseRecord:
     def __init__(
-        self, 
-        patient_id: str, 
-        study_id: str, 
-        glucose_value: float, 
-        measured_at: datetime, 
-        id: int | None = None, 
-        measured_at_rounded: datetime | None = None, 
-        processed_at: datetime | None = None
+        self,
+        patient_id: str,
+        study_id: str,
+        glucose_value: float,
+        measured_at: datetime,
+        id: UUID | None = None,
+        measured_at_rounded: datetime | None = None,
+        processed_at: datetime | None = None,
     ):
         self.id = id
         self.patient_id = patient_id
@@ -26,7 +28,7 @@ class GlucoseRecord:
             return dt.replace(tzinfo=timezone.utc).timestamp() * 1000
 
         return {
-            "id": self.id,
+            "id": str(self.id) if self.id is not None else None,
             "patient_id": self.patient_id,
             "study_id": self.study_id,
             "glucose_value": self.glucose_value,

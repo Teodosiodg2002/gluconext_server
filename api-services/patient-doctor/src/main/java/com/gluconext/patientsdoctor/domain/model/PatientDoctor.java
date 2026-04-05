@@ -1,16 +1,17 @@
 package com.gluconext.patientsdoctor.domain.model;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 public record PatientDoctor(
-    String patientId, 
-    String doctorId,
-    String studyId,
-    String studyName,
-    LocalDateTime createdAt, 
-    LocalDateTime updatedAt
-) {
+        UUID id,
+        String patientId,
+        String doctorId,
+        String studyId,
+        String studyName,
+        LocalDateTime createdAt,
+        LocalDateTime updatedAt) {
     public PatientDoctor(String patientId, String doctorId, String studyId, String studyName) {
-        this(patientId, doctorId, studyId, studyName, null, null);
+        this(null, patientId, doctorId, studyId, studyName, null, null);
     }
 }

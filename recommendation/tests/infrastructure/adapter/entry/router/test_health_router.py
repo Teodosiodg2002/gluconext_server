@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
@@ -23,17 +24,22 @@ def api_client(mock_repo):
     return TestClient(app)
 
 
-def test_post_recommendations_returns_latest(api_client, mock_repo):
+def test_post_recommendation_latest_returns_record(api_client, mock_repo):
+    rid = UUID("550e8400-e29b-41d4-a716-446655440040")
+    aid = UUID("550e8400-e29b-41d4-a716-446655440041")
     record = RecommendationRecord(
-        "456", "123", 1, 120.0,
+        "456",
+        "123",
+        aid,
+        120.0,
         "Glucosa en rango objetivo. Mantener hábitos actuales.",
         datetime.now(timezone.utc),
-        id=1,
+        id=rid,
     )
     mock_repo.find_latest.return_value = record
 
     response = api_client.post(
-        "/api/recommendations",
+        "/api/recommendation/latest",
         json={"studyId": "456", "patientId": "123"},
     )
 
@@ -45,11 +51,11 @@ def test_post_recommendations_returns_latest(api_client, mock_repo):
     mock_repo.find_latest.assert_called_once_with("456", "123")
 
 
-def test_post_recommendations_returns_404_when_not_found(api_client, mock_repo):
+def test_post_recommendation_latest_returns_404_when_not_found(api_client, mock_repo):
     mock_repo.find_latest.return_value = None
 
     response = api_client.post(
-        "/api/recommendations",
+        "/api/recommendation/latest",
         json={"studyId": "456", "patientId": "123"},
     )
 
