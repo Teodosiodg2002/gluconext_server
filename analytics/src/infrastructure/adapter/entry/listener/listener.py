@@ -42,12 +42,13 @@ def run_processor(analytics_service: AnalyticsService):
 
     def callback(ch, method, properties, body):
         try:
-            logger.info("Evento de glucosa procesada recibido: %s", body.decode())
+            logger.info("Processed glucose event received: %s", body.decode())
             record = process_message(body, analytics_service)
-            logger.info("Valor predicho: %s", record)
+            logger.info("Predicted value: %s", record)
             ch.basic_ack(delivery_tag=method.delivery_tag)
         except Exception as e:
-            logger.error("Error al procesar el evento de glucosa procesada: %s", e)
+            logger.error("Error processing processed glucose event: %s", e)
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
     credentials = pika.PlainCredentials(settings.rabbit_user, settings.rabbit_password)
     next_reconnect_log_at = 0.0
@@ -79,7 +80,7 @@ def run_processor(analytics_service: AnalyticsService):
                 )
 
             logger.info(
-                "RabbitMQ conectado (host=%s, exchange=%s, cola=%s)",
+                "RabbitMQ connected (host=%s, exchange=%s, queue=%s)",
                 settings.rabbit_host,
                 settings.exchange_name,
                 settings.queue_name,
@@ -93,7 +94,7 @@ def run_processor(analytics_service: AnalyticsService):
             now = time.monotonic()
             if now >= next_reconnect_log_at:
                 logger.warning(
-                    "RabbitMQ no disponible (%s). Reintento en 5s…",
+                    "RabbitMQ unavailable (%s). Retrying in 5s…",
                     e,
                 )
                 next_reconnect_log_at = now + _RECONNECT_LOG_INTERVAL_SEC

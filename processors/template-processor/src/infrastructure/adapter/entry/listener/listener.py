@@ -36,11 +36,12 @@ def run_processor(service: TemplateMetricService):
         try:
             message = TemplateMetricMessageDto.model_validate_json(body)
             record = TemplateMetricMessageDtoMapper().to_model(message)
-            logger.info("Evento recibido: %s", message.model_dump_json())
+            logger.info("Event received: %s", message.model_dump_json())
             service.save_template_metric_data(record)
             ch.basic_ack(delivery_tag=method.delivery_tag)
         except Exception as e:
-            logger.error("Error procesando mensaje: %s", e)
+            logger.error("Error processing message: %s", e)
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
     credentials = pika.PlainCredentials(settings.rabbit_user, settings.rabbit_password)
     next_reconnect_log_at = 0.0
@@ -72,7 +73,7 @@ def run_processor(service: TemplateMetricService):
                 )
 
             logger.info(
-                "RabbitMQ conectado (exchange=%s), consumiendo cola=%s routing_key=%s",
+                "RabbitMQ connected (exchange=%s), consuming queue=%s routing_key=%s",
                 settings.exchange_name,
                 settings.queue_name,
                 settings.routing_key_incoming,
@@ -88,7 +89,7 @@ def run_processor(service: TemplateMetricService):
             now = time.monotonic()
             if now >= next_reconnect_log_at:
                 logger.warning(
-                    "RabbitMQ no disponible (%s). Reintento en 5s…",
+                    "RabbitMQ unavailable (%s). Retrying in 5s…",
                     e,
                 )
                 next_reconnect_log_at = now + _RECONNECT_LOG_INTERVAL_SEC
