@@ -26,13 +26,14 @@ public class PostPatientDoctorController {
     public void postPatientsDoctor(@RequestBody AssignPatientsToStudyRequest request) {
         log.debug(
                 "POST /patient-doctor recibido: studyId={}, doctorId={}, patientIds={}",
-                request.getStudyId(),
-                request.getDoctorId(),
-                request.getPatientIds());
+                request.studyId(),
+                request.doctorId(),
+                request.patientIds());
         assignPatientsToDoctorStudyUseCase.assign(
-            request.getDoctorId(),
-            request.getStudyId(),
-            request.getPatientIds()
+            request.doctorId(),
+            request.studyId(),
+            request.studyName(),
+            request.patientIds()
         );
     }
 }

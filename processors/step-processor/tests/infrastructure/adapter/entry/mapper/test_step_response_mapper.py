@@ -1,6 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from uuid import UUID
 
 from domain.model.step_record import StepRecord
+
+_SID = UUID("550e8400-e29b-41d4-a716-446655440011")
 from infrastructure.adapter.entry.mapper.step_response_mapper import (
     StepResponseMapper,
 )
@@ -13,13 +16,15 @@ def test_to_response():
         study_id="456",
         step_count=9000,
         measured_at=measured_at,
-        id=42,
+        id=_SID,
     )
     mapper = StepResponseMapper()
     response = mapper.to_response(record)
 
-    assert response.id == 42
+    assert response.id == _SID
     assert response.patient_id == "123"
     assert response.study_id == "456"
     assert response.step_count == 9000
-    assert response.measured_at == int(measured_at.timestamp() * 1000)
+    assert response.measured_at == int(
+        measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )

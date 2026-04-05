@@ -8,7 +8,8 @@
 build/
 dist/
 target/
-out/
+
+/out/
 *.class
 *.jar
 *.war
@@ -46,7 +47,6 @@ package-lock.json
 pnpm-lock.yaml
 dist/
 .next/
-out/
 
 # IDE & Editor
 .vscode/

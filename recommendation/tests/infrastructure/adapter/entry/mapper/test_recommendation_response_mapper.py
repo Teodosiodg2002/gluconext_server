@@ -1,25 +1,35 @@
 from datetime import datetime, timezone
+from uuid import UUID
 
 from domain.model.recommendation_record import RecommendationRecord
-from infrastructure.adapter.entry.mapper.recommendation_response_mapper import RecommendationResponseMapper
+from infrastructure.adapter.entry.mapper.recommendation_response_mapper import (
+    RecommendationResponseMapper,
+)
 
 
 def test_to_response():
-    created_at = datetime(2025, 3, 14, 10, 30, 0, tzinfo=timezone.utc)
+    created_at = datetime(2025, 3, 14, 10, 30, 0)
+    rid = UUID("550e8400-e29b-41d4-a716-446655440030")
+    aid = UUID("550e8400-e29b-41d4-a716-446655440031")
     record = RecommendationRecord(
-        "456", "123", 1, 120.5,
+        "456",
+        "123",
+        aid,
+        120.5,
         "Glucosa en rango objetivo. Mantener hábitos actuales.",
         created_at,
-        id=42,
+        id=rid,
     )
 
     mapper = RecommendationResponseMapper()
     response = mapper.to_response(record)
 
-    assert response.id == 42
+    assert response.id == rid
     assert response.patient_id == "123"
     assert response.study_id == "456"
-    assert response.analytic_id == 1
+    assert response.analytic_id == aid
     assert response.predicted_value == 120.5
     assert response.recommendation_text == "Glucosa en rango objetivo. Mantener hábitos actuales."
-    assert response.created_at == int(created_at.timestamp() * 1000)
+    assert response.created_at == int(
+        created_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+    )

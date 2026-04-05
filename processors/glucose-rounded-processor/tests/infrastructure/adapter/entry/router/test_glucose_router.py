@@ -1,7 +1,10 @@
 from datetime import datetime
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
+
+_RGID = UUID("550e8400-e29b-41d4-a716-446655440023")
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -16,7 +19,9 @@ def mock_repo():
     measured_at = datetime(2025, 3, 14, 10, 0, 0)
     measured_at_rounded = datetime(2025, 3, 14, 10, 0, 0)
     repo.fetch.return_value = [
-        GlucoseRecord("123", "456", 100.0, measured_at, id=1, measured_at_rounded=measured_at_rounded),
+        GlucoseRecord(
+            "123", "456", 100.0, measured_at, id=_RGID, measured_at_rounded=measured_at_rounded
+        ),
     ]
     return repo
 

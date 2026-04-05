@@ -7,12 +7,13 @@ import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import type { Study } from "@/types/StudyPatient";
 
 export const DashboardPage = () => {
     const navigate = useNavigate();
 
     const {data: dataPatients, isLoading: isLoadingPatients, isError: isErrorPatients} = useDoctorPatients();
-    const [studies, setStudies] = useState<string[]>([]);
+    const [studies, setStudies] = useState<Study[]>([]);
 
     const { selectedPatient, selectedStudy, resetPatient, resetStudy, setPatient, setStudy } = usePatientStore();
 
@@ -30,11 +31,13 @@ export const DashboardPage = () => {
         return [
         ...glucose.map((g) => ({
             source: DataTypes.GLUCOSE,
+            id: g.id,
             measuredAt: g.measuredAt,
             glucoseValue: g.glucoseValue,
         })), 
         ...step.map((s) => ({
             source: DataTypes.STEP,
+            id: s.id,
             measuredAt: s.measuredAt,
             stepCount: s.stepCount,
         })),
@@ -47,11 +50,11 @@ export const DashboardPage = () => {
     const handleSelectPatient = (patientId: string) => {
         const patient = uniquePatients.find((patientStudy) => patientStudy.patient.id === patientId);
         const dataStudies = dataPatients?.filter((patientStudy) => patientStudy.patient.id === patientId);
-        setStudies(dataStudies?.map((study) => study.studyId) ?? []);
+        setStudies(dataStudies?.map((study) => study.study) ?? []);
 
         if (patient) {
             setPatient(patient.patient);
-            setStudy(patient.studyId);
+            setStudy(patient.study.id);
         }
         else {
             resetPatient();
@@ -97,6 +100,12 @@ export const DashboardPage = () => {
         }
     }
 
+    function handleNavigateToRecommendations(): void {
+        if (checkSelectedPatientAndStudy()) {
+            navigate(`/recommendations/${selectedStudy}/${selectedPatient?.id}`);
+        }
+    }
+
     return (
         
         <div className="p-4">
@@ -117,10 +126,10 @@ export const DashboardPage = () => {
                 <div className="bg-gray-100 p-2 rounded-lg shadow-lg">
                     <select value={selectedStudy} onChange={(e) => handleSelectStudy(e.target.value)}>
                         <option value="">Selecciona un estudio</option>
-                        {studies.map((studyId) => {
+                        {studies.map((study) => {
                             return (
-                                <option key={studyId} value={studyId}>
-                                    Estudio {studyId}
+                                <option key={study.id} value={study.id}>
+                                    {study.name}
                                 </option>
                             )
                         })}
@@ -137,7 +146,7 @@ export const DashboardPage = () => {
                         {isErrorPatientData && <div>Error al cargar los datos</div>}
                         {lastPatientData && lastPatientData.length > 0 && (
                             <div>{lastPatientData.map((data) => 
-                                <div key={String(data.measuredAt)}>
+                                <div key={data.id}>
                                     {data.source === DataTypes.GLUCOSE && (<><i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}</>)}
                                     {data.source === DataTypes.STEP && (<><i className="bi bi-person-walking"/> {data.stepCount} pasos - {formatDate(data.measuredAt)}</>)}
                                 </div>
@@ -162,7 +171,7 @@ export const DashboardPage = () => {
                     <h2 className="text-lg font-semibold text-white">Analíticas Recientes</h2>
                     <p className="text-white">Analíticas recientes.</p>
                 </div>
-                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer">
+                <div className="bg-teal-700 hover:bg-teal-900 px-6 rounded-lg py-10 text-center cursor-pointer" onClick={() => handleNavigateToRecommendations()}>
                     <h2 className="text-lg font-semibold text-white">Recomendaciones Recientes</h2>
                     <p className="text-white">Recomendaciones basadas en los últimos datos.</p>
                 </div>

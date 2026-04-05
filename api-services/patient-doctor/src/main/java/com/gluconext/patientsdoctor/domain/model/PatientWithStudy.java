@@ -1,6 +1,9 @@
 package com.gluconext.patientsdoctor.domain.model;
 
+import java.util.UUID;
+
 public record PatientWithStudy(
-    Patient patient,
-    String studyId
-) {}
+        UUID id,
+        Patient patient,
+        Study study) {
+}

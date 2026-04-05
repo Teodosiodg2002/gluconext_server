@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.gluconext.patientsdoctor.application.GetDoctorPatientsUsecase;
 import com.gluconext.patientsdoctor.domain.model.Patient;
 import com.gluconext.patientsdoctor.domain.model.PatientWithStudy;
+import com.gluconext.patientsdoctor.domain.model.Study;
 
 @WebMvcTest(GetDoctorPatientsController.class)
 class GetDoctorPatientsControllerTest {
@@ -35,7 +37,9 @@ class GetDoctorPatientsControllerTest {
 		// Arrange
 		String doctorId = "123";
 		Patient patient = new Patient("1", "Juan", "García", "juan.garcia", "juan@test.com", List.of("participant"));
-		List<PatientWithStudy> result = List.of(new PatientWithStudy(patient, "456"));
+		Study study = new Study("456", "Study 1");
+		UUID relationId = UUID.fromString("550e8400-e29b-41d4-a716-446655440099");
+		List<PatientWithStudy> result = List.of(new PatientWithStudy(relationId, patient, study));
 		when(getDoctorPatientsUsecase.call(eq(doctorId))).thenReturn(result);
 
 		// Act & Assert
@@ -43,9 +47,11 @@ class GetDoctorPatientsControllerTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$").isArray())
 			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].id").value("550e8400-e29b-41d4-a716-446655440099"))
 			.andExpect(jsonPath("$[0].patient.id").value("1"))
 			.andExpect(jsonPath("$[0].patient.name").value("Juan"))
-			.andExpect(jsonPath("$[0].studyId").value("456"));
+			.andExpect(jsonPath("$[0].study.id").value("456"))
+			.andExpect(jsonPath("$[0].study.name").value("Study 1"));
 
 		verify(getDoctorPatientsUsecase).call(doctorId);
 	}

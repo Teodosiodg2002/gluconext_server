@@ -1,8 +1,10 @@
+from uuid import UUID
+
 from pydantic import BaseModel
 
 
 class StepResponse(BaseModel):
-    id: int
+    id: UUID
     patient_id: str
     study_id: str
     step_count: int

@@ -1,13 +1,29 @@
 import logging
 import time
+from contextlib import contextmanager
+
 import pika
 
-from infrastructure.adapter.config.rabbitmq_config import RabbitMQSettings
 from application.service.glucose_service import GlucoseService
+from infrastructure.adapter.config.rabbitmq_config import RabbitMQSettings
 from infrastructure.adapter.entry.dto.glucose_message_dto import GlucoseMessageDto
 from infrastructure.adapter.entry.mapper.glucose_message_dto_mapper import GlucoseMessageDtoMapper
 
-logger = logging.getLogger(__name__);
+logger = logging.getLogger(__name__)
+
+_RECONNECT_LOG_INTERVAL_SEC = 20.0
+
+
+@contextmanager
+def _suppress_pika_logging():
+    root = logging.getLogger("pika")
+    prev = root.level
+    root.setLevel(logging.CRITICAL)
+    try:
+        yield
+    finally:
+        root.setLevel(prev)
+
 
 def run_processor(service: GlucoseService):
     settings = RabbitMQSettings()
@@ -16,31 +32,60 @@ def run_processor(service: GlucoseService):
         try:
             message = GlucoseMessageDto.model_validate_json(body)
             record = GlucoseMessageDtoMapper().to_model(message)
-            logger.info(f"📥 Evento de glucosa recibido: {message.model_dump_json()}")
+            logger.info("Glucose event received: %s", message.model_dump_json())
             service.save_glucose_data(record)
             ch.basic_ack(delivery_tag=method.delivery_tag)
         except Exception as e:
-            logger.error(f"❌ Error procesando mensaje: {e}")
-                        
+            logger.error("Error processing message: %s", e)
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
+
     credentials = pika.PlainCredentials(settings.rabbit_user, settings.rabbit_password)
-    
+    next_reconnect_log_at = 0.0
+
     while True:
         try:
-            connection = pika.BlockingConnection(pika.ConnectionParameters(
-                host=settings.rabbit_host, credentials=credentials, heartbeat=600))
-            channel = connection.channel()
+            with _suppress_pika_logging():
+                connection = pika.BlockingConnection(
+                    pika.ConnectionParameters(
+                        host=settings.rabbit_host,
+                        credentials=credentials,
+                        heartbeat=600,
+                        connection_attempts=1,
+                        retry_delay=1,
+                        socket_timeout=10,
+                    )
+                )
+                channel = connection.channel()
+                channel.exchange_declare(
+                    exchange=settings.exchange_name,
+                    exchange_type="topic",
+                    durable=True,
+                )
+                channel.queue_declare(queue=settings.queue_name, durable=True)
+                channel.queue_bind(
+                    exchange=settings.exchange_name,
+                    queue=settings.queue_name,
+                    routing_key=settings.routing_key_incoming,
+                )
 
-            logger.info(f"🔍 Conexión a RabbitMQ establecida correctamente")
-            channel.exchange_declare(exchange=settings.exchange_name, exchange_type='topic', durable=True)
-            channel.queue_declare(queue=settings.queue_name, durable=True)
-            channel.queue_bind(exchange=settings.exchange_name, queue=settings.queue_name, routing_key=settings.routing_key_incoming)
+            logger.info(
+                "RabbitMQ connected (exchange=%s), queue=%s",
+                settings.exchange_name,
+                settings.queue_name,
+            )
 
-            logger.info("🎧 Esperando datos de glucosa... (Ctrl+C para salir)")
-            
             channel.basic_qos(prefetch_count=1)
-            channel.basic_consume(queue=RabbitMQSettings().queue_name, on_message_callback=callback)
+            channel.basic_consume(
+                queue=settings.queue_name, on_message_callback=callback
+            )
             channel.start_consuming()
 
         except Exception as e:
-            logger.error(f"⚠️ Error de conexión RabbitMQ: {e}. Reintentando en 5s...")
+            now = time.monotonic()
+            if now >= next_reconnect_log_at:
+                logger.warning(
+                    "RabbitMQ unavailable (%s). Retrying in 5s…",
+                    e,
+                )
+                next_reconnect_log_at = now + _RECONNECT_LOG_INTERVAL_SEC
             time.sleep(5)

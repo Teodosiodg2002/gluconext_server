@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.gluconext.patientgateway.dto.RequestData;
 import com.gluconext.patientgateway.dto.RequestAnalytics;
+import com.gluconext.patientgateway.dto.RequestRecommendations;
 
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 
@@ -84,18 +85,31 @@ public class ApiController {
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
-    @GetMapping("/api/recommendations/latest")
+    @GetMapping("/api/recommendation/latest")
     public Mono<Object> getLatestRecommendations(
             @RequestParam String studyId,
             @AuthenticationPrincipal JwtAuthenticationToken jwtToken) {
         String patientId = jwtToken.getToken().getSubject();
         return webClient.post()
-                .uri(recommendationMicroserviceUrl + "/api/recommendations")
+                .uri(recommendationMicroserviceUrl + "/api/recommendation/latest")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(Map.of("studyId", studyId, "patientId", patientId))
                 .retrieve()
                 .onStatus(HttpStatus.NOT_FOUND::equals, response ->
                         Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Recommendation not found")))
                 .bodyToMono(new ParameterizedTypeReference<Object>() {});
+    }
+
+    @PostMapping("/api/recommendations/search")
+    public Mono<Map<String, Object>> getRecommendations(
+            @RequestBody RequestRecommendations requestRecommendations,
+            @AuthenticationPrincipal JwtAuthenticationToken jwtToken) {
+        String patientId = jwtToken.getToken().getSubject();
+        return webClient.post()
+                .uri(recommendationMicroserviceUrl + "/api/recommendations")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(requestRecommendations)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 }

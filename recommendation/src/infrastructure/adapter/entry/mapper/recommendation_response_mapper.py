@@ -1,3 +1,5 @@
+from datetime import timezone
+
 from domain.model.recommendation_record import RecommendationRecord
 from infrastructure.adapter.entry.dto.recommendation_response import RecommendationResponse
 
@@ -11,5 +13,9 @@ class RecommendationResponseMapper:
             analytic_id=record.analytic_id,
             predicted_value=record.predicted_value,
             recommendation_text=record.recommendation_text,
-            created_at=int(record.created_at.timestamp() * 1000) if record.created_at else 0,
+            created_at=int(
+                record.created_at.replace(tzinfo=timezone.utc).timestamp() * 1000
+            )
+            if record.created_at
+            else 0,
         )

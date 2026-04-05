@@ -10,83 +10,76 @@ import com.gluconext.data_api_composer.infrastructure.dto.mapper.GlucoseRecordMa
 
 class GlucoseRecordMapperTest {
 
-    @Test
-    @DisplayName("fromResponse mapea todos los campos del response al record")
-    void fromResponse_mapsAllFieldsToRecord() {
-        // Arrange
-        GlucoseProcessorResponse response = new GlucoseProcessorResponse(
-            "123",
-            "456",
-            120.5,
-            1234567890L
-        );
+	private static final String ID_1 = "550e8400-e29b-41d4-a716-446655440001";
+	private static final String ID_2 = "550e8400-e29b-41d4-a716-446655440002";
 
-        // Act
-        GlucoseRecord record = GlucoseRecordMapper.fromResponse(response);
+	@Test
+	@DisplayName("fromResponse mapea todos los campos del response al record")
+	void fromResponse_mapsAllFieldsToRecord() {
+		GlucoseProcessorResponse response = new GlucoseProcessorResponse(
+				ID_1,
+				"123",
+				"456",
+				120.5,
+				1234567890L);
 
-        // Assert
-        assertThat(record.patientId()).isEqualTo("123");
-        assertThat(record.studyId()).isEqualTo("456");
-        assertThat(record.glucoseValue()).isEqualTo(120.5);
-        assertThat(record.measuredAt()).isEqualTo(1234567890L);
-    }
+		GlucoseRecord record = GlucoseRecordMapper.fromResponse(response);
 
-    @Test
-    @DisplayName("toResponse mapea todos los campos del record al response")
-    void toResponse_mapsAllFieldsToResponse() {
-        // Arrange
-        GlucoseRecord record = new GlucoseRecord(
-            "123",
-            "456",
-            120.5,
-            1234567890L
-        );
+		assertThat(record.id()).isEqualTo(ID_1);
+		assertThat(record.patientId()).isEqualTo("123");
+		assertThat(record.studyId()).isEqualTo("456");
+		assertThat(record.glucoseValue()).isEqualTo(120.5);
+		assertThat(record.measuredAt()).isEqualTo(1234567890L);
+	}
 
-        // Act
-        GlucoseProcessorResponse response = GlucoseRecordMapper.toResponse(record);
+	@Test
+	@DisplayName("toResponse mapea todos los campos del record al response")
+	void toResponse_mapsAllFieldsToResponse() {
+		GlucoseRecord record = new GlucoseRecord(
+				ID_1,
+				"123",
+				"456",
+				120.5,
+				1234567890L);
 
-        // Assert
-        assertThat(response.patient_id()).isEqualTo("123");
-        assertThat(response.study_id()).isEqualTo("456");
-        assertThat(response.glucose_value()).isEqualTo(120.5);
-        assertThat(response.measured_at()).isEqualTo(1234567890L);
-    }
+		GlucoseProcessorResponse response = GlucoseRecordMapper.toResponse(record);
 
-    @Test
-    @DisplayName("fromResponse y toResponse son idempotentes")
-    void fromResponseAndToResponse_areIdempotent() {
-        // Arrange
-        GlucoseProcessorResponse original = new GlucoseProcessorResponse(
-            "123",
-            "456",
-            99.0,
-            9876543210L
-        );
+		assertThat(response.id()).isEqualTo(ID_1);
+		assertThat(response.patient_id()).isEqualTo("123");
+		assertThat(response.study_id()).isEqualTo("456");
+		assertThat(response.glucose_value()).isEqualTo(120.5);
+		assertThat(response.measured_at()).isEqualTo(1234567890L);
+	}
 
-        // Act
-        GlucoseRecord record = GlucoseRecordMapper.fromResponse(original);
-        GlucoseProcessorResponse roundTrip = GlucoseRecordMapper.toResponse(record);
+	@Test
+	@DisplayName("fromResponse y toResponse son idempotentes")
+	void fromResponseAndToResponse_areIdempotent() {
+		GlucoseProcessorResponse original = new GlucoseProcessorResponse(
+				ID_2,
+				"123",
+				"456",
+				99.0,
+				9876543210L);
 
-        // Assert
-        assertThat(roundTrip).isEqualTo(original);
-    }
+		GlucoseRecord record = GlucoseRecordMapper.fromResponse(original);
+		GlucoseProcessorResponse roundTrip = GlucoseRecordMapper.toResponse(record);
 
-    @Test
-    @DisplayName("fromResponse mapea correctamente valores numéricos en cero")
-    void fromResponse_mapsZeroNumericValues() {
-        // Arrange
-        GlucoseProcessorResponse response = new GlucoseProcessorResponse(
-            "123",
-            "456",
-            0.0,
-            0L
-        );
+		assertThat(roundTrip).isEqualTo(original);
+	}
 
-        // Act
-        GlucoseRecord record = GlucoseRecordMapper.fromResponse(response);
+	@Test
+	@DisplayName("fromResponse mapea correctamente valores numéricos en cero")
+	void fromResponse_mapsZeroNumericValues() {
+		GlucoseProcessorResponse response = new GlucoseProcessorResponse(
+				ID_1,
+				"123",
+				"456",
+				0.0,
+				0L);
 
-        // Assert
-        assertThat(record.glucoseValue()).isEqualTo(0.0);
-        assertThat(record.measuredAt()).isEqualTo(0L);
-    }
+		GlucoseRecord record = GlucoseRecordMapper.fromResponse(response);
+
+		assertThat(record.glucoseValue()).isEqualTo(0.0);
+		assertThat(record.measuredAt()).isEqualTo(0L);
+	}
 }

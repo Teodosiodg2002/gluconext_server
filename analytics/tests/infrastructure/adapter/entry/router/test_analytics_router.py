@@ -1,5 +1,6 @@
 from datetime import datetime
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
 from fastapi import FastAPI
@@ -19,7 +20,13 @@ def mock_data_source():
 def mock_analytics_repo():
     repo = Mock()
     repo.fetch.return_value = [
-        AnalyticRecord("456", "123", 120.0, datetime(2025, 3, 14, 10, 0, 0), id=1),
+        AnalyticRecord(
+            "456",
+            "123",
+            120.0,
+            datetime(2025, 3, 14, 10, 0, 0),
+            id=UUID("550e8400-e29b-41d4-a716-446655440002"),
+        ),
     ]
     return repo
 

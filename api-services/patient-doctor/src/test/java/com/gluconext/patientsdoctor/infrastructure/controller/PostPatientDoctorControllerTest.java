@@ -34,6 +34,7 @@ class PostPatientDoctorControllerTest {
 			{
 				"doctorId": "123",
 				"studyId": "456",
+				"studyName": "Study 1",
 				"patientIds": ["101", "102"]
 			}
 			""";
@@ -47,6 +48,7 @@ class PostPatientDoctorControllerTest {
 		verify(assignPatientsToDoctorStudyUseCase).assign(
 			eq("123"),
 			eq("456"),
+			eq("Study 1"),
 			eq(List.of("101", "102"))
 		);
 	}
@@ -59,6 +61,7 @@ class PostPatientDoctorControllerTest {
 			{
 				"doctorId": "123",
 				"studyId": "456",
+				"studyName": "Study 1",
 				"patientIds": []
 			}
 			""";
@@ -72,6 +75,7 @@ class PostPatientDoctorControllerTest {
 		verify(assignPatientsToDoctorStudyUseCase).assign(
 			eq("123"),
 			eq("456"),
+			eq("Study 1"),
 			eq(List.of())
 		);
 	}

@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import datetime, timezone
+from uuid import UUID
 
 
 class StepRecord:
@@ -8,7 +9,7 @@ class StepRecord:
         study_id: str,
         step_count: int,
         measured_at: datetime,
-        id: int | None = None,
+        id: UUID | None = None,
         processed_at: datetime | None = None,
     ):
         self.id = id
@@ -20,14 +21,14 @@ class StepRecord:
 
     def to_dict(self):
         return {
-            "id": self.id,
+            "id": str(self.id) if self.id is not None else None,
             "patient_id": self.patient_id,
             "study_id": self.study_id,
             "step_count": self.step_count,
-            "measured_at": self.measured_at.timestamp() * 1000
+            "measured_at": self.measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
             if self.measured_at
             else None,
-            "processed_at": self.processed_at.timestamp() * 1000
+            "processed_at": self.processed_at.replace(tzinfo=timezone.utc).timestamp() * 1000
             if self.processed_at
             else None,
         }

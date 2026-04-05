@@ -47,8 +47,8 @@ class GlucoseDataProcessorAdapterTest {
             // Arrange
             String jsonResponse = """
                 [
-                    {"patient_id":"123","study_id":"456","glucose_value":120.5,"measured_at":1234567890},
-                    {"patient_id":"234","study_id":"567","glucose_value":95.0,"measured_at":1234567891}
+                    {"id":"550e8400-e29b-41d4-a716-446655440001","patient_id":"123","study_id":"456","glucose_value":120.5,"measured_at":1234567890},
+                    {"id":"550e8400-e29b-41d4-a716-446655440002","patient_id":"234","study_id":"567","glucose_value":95.0,"measured_at":1234567891}
                 ]
                 """;
 
@@ -68,17 +68,19 @@ class GlucoseDataProcessorAdapterTest {
             // Assert
             assertThat(result).hasSize(2);
             assertThat(result.get(0)).extracting(
+                GlucoseRecord::id,
                 GlucoseRecord::patientId,
                 GlucoseRecord::studyId,
                 GlucoseRecord::glucoseValue,
                 GlucoseRecord::measuredAt
-            ).containsExactly("123", "456", 120.5, 1234567890L);
+            ).containsExactly("550e8400-e29b-41d4-a716-446655440001", "123", "456", 120.5, 1234567890L);
             assertThat(result.get(1)).extracting(
+                GlucoseRecord::id,
                 GlucoseRecord::patientId,
                 GlucoseRecord::studyId,
                 GlucoseRecord::glucoseValue,
                 GlucoseRecord::measuredAt
-            ).containsExactly("234", "567", 95.0, 1234567891L);
+            ).containsExactly("550e8400-e29b-41d4-a716-446655440002", "234", "567", 95.0, 1234567891L);
 
             mockServer.verify();
         }

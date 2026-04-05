@@ -1,13 +1,20 @@
+from datetime import timezone
+
 from domain.model.glucose_record import GlucoseRecord
 from infrastructure.adapter.entry.dto.glucose_response import GlucoseResponse
 
 class GlucoseResponseMapper:
     def to_response(self, record: GlucoseRecord) -> GlucoseResponse:
+        def _ms(dt):
+            if dt is None:
+                return None
+            return int(dt.replace(tzinfo=timezone.utc).timestamp() * 1000)
+
         return GlucoseResponse(
-            id=record.id, 
-            study_id=record.study_id, 
-            patient_id=record.patient_id, 
-            glucose_value=record.glucose_value, 
-            measured_at=record.measured_at.timestamp() * 1000 if record.measured_at else None,
-            measured_at_rounded=record.measured_at_rounded.timestamp() * 1000 if record.measured_at_rounded else None   
+            id=record.id,
+            study_id=record.study_id,
+            patient_id=record.patient_id,
+            glucose_value=record.glucose_value,
+            measured_at=_ms(record.measured_at),
+            measured_at_rounded=_ms(record.measured_at_rounded),
         )
