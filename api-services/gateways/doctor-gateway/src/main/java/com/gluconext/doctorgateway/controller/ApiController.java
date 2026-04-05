@@ -49,10 +49,10 @@ public class ApiController {
         this.webClient = WebClient.builder().exchangeStrategies(strategies).build();
     }
 
-    @PostMapping("/api/data/search")
+    @PostMapping("/api/data-queries")
     public Mono<Map<String, Object>> getData(@RequestBody RequestData requestData) {       
         return webClient.post()
-                .uri(dataApiComposerUrl + "/api/data/search")
+                .uri(dataApiComposerUrl + "/api/data-queries")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestData)
                 .retrieve()
@@ -61,10 +61,10 @@ public class ApiController {
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
-    @PostMapping("/api/analytics/search")
+    @PostMapping("/api/analytics-queries")
     public Mono<Map<String, Object>> getAnalytics(@RequestBody RequestAnalytics requestAnalytics) {       
         return webClient.post()
-                .uri(analyticsApiComposerUrl + "/api/analytics/search")
+                .uri(analyticsApiComposerUrl + "/api/analytics-queries")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestAnalytics)
                 .retrieve()
@@ -82,17 +82,17 @@ public class ApiController {
                 .cast(Jwt.class)
                 .map(Jwt::getSubject)
                 .flatMap(doctorId -> webClient.get()
-                        .uri(patientDoctorUrl + "/api/patient-doctor/doctors/" + doctorId + "/patients")
+                        .uri(patientDoctorUrl + "/api/doctors/" + doctorId + "/patients")
                         .retrieve()
                         .onStatus(HttpStatus.NOT_FOUND::equals, response ->
                                 Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Patients not found")))
                         .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {}));
     }
 
-    @PostMapping("/api/recommendation/search")
+    @PostMapping("/api/recommendations-queries")
     public Mono<List<Map<String, Object>>> getRecommendation(@RequestBody RequestRecommendation requestRecommendation) {
         return webClient.post()
-                .uri(recommendationApiComposerUrl + "/api/recommendation")
+                .uri(recommendationApiComposerUrl + "/api/recommendations-queries")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestRecommendation)
                 .retrieve()

@@ -20,7 +20,7 @@ public class ComposeAnalyticsController {
         this.getAnalyticsUseCase = getAnalyticsUseCase;
     }
 
-    @PostMapping("/api/analytics/search")
+    @PostMapping("/api/analytics-queries")
     public ResponseEntity<ComposedAnalyticsResponse> searchAnalytics(@RequestBody AnalyticsSearchRequest request) {
         AnalyticsSearchCriteria criteria = AnalyticsSearchMapper.fromRequest(request);
         ComposedAnalyticsResponse result = getAnalyticsUseCase.getAnalytics(criteria);

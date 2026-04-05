@@ -57,7 +57,10 @@ public class SecurityConfig {
                 .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .pathMatchers("/actuator/health").permitAll()
                 .pathMatchers("/api/data/**").hasAnyRole("doctor", "admin")
+                .pathMatchers("/api/data-queries").hasAnyRole("doctor", "admin")
                 .pathMatchers("/api/my-patients").hasAnyRole("doctor", "admin")
+                .pathMatchers("/api/analytics-queries").hasAnyRole("doctor", "admin")
+                .pathMatchers("/api/recommendations-queries", "/api/recommendations-queries/**").hasAnyRole("doctor", "admin")
                 .anyExchange().authenticated()
             )
             .oauth2ResourceServer(oauth2 ->

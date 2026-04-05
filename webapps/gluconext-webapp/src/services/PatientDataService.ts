@@ -11,8 +11,7 @@ export async function getPatientData(token: string | undefined, patientId: strin
             endDate: endDate,
             dataTypes: dataTypes,
         }
-        const { data } = await api.post('/data/search', body);
-        console.log(data);
+        const { data } = await api.post('data-queries', body);
         const result = ComposedDataSchema.safeParse(data);
         if(result.success) {
             return result.data;

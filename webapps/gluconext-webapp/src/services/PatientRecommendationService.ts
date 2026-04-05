@@ -10,7 +10,7 @@ export async function getRecommendations(token: string | undefined, patientId: s
             startDate: startDate,
             endDate: endDate,
         }
-        const { data } = await api.post('/recommendation/search', body);
+        const { data } = await api.post('recommendations-queries', body);
         const result = ListRecommendationSchema.safeParse(data);
         if(result.success) {
             return result.data;
