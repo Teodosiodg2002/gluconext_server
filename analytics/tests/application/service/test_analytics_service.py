@@ -1,5 +1,6 @@
 from datetime import datetime
 from unittest.mock import Mock
+from uuid import UUID
 
 from application.service.analytics_service import AnalyticsService
 from domain.model.analytic_record import AnalyticRecord
@@ -78,7 +79,13 @@ def test_predict_value_calculates_average_saves_and_publishes():
         GlucoseRecord(glucose_value=170.0),
     ])
     mock_data_source.search_data.return_value = data
-    saved_record = AnalyticRecord("456", "123", 135.0, datetime.now(), id=1)
+    saved_record = AnalyticRecord(
+        "456",
+        "123",
+        135.0,
+        datetime.now(),
+        id=UUID("550e8400-e29b-41d4-a716-446655440003"),
+    )
     mock_analytics_repo.save.return_value = saved_record
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)

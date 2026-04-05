@@ -1,8 +1,8 @@
 CREATE TABLE IF NOT EXISTS recommendations (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     study_id VARCHAR(255) NOT NULL,
     patient_id VARCHAR(255) NOT NULL,
-    analytic_id INTEGER,
+    analytic_id UUID,
     predicted_value DOUBLE PRECISION NOT NULL,
     recommendation_text VARCHAR(1024) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC')

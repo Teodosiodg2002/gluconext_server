@@ -1,6 +1,9 @@
 from datetime import datetime, timezone
+from uuid import UUID
 
 from domain.model.template_metric_record import TemplateMetricRecord
+
+_TID = UUID("550e8400-e29b-41d4-a716-446655440031")
 from infrastructure.adapter.entry.mapper.template_metric_response_mapper import (
     TemplateMetricResponseMapper,
 )
@@ -13,12 +16,12 @@ def test_to_response():
         study_id="456",
         measure_value=77.7,
         measured_at=measured_at,
-        id=42,
+        id=_TID,
     )
     mapper = TemplateMetricResponseMapper()
     response = mapper.to_response(record)
 
-    assert response.id == 42
+    assert response.id == _TID
     assert response.patient_id == "123"
     assert response.study_id == "456"
     assert response.measure_value == 77.7

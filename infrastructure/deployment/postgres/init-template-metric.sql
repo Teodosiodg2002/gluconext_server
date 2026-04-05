@@ -5,7 +5,7 @@
 CREATE EXTENSION IF NOT EXISTS timescaledb;
 
 CREATE TABLE IF NOT EXISTS processed_template_metric (
-    id SERIAL,
+    id UUID NOT NULL DEFAULT gen_random_uuid(),
     patient_id VARCHAR(255) NOT NULL,
     study_id VARCHAR(255) NOT NULL,
     measure_value DOUBLE PRECISION NOT NULL,

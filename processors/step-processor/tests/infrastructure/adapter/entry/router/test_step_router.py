@@ -1,7 +1,10 @@
 from datetime import datetime
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
+
+_SID = UUID("550e8400-e29b-41d4-a716-446655440012")
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -19,7 +22,7 @@ def mock_repo():
             study_id="456",
             step_count=3000,
             measured_at=datetime(2025, 3, 14, 10, 0, 0),
-            id=1,
+            id=_SID,
         ),
     ]
     return repo
@@ -42,7 +45,7 @@ def test_post_data(api_client, mock_repo):
             study_id="456",
             step_count=3000,
             measured_at=datetime(2025, 3, 14, 10, 0, 0),
-            id=1,
+            id=_SID,
         ),
     ]
     mock_repo.fetch.return_value = expected

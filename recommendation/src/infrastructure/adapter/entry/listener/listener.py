@@ -2,6 +2,7 @@ import json
 import logging
 import time
 from contextlib import contextmanager
+from uuid import UUID
 
 import pika
 
@@ -35,7 +36,8 @@ def run_processor(recommendation_service: RecommendationService):
             study_id = message.get("study_id")
             patient_id = message.get("patient_id")
             predicted_value = float(message.get("predicted_value"))
-            analytic_id = message.get("id")
+            _raw_analytic_id = message.get("id")
+            analytic_id = UUID(_raw_analytic_id) if _raw_analytic_id else None
 
             if not study_id or not patient_id:
                 logger.warning(

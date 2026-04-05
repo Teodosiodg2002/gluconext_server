@@ -31,11 +31,13 @@ export const DashboardPage = () => {
         return [
         ...glucose.map((g) => ({
             source: DataTypes.GLUCOSE,
+            id: g.id,
             measuredAt: g.measuredAt,
             glucoseValue: g.glucoseValue,
         })), 
         ...step.map((s) => ({
             source: DataTypes.STEP,
+            id: s.id,
             measuredAt: s.measuredAt,
             stepCount: s.stepCount,
         })),
@@ -144,7 +146,7 @@ export const DashboardPage = () => {
                         {isErrorPatientData && <div>Error al cargar los datos</div>}
                         {lastPatientData && lastPatientData.length > 0 && (
                             <div>{lastPatientData.map((data) => 
-                                <div key={String(data.measuredAt)}>
+                                <div key={data.id}>
                                     {data.source === DataTypes.GLUCOSE && (<><i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}</>)}
                                     {data.source === DataTypes.STEP && (<><i className="bi bi-person-walking"/> {data.stepCount} pasos - {formatDate(data.measuredAt)}</>)}
                                 </div>

@@ -44,7 +44,8 @@ class CreatePatientDoctorUsecaseTest {
 
 			// Assert
 			verify(port).create(argThat(pd ->
-				patientId.equals(pd.patientId())
+				pd.id() == null
+					&& patientId.equals(pd.patientId())
 					&& doctorId.equals(pd.doctorId())
 					&& studyId.equals(pd.studyId())
 					&& studyName.equals(pd.studyName())

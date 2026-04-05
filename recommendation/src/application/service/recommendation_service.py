@@ -1,4 +1,5 @@
 import datetime
+from uuid import UUID
 
 from domain.model.recommendation_record import RecommendationRecord
 from domain.repository.recommendation_repository import IRecommendationRepository
@@ -27,7 +28,7 @@ class RecommendationService:
         study_id: str,
         patient_id: str,
         predicted_value: float,
-        analytic_id: int | None = None,
+        analytic_id: UUID | None = None,
     ) -> RecommendationRecord | None:
         recommendation_text = _recommendation_from_value(predicted_value)
         from datetime import timezone

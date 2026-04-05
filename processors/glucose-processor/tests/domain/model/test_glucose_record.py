@@ -1,6 +1,9 @@
 from datetime import datetime, timezone
+from uuid import UUID
 
 from domain.model.glucose_record import GlucoseRecord
+
+_GID = UUID("550e8400-e29b-41d4-a716-446655440001")
 
 def test_glucose_record_correct_values():
     glucose_record = GlucoseRecord(
@@ -18,7 +21,7 @@ def test_glucose_record_correct_values():
 
 def test_glucose_record_to_dict():
     glucose_record = GlucoseRecord(
-        id=1,
+        id=_GID,
         processed_at=datetime(2026, 3, 14, 10, 0, 1),
         measured_at=datetime(2026, 3, 14, 10, 0, 0),
         patient_id="123",
@@ -26,7 +29,7 @@ def test_glucose_record_to_dict():
         glucose_value=120,
     )
     assert glucose_record.to_dict() == {
-        "id": 1,
+        "id": str(_GID),
         "processed_at": datetime(2026, 3, 14, 10, 0, 1)
         .replace(tzinfo=timezone.utc)
         .timestamp()

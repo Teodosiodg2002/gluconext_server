@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import UUID
 
 
 class GlucoseRecord:
@@ -8,7 +9,7 @@ class GlucoseRecord:
         study_id: str,
         glucose_value: float,
         measured_at: datetime,
-        id: int | None = None,
+        id: UUID | None = None,
         processed_at: datetime | None = None,
     ):
         self.id = id
@@ -20,7 +21,7 @@ class GlucoseRecord:
 
     def to_dict(self):
         return {
-            "id": self.id,
+            "id": str(self.id) if self.id is not None else None,
             "patient_id": self.patient_id,
             "study_id": self.study_id,
             "glucose_value": self.glucose_value,

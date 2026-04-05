@@ -1,7 +1,10 @@
 from datetime import datetime
 from unittest.mock import Mock
+from uuid import UUID
 
 import pytest
+
+_GID = UUID("550e8400-e29b-41d4-a716-446655440003")
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -14,7 +17,13 @@ from infrastructure.adapter.entry.router.glucose_router import create_router
 def mock_repo():
     repo = Mock()
     repo.fetch.return_value = [
-        GlucoseRecord(patient_id="123", study_id="456", glucose_value=100.0, measured_at=datetime(2025, 3, 14, 10, 0, 0), id=1),
+        GlucoseRecord(
+            patient_id="123",
+            study_id="456",
+            glucose_value=100.0,
+            measured_at=datetime(2025, 3, 14, 10, 0, 0),
+            id=_GID,
+        ),
     ]
     return repo
 
@@ -32,7 +41,13 @@ def test_post_data(api_client, mock_repo):
     start = datetime(2025, 1, 1, 0, 0, 0).isoformat()
     end = datetime(2025, 3, 14, 23, 59, 59).isoformat()
     expected = [
-        GlucoseRecord(patient_id="123", study_id="456", glucose_value=100.0, measured_at=datetime(2025, 3, 14, 10, 0, 0), id=1),
+        GlucoseRecord(
+            patient_id="123",
+            study_id="456",
+            glucose_value=100.0,
+            measured_at=datetime(2025, 3, 14, 10, 0, 0),
+            id=_GID,
+        ),
     ]
     mock_repo.fetch.return_value = expected
     # Act

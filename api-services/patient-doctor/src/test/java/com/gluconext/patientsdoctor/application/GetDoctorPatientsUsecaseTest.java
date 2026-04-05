@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -49,7 +50,8 @@ class GetDoctorPatientsUsecaseTest {
 		void whenPortReturnsPatientDoctors_andUserFound_thenReturnsPatientWithStudy() {
 			// Arrange
 			String doctorId = "123";
-			PatientDoctor pd1 = new PatientDoctor("1", doctorId, "100", "Study 1");
+			UUID relationId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+			PatientDoctor pd1 = new PatientDoctor(relationId, "1", doctorId, "100", "Study 1", null, null);
 			Patient patient = new Patient("1", "Juan", "García", "juan", "juan@test.com", List.of("participant"));
 			Study study = new Study("100", "Study 1");
 			when(patientsDoctorPort.findByDoctorId(eq(doctorId))).thenReturn(List.of(pd1));
@@ -60,6 +62,7 @@ class GetDoctorPatientsUsecaseTest {
 
 			// Assert
 			assertThat(result).hasSize(1);
+			assertThat(result.get(0).id()).isEqualTo(relationId);
 			assertThat(result.get(0).patient()).isEqualTo(patient);
 			assertThat(result.get(0).study()).isEqualTo(study);
 			verify(patientsDoctorPort).findByDoctorId(doctorId);
@@ -71,7 +74,14 @@ class GetDoctorPatientsUsecaseTest {
 		void whenUserPortReturnsNull_thenExcludesFromResult() {
 			// Arrange
 			String doctorId = "123";
-			PatientDoctor pd1 = new PatientDoctor("1", doctorId, "100", "Study 1");
+			PatientDoctor pd1 = new PatientDoctor(
+					UUID.fromString("22222222-2222-2222-2222-222222222222"),
+					"1",
+					doctorId,
+					"100",
+					"Study 1",
+					null,
+					null);
 			when(patientsDoctorPort.findByDoctorId(eq(doctorId))).thenReturn(List.of(pd1));
 			when(userPort.findUserById(eq("1"))).thenReturn(null);
 

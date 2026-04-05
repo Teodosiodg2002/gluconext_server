@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,26 +44,28 @@ class PatientsDoctorDbAdapterTest {
 			String doctorId = "123";
 			PatientDoctorEntity entity1 = createEntity("1", doctorId, "100", "Study 1");
 			PatientDoctorEntity entity2 = createEntity("2", doctorId, "200", "Study 2");
-			when(repository.findById_DoctorId(doctorId)).thenReturn(List.of(entity1, entity2));
+			when(repository.findByDoctorId(doctorId)).thenReturn(List.of(entity1, entity2));
 
 			// Act
 			List<PatientDoctor> result = adapter.findByDoctorId(doctorId);
 
 			// Assert
 			assertThat(result).hasSize(2);
+			assertThat(result.get(0).id()).isEqualTo(entity1.getId());
 			assertThat(result.get(0)).extracting(
 				PatientDoctor::patientId,
 				PatientDoctor::doctorId,
 				PatientDoctor::studyId,
 				PatientDoctor::studyName
 			).containsExactly("1", doctorId, "100", "Study 1");
+			assertThat(result.get(1).id()).isEqualTo(entity2.getId());
 			assertThat(result.get(1)).extracting(
 				PatientDoctor::patientId,
 				PatientDoctor::doctorId,
 				PatientDoctor::studyId,
 				PatientDoctor::studyName
 			).containsExactly("2", doctorId, "200", "Study 2");
-			verify(repository).findById_DoctorId(doctorId);
+			verify(repository).findByDoctorId(doctorId);
 		}
 
 		@Test
@@ -70,14 +73,14 @@ class PatientsDoctorDbAdapterTest {
 		void whenRepositoryReturnsEmpty_thenReturnsEmpty() {
 			// Arrange
 			String doctorId = "999";
-			when(repository.findById_DoctorId(doctorId)).thenReturn(List.of());
+			when(repository.findByDoctorId(doctorId)).thenReturn(List.of());
 
 			// Act
 			List<PatientDoctor> result = adapter.findByDoctorId(doctorId);
 
 			// Assert
 			assertThat(result).isEmpty();
-			verify(repository).findById_DoctorId(doctorId);
+			verify(repository).findByDoctorId(doctorId);
 		}
 	}
 
@@ -98,6 +101,7 @@ class PatientsDoctorDbAdapterTest {
 			assertThat(result.get(0).doctorId()).isEqualTo("123");
 			assertThat(result.get(0).studyId()).isEqualTo("456");
 			assertThat(result.get(0).studyName()).isEqualTo("Study 1");
+			assertThat(result.get(0).id()).isEqualTo(entity.getId());
 			verify(repository).findAll();
 		}
 	}
@@ -127,6 +131,7 @@ class PatientsDoctorDbAdapterTest {
 
 	private static PatientDoctorEntity createEntity(String patientId, String doctorId, String studyId, String studyName) {
 		PatientDoctorEntity entity = new PatientDoctorEntity(patientId, doctorId, studyId, studyName);
+		entity.setId(UUID.randomUUID());
 		return entity;
 	}
 }

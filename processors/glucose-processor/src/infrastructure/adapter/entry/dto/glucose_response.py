@@ -1,9 +1,10 @@
+from uuid import UUID
+
 from pydantic import BaseModel
-from datetime import datetime
 
 
 class GlucoseResponse(BaseModel):
-    id: int
+    id: UUID
     patient_id: str
     study_id: str
     glucose_value: float

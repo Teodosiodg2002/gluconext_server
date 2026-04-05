@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,8 @@ class GetDoctorPatientsControllerTest {
 		String doctorId = "123";
 		Patient patient = new Patient("1", "Juan", "García", "juan.garcia", "juan@test.com", List.of("participant"));
 		Study study = new Study("456", "Study 1");
-		List<PatientWithStudy> result = List.of(new PatientWithStudy(patient, study));
+		UUID relationId = UUID.fromString("550e8400-e29b-41d4-a716-446655440099");
+		List<PatientWithStudy> result = List.of(new PatientWithStudy(relationId, patient, study));
 		when(getDoctorPatientsUsecase.call(eq(doctorId))).thenReturn(result);
 
 		// Act & Assert
@@ -45,6 +47,7 @@ class GetDoctorPatientsControllerTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$").isArray())
 			.andExpect(jsonPath("$.length()").value(1))
+			.andExpect(jsonPath("$[0].id").value("550e8400-e29b-41d4-a716-446655440099"))
 			.andExpect(jsonPath("$[0].patient.id").value("1"))
 			.andExpect(jsonPath("$[0].patient.name").value("Juan"))
 			.andExpect(jsonPath("$[0].study.id").value("456"))

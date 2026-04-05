@@ -45,7 +45,14 @@ class ComposeDataControllerTest {
 			}
 			""";
 		ComposedDataResponse response = new ComposedDataResponse(
-			Map.of("glucose", List.of(new GlucoseRecord("123", "456", 95.0, 1234567890L)))
+			Map.of(
+				"glucose",
+				List.of(new GlucoseRecord(
+					"550e8400-e29b-41d4-a716-446655440099",
+					"123",
+					"456",
+					95.0,
+					1234567890L)))
 		);
 		when(getDataUseCase.getData(argThat(ComposeDataControllerTest::isExpectedCriteria))).thenReturn(response);
 
@@ -55,6 +62,7 @@ class ComposeDataControllerTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.data.glucose").isArray())
 			.andExpect(jsonPath("$.data.glucose.length()").value(1))
+			.andExpect(jsonPath("$.data.glucose[0].id").value("550e8400-e29b-41d4-a716-446655440099"))
 			.andExpect(jsonPath("$.data.glucose[0].patientId").value("123"))
 			.andExpect(jsonPath("$.data.glucose[0].glucoseValue").value(95));
 

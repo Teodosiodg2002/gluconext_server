@@ -82,7 +82,7 @@ class AnalyticRabbitMQPublisher(IAnalyticPublisher):
     def publish(self, record: AnalyticRecord) -> None:
         body = json.dumps(
             {
-                "id": record.id,
+                "id": str(record.id) if record.id is not None else None,
                 "study_id": record.study_id,
                 "patient_id": record.patient_id,
                 "predicted_value": record.predicted_value,

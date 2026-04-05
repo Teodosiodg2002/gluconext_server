@@ -1,24 +1,43 @@
 package com.gluconext.patientsdoctor.infrastructure.persistence.entity;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
+
+import org.hibernate.annotations.UuidGenerator;
 
 import jakarta.persistence.Column;
-import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
- * Relación paciente-doctor. La clave primaria es (patient_id, doctor_id).
- * Ambos IDs son los identificadores de usuario en Keycloak.
+ * Relación paciente–doctor–estudio. {@code id} es la PK de fila; los demás campos son IDs de negocio
+ * (Keycloak / estudio). Unicidad lógica: (patient_id, doctor_id, study_id).
  */
 @Entity
-@Table(name = "patient_doctor")
+@Table(
+        name = "patient_doctor",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uq_patient_doctor_natural",
+                columnNames = {"patient_id", "doctor_id", "study_id"}))
 public class PatientDoctorEntity {
 
-    @EmbeddedId
-    private PatientDoctorId id;
+    @Id
+    @UuidGenerator
+    @Column(columnDefinition = "uuid", updatable = false, nullable = false)
+    private UUID id;
+
+    @Column(name = "patient_id", nullable = false, length = 36)
+    private String patientId;
+
+    @Column(name = "doctor_id", nullable = false, length = 36)
+    private String doctorId;
+
+    @Column(name = "study_id", nullable = false, length = 36)
+    private String studyId;
 
     @Column(name = "study_name", nullable = false, length = 255)
     private String studyName;
@@ -43,28 +62,30 @@ public class PatientDoctorEntity {
     }
 
     public PatientDoctorEntity(String patientId, String doctorId, String studyId, String studyName) {
-        this.id = new PatientDoctorId(patientId, doctorId, studyId);
+        this.patientId = patientId;
+        this.doctorId = doctorId;
+        this.studyId = studyId;
         this.studyName = studyName;
     }
 
-    public PatientDoctorEntity(PatientDoctorId id) {
-        this.id = id;
-    }
-
-    public PatientDoctorId getId() {
+    public UUID getId() {
         return id;
     }
 
+    public void setId(UUID id) {
+        this.id = id;
+    }
+
     public String getPatientId() {
-        return id != null ? id.getPatientId() : null;
+        return patientId;
     }
 
     public String getDoctorId() {
-        return id != null ? id.getDoctorId() : null;
+        return doctorId;
     }
 
     public String getStudyId() {
-        return id != null ? id.getStudyId() : null;
+        return studyId;
     }
 
     public String getStudyName() {

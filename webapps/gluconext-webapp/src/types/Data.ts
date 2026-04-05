@@ -2,6 +2,7 @@ import { z } from "zod";
 
 
 export const DataSchema = z.object({
+    id: z.string(),
     studyId: z.string(),
     patientId: z.string(),
     measuredAt: z.number(),
@@ -23,8 +24,8 @@ export const ComposedDataSchema = z.object({
 }); 
 
 export type UnifiedRow =
-  | { source: "glucose"; measuredAt: number; glucoseValue: number }
-  | { source: "step"; measuredAt: number; stepCount: number };
+  | { source: "glucose"; id: string; measuredAt: number; glucoseValue: number }
+  | { source: "step"; id: string; measuredAt: number; stepCount: number };
 
 
 export type GlucoseData = z.infer<typeof GlucoseSchema>;
