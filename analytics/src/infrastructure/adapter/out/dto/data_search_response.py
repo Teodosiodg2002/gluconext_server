@@ -7,9 +7,17 @@ class ComposedDataResponse(BaseModel):
 
     @classmethod
     def from_api_response(cls, data: dict) -> "ComposedDataResponse":
-        """Parsea la respuesta en camelCase (glucoseData) de la API Java."""
+        """ComposeDataResponse Java: {\"data\": {\"glucose\": [...]}}."""
+        inner = data.get("data") or {}
+        raw = (
+            inner.get("glucose")
+            or inner.get("glucoseData")
+            or data.get("glucoseData")
+            or data.get("glucose_data")
+            or []
+        )
         records = [
             GlucoseRecord(**r) if isinstance(r, dict) else GlucoseRecord(glucose_value=r)
-            for r in data.get("glucoseData", data.get("glucose_data", []))
+            for r in raw
         ]
         return cls(glucose_data=records)
