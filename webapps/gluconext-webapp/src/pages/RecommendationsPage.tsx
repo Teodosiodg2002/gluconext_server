@@ -58,8 +58,6 @@ export const RecommendationsPage = () => {
         setDateRange((r) => ({ ...r, endDate: new Date(e.target.value).toISOString() }));
     }
 
-
-
     return (
         <div className="p-4">
             <div className="flex justify-end gap-4 mb-16"> 
@@ -75,7 +73,7 @@ export const RecommendationsPage = () => {
                         {isErrorRecommendationsData && <div>Error al cargar los datos</div>}
                         {recommendationsData && recommendationsData.sort((a, b) => b.created_at - a.created_at).slice(0, 10).length > 0 && (
                             <div>{recommendationsData.map((data) => 
-                                <div key={String(data.id)} className={`${data.recommendation_text.includes("alta") || data.recommendation_text.includes("baja") ? 'text-red-800' : 'text-green-800'}`}>
+                                <div key={data.id} className={`${data.recommendation_text.includes("alta") || data.recommendation_text.includes("baja") ? 'text-red-800' : 'text-green-800'}`}>
                                     <i className="bi bi-lightbulb"/> {data.recommendation_text} - {formatDate(data.created_at)}
                                 </div>
                             )}</div>

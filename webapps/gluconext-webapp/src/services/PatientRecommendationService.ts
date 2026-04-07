@@ -15,9 +15,9 @@ export async function getRecommendations(token: string | undefined, patientId: s
         if(result.success) {
             return result.data;
         } else {
-            throw new Error("Failed to parse analytics data");
+            throw new Error("Failed to parse recommendations data");
         }
     } catch (error) {
-        throw new Error("Failed to fetch analytics data");
+        throw new Error("Failed to fetch recommendations data");
     }
 }
