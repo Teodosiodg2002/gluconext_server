@@ -1,5 +1,6 @@
+CHECKPOINT_SOURCE = "default"
+
 TABLE_NAME = "data_stream_sequence"
-CHECKPOINT_SOURCE = "data_stream_sequence"
 ID_COLUMN = "dsq.id"
 BATCH_SIZE = 500
 LISTEN_TIMEOUT = 30

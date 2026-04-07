@@ -29,7 +29,8 @@ def fetch_batch(conn, last_id: int) -> list:
             SELECT dsq.id AS sequence_id,
             dsq.created_by AS user_id,
             pg.snapshot->'participations'->0->'invitation'->'applicationData'->>'studyId' AS study_id,
-            dsq.snapshot AS snapshot
+            dsq.snapshot AS snapshot,
+            dsq.created_at AS received_by_carp_at
             FROM data_stream_sequence dsq
             JOIN data_stream_ids dsi ON dsq.data_stream_id = dsi.id
             JOIN participant_groups pg ON pg.snapshot->>'studyDeploymentId' = dsi.study_deployment_id
