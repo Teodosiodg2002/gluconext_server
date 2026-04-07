@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const RecommendationSchema = z.object({
-    id: z.number(),
+    id: z.string(),
     study_id: z.string(),
     patient_id: z.string(),
     predicted_value: z.number(),
