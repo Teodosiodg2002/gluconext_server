@@ -3,7 +3,7 @@ package dk.cachet.carp.webservices.common.input
 import dk.cachet.carp.common.application.data.Data
 import dk.cachet.carp.common.infrastructure.serialization.createDefaultJSON
 import dk.cachet.carp.webservices.common.input.domain.*
-import dk.cachet.carp.webservices.common.input.domain.GlucoseConcentration
+import dk.cachet.carp.webservices.common.input.domain.Glucose
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
@@ -21,7 +21,7 @@ private val WS_MODULE =
             subclass(FullName::class)
             subclass(Address::class)
             subclass(Diagnosis::class)
-            subclass(GlucoseConcentration::class)
+            subclass(Glucose::class)
         }
     }
 
