@@ -11,7 +11,7 @@ def test_to_response():
     measured_at = datetime(2025, 3, 14, 10, 30, 0)
     measured_at_rounded = datetime(2025, 3, 14, 10, 15, 0)
     record = GlucoseRecord(
-        "123", "456", 120.5, measured_at,
+        "123", "456", 120.5, "mg/dL", measured_at,
         id=_RGID,
         measured_at_rounded=measured_at_rounded,
     )

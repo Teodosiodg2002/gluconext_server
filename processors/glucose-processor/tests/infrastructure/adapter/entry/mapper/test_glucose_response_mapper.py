@@ -14,6 +14,7 @@ def test_to_response():
         patient_id="123",
         study_id="456",
         glucose_value=120.5,
+        unit="mg/dL",
         measured_at=measured_at,
         id=_GID,
     )

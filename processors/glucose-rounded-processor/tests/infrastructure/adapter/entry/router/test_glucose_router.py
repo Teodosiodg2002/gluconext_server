@@ -20,7 +20,7 @@ def mock_repo():
     measured_at_rounded = datetime(2025, 3, 14, 10, 0, 0)
     repo.fetch.return_value = [
         GlucoseRecord(
-            "123", "456", 100.0, measured_at, id=_RGID, measured_at_rounded=measured_at_rounded
+            "123", "456", 100.0, "mg/dL", measured_at, id=_RGID, measured_at_rounded=measured_at_rounded
         ),
     ]
     return repo

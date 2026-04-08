@@ -31,18 +31,21 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
 
                 event_id = generate_event_id(row_id, measurement_index)
                 
-                if "glucoseconcentration" in data_type.lower():
-                    glucose_value = data.get("concentrationMgDl")
-                    sensor_time = item.get("sensorStartTime")
-                    if glucose_value is not None:
+                if "glucose" in data_type.lower():
+                    value = data.get("value")
+                    unit = data.get("unit")
+                    measured_at = item.get("sensorStartTime")
+
+                    if value is not None:
                         events.append(
                             (
                                 {
                                     "event_type": "GLUCOSE_MEASURED",
                                     "patient_id": user_id,
-                                    "glucose_mg_dl": glucose_value,
+                                    "value": value,
+                                    "unit": unit,
                                     "study_id": study_id,
-                                    "timestamp": sensor_time,
+                                    "measured_at": measured_at,
                                     "source_id": row_id,
                                     "event_id": event_id,
                                     "received_at": datetime.now().isoformat(),
@@ -51,8 +54,10 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
                             )
                         )
                         logger.debug(
-                            "glucose measurement mg_dl=%s study_id=%s patient_id=%s",
-                            glucose_value,
+                            "glucose measurement value=%s unit=%s measured_at=%s study_id=%s patient_id=%s",
+                            value,
+                            unit,
+                            measured_at,
                             study_id,
                             user_id,
                         )

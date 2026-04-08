@@ -36,4 +36,11 @@ class GlucoseService:
             measured_at_rounded = base_time + datetime.timedelta(hours=1)
         else:
             measured_at_rounded = base_time + datetime.timedelta(seconds=int(rounded_seconds))
-        return GlucoseRecord(patient_id=record.patient_id, study_id=record.study_id, glucose_value=record.glucose_value, measured_at=record.measured_at, measured_at_rounded=measured_at_rounded)
+        return GlucoseRecord(
+            patient_id=record.patient_id,
+            study_id=record.study_id,
+            glucose_value=record.glucose_value,
+            unit=record.unit,
+            measured_at=record.measured_at,
+            measured_at_rounded=measured_at_rounded,
+        )
