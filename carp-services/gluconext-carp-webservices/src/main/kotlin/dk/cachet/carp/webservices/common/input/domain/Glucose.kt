@@ -8,13 +8,14 @@ import kotlinx.serialization.*
 // In your custom module (e.g., dk.yourproject.data)
 
 @Serializable
-@SerialName( "dk.glucoseapp.data.glucoseConcentration" ) // Your unique FQCN identifier
-data class GlucoseConcentration(
-    val concentrationMgDl: Double, // The actual data field
+@SerialName( "com.gluconext.glucose" ) // Your unique FQCN identifier
+data class Glucose(
+    val value: Double, // The actual data field
+    val unit: String,
     override val sensorSpecificData: Data? = null
 ) : SensorData
 {
     init {
-        require( concentrationMgDl > 0.0 ) { "Concentration must be positive." }
+        require( value > 0.0 ) { "Concentration must be positive." }
     }
 }
