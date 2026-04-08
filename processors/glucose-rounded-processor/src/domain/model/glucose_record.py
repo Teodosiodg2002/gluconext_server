@@ -8,6 +8,7 @@ class GlucoseRecord:
         patient_id: str,
         study_id: str,
         glucose_value: float,
+        unit: str,
         measured_at: datetime,
         id: UUID | None = None,
         measured_at_rounded: datetime | None = None,
@@ -17,6 +18,7 @@ class GlucoseRecord:
         self.patient_id = patient_id
         self.study_id = study_id
         self.glucose_value = glucose_value
+        self.unit = unit
         self.measured_at = measured_at
         self.measured_at_rounded = measured_at_rounded
         self.processed_at = processed_at
@@ -33,6 +35,7 @@ class GlucoseRecord:
             "study_id": self.study_id,
             "glucose_value": self.glucose_value,
             "measured_at": _ms(self.measured_at),
+            "unit": self.unit,
             "measured_at_rounded": _ms(self.measured_at_rounded),
             "processed_at": _ms(self.processed_at),
         }

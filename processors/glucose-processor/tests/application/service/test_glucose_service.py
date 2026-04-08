@@ -10,7 +10,7 @@ def test_get_glucose_data():
     # Arrange
     mock_repo = Mock()
     criteria = Criteria(patient_id="123", study_id="456")
-    expected = [GlucoseRecord(patient_id="123", study_id="456", glucose_value=100.0, measured_at=datetime.now())]
+    expected = [GlucoseRecord(patient_id="123", study_id="456", glucose_value=100.0, unit="mg/dL", measured_at=datetime.now())]
     mock_repo.fetch.return_value = expected
 
     # Act
@@ -25,7 +25,7 @@ def test_get_glucose_data():
 def test_save_glucose_data():
     # Arrange
     mock_repo = Mock()
-    record = GlucoseRecord(patient_id="123", study_id="456", glucose_value=120.5, measured_at=datetime.now())
+    record = GlucoseRecord(patient_id="123", study_id="456", glucose_value=120.5, unit="mg/dL", measured_at=datetime.now())
     mock_repo.save.return_value = record
 
     # Act

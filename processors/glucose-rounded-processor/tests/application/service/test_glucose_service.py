@@ -10,7 +10,7 @@ def test_get_glucose_data():
     mock_repo = Mock()
     mock_processed = Mock()
     criteria = Criteria(patient_id="123", study_id="456")
-    expected = [GlucoseRecord("123", "456", 100.0, datetime.now())]
+    expected = [GlucoseRecord("123", "456", 100.0, "mg/dL", datetime.now())]
     mock_repo.fetch.return_value = expected
 
     service = GlucoseService(mock_repo, mock_processed)
@@ -23,9 +23,9 @@ def test_get_glucose_data():
 def test_save_glucose_data_redondea_guarda_y_publica_si_guardado():
     mock_repo = Mock()
     mock_processed = Mock()
-    record = GlucoseRecord("p1", "s1", 120.5, datetime(2025, 3, 14, 10, 7, 30))
+    record = GlucoseRecord("p1", "s1", 120.5, "mg/dL", datetime(2025, 3, 14, 10, 7, 30))
     saved_record = GlucoseRecord(
-        "p1", "s1", 120.5, record.measured_at,
+        "p1", "s1", 120.5, "mg/dL", record.measured_at,
         measured_at_rounded=datetime(2025, 3    , 14, 10, 0, 0),
     )
     mock_repo.save.return_value = saved_record
@@ -41,7 +41,7 @@ def test_save_glucose_data_redondea_guarda_y_publica_si_guardado():
 def test_save_glucose_data_does_not_publish_when_save_returns_none():
     mock_repo = Mock()
     mock_processed = Mock()
-    record = GlucoseRecord("123", "456", 120.5, datetime.now())
+    record = GlucoseRecord("123", "456", 120.5, "mg/dL", datetime.now())
     mock_repo.save.return_value = None
 
     service = GlucoseService(mock_repo, mock_processed)
@@ -54,7 +54,7 @@ def test_round_glucose_data_rounds_to_quarter_hour():
     mock_repo = Mock()
     mock_processed = Mock()
     # 10:06:00 -> rounds to 10:00
-    record = GlucoseRecord("123", "456", 100.0, datetime(2025, 3, 14, 10, 6, 0))
+    record = GlucoseRecord("123", "456", 100.0, "mg/dL", datetime(2025, 3, 14, 10, 6, 0))
     mock_repo.save.return_value = record
 
     service = GlucoseService(mock_repo, mock_processed)
@@ -67,7 +67,7 @@ def test_round_glucose_data_rounds_to_next_hour_when_rounded_seconds_3600():
     mock_repo = Mock()
     mock_processed = Mock()
     # 10:52:30 -> rounds to 11:00
-    record = GlucoseRecord("123", "456", 100.0, datetime(2025, 3, 14, 10, 52, 30))
+    record = GlucoseRecord("123", "456", 100.0, "mg/dL", datetime(2025, 3, 14, 10, 52, 30))
     mock_repo.save.return_value = record
 
     service = GlucoseService(mock_repo, mock_processed)

@@ -1,6 +1,7 @@
 -- Base de estado del servicio carp-mirroring (progreso + copia de lecturas). No forma parte de CARP.
 
 CREATE TABLE mirroring_checkpoint (
+    id INTEGER PRIMARY KEY,
     last_sequence_id BIGINT NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

@@ -44,14 +44,14 @@ def connect_state_db(settings: StateDatabaseSettings):
 def get_last_sequence_id(conn) -> int:
     with conn.cursor() as cur:
         cur.execute(
-            "SELECT last_sequence_id FROM mirroring_checkpoint",
+            "SELECT last_sequence_id FROM mirroring_checkpoint WHERE id = 1",
         )
         row = cur.fetchone()
-    if row is not None:
-        last = int(row[0])
-        logger.debug("checkpoint last_sequence_id=%s", last)
-        return last
-    return 0
+    if row is None:
+        return 0
+    last = int(row[0])
+    logger.debug("checkpoint last_sequence_id=%s", last)
+    return last
 
 
 def save_batch(conn, rows: list, max_sequence_id: int) -> None:
@@ -87,8 +87,11 @@ def save_batch(conn, rows: list, max_sequence_id: int) -> None:
                 )
             cur.execute(
                 """
-                INSERT INTO mirroring_checkpoint (last_sequence_id)
-                VALUES (%s)
+                INSERT INTO mirroring_checkpoint (id, last_sequence_id)
+                VALUES (1, %s)
+                ON CONFLICT (id) DO UPDATE SET
+                    last_sequence_id = EXCLUDED.last_sequence_id,
+                    updated_at = now()
                 """,
                 (max_sequence_id,),
             )
