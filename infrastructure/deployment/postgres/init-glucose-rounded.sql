@@ -7,7 +7,8 @@ CREATE TABLE IF NOT EXISTS processed_glucose_rounded (
     glucose_value DOUBLE PRECISION NOT NULL,
     measured_at TIMESTAMP NOT NULL,
     measured_at_rounded TIMESTAMP NOT NULL,
-    processed_at TIMESTAMP NOT NULL
+    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    updated_at TIMESTAMP NOT NULL DEFAULT now()
 );
 
 DO $$

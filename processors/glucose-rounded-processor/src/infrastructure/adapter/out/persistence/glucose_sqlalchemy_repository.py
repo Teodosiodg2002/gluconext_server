@@ -38,11 +38,7 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             ]
 
     def save(self, record: GlucoseRecord):
-        processed_at = record.processed_at
-        if processed_at is None:
-            processed_at = datetime.datetime.now(datetime.timezone.utc).replace(
-                tzinfo=None
-            )
+        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         stmt = (
             insert(ProcessedGlucoseRoundedEntity)
             .values(
@@ -51,7 +47,8 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
                 glucose_value=record.glucose_value,
                 measured_at=record.measured_at,
                 measured_at_rounded=record.measured_at_rounded,
-                processed_at=processed_at,
+                created_at=current_date,
+                updated_at=current_date,
             )
             .on_conflict_do_nothing(
                 constraint="uq_processed_glucose_patient_study_rounded"
@@ -71,6 +68,5 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             glucose_value=record.glucose_value,
             measured_at=record.measured_at,
             measured_at_rounded=record.measured_at_rounded,
-            processed_at=processed_at,
         )
             

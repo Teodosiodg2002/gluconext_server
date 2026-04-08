@@ -23,7 +23,8 @@ class ProcessedGlucoseRoundedEntity(Base):
     study_id = Column(String)
     glucose_value = Column(Float)
     measured_at = Column(DateTime(timezone=False))
-    processed_at = Column(DateTime(timezone=False), default=_utc_naive_now)
+    created_at = Column(DateTime(timezone=False), default=_utc_naive_now)
+    updated_at = Column(DateTime(timezone=False), default=_utc_naive_now)
 
     def __repr__(self):
-        return f"ProcessedGlucoseRounded(id={self.id}, patient_id={self.patient_id}, study_id={self.study_id}, glucose_value={self.glucose_value}, measured_at={self.measured_at}, measured_at_rounded={self.measured_at_rounded}, processed_at={self.processed_at})"
+        return f"ProcessedGlucoseRounded(id={self.id}, patient_id={self.patient_id}, study_id={self.study_id}, glucose_value={self.glucose_value}, measured_at={self.measured_at}, measured_at_rounded={self.measured_at_rounded}, created_at={self.created_at}, updated_at={self.updated_at})"
