@@ -37,19 +37,17 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
 
             return [AnalyticEntityMapper().to_model(row) for row in rows]
     def save(self, record: AnalyticRecord) -> AnalyticRecord | None:
-        processed_at = record.processed_at
-        if processed_at is None:
-            processed_at = datetime.datetime.now(datetime.timezone.utc).replace(
-                tzinfo=None
-            )
+        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
         stmt = (
             insert(AnalyticEntity)
             .values(
                 study_id=record.study_id,
                 patient_id=record.patient_id,
                 predicted_value=record.predicted_value,
-                processed_at=processed_at,
                 predicted_at=record.predicted_at,
+                created_at=current_date,
+                updated_at=current_date,
             )
             .on_conflict_do_nothing(constraint="uq_analytics")
         )
@@ -63,6 +61,5 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
             study_id=record.study_id,
             patient_id=record.patient_id,
             predicted_value=record.predicted_value,
-            predicted_at=record.predicted_at,
-            processed_at=processed_at,
+            predicted_at=record.predicted_at
         )
