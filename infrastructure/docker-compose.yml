@@ -2,6 +2,14 @@ x-carp-base-config: &carp-base-config
   networks:
     - carp
   restart: always
+
+x-timescaledb-healthcheck: &timescaledb-healthcheck
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+    interval: 2s
+    timeout: 5s
+    retries: 20
+    start_period: 90s
   
 x-keycloak-dev-commands: &keycloak-dev-commands
   command:
@@ -205,10 +213,10 @@ services:
   #################################
 
   timescaledb-glucose:
-    <<: *carp-base-config
+    <<: [*carp-base-config, *timescaledb-healthcheck]
     container_name: "gluconext-timescaledb-glucose-${PROFILE}"
     hostname: "gluconext-timescaledb-glucose-${PROFILE}"
-    image: timescale/timescaledb:latest-pg17
+    image: timescale/timescaledb:2.26.2-pg17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
@@ -240,17 +248,19 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - timescaledb-glucose
-      - rabbitmq
+      timescaledb-glucose:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
 
   timescaledb-glucose-rounded:
-    <<: *carp-base-config
+    <<: [*carp-base-config, *timescaledb-healthcheck]
     container_name: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
     hostname: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
-    image: timescale/timescaledb:latest-pg17
+    image: timescale/timescaledb:2.26.2-pg17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
@@ -282,17 +292,19 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - timescaledb-glucose-rounded
-      - rabbitmq
+      timescaledb-glucose-rounded:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
 
   timescaledb-step:
-    <<: *carp-base-config
+    <<: [*carp-base-config, *timescaledb-healthcheck]
     container_name: "gluconext-timescaledb-step-${PROFILE}"
     hostname: "gluconext-timescaledb-step-${PROFILE}"
-    image: timescale/timescaledb:latest-pg17
+    image: timescale/timescaledb:2.26.2-pg17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
@@ -324,8 +336,10 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - timescaledb-step
-      - rabbitmq
+      timescaledb-step:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
@@ -452,10 +466,10 @@ services:
   ###########################
 
   timescaledb-analytics:
-    <<: *carp-base-config
+    <<: [*carp-base-config, *timescaledb-healthcheck]
     container_name: "gluconext-timescaledb-analytics-${PROFILE}"
     hostname: "gluconext-timescaledb-analytics-${PROFILE}"
-    image: timescale/timescaledb:latest-pg17
+    image: timescale/timescaledb:2.26.2-pg17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
@@ -491,8 +505,10 @@ services:
     ports:
       - "6020:6010"
     depends_on:
-      - timescaledb-analytics
-      - rabbitmq
+      timescaledb-analytics:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
@@ -510,9 +526,12 @@ services:
     ports:
       - "6030:6010"
     depends_on:
-      - timescaledb-analytics
-      - rabbitmq
-      - analytics
+      timescaledb-analytics:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      analytics:
+        condition: service_started
     profiles:
       - local
       - production
