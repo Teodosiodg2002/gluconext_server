@@ -18,9 +18,10 @@ class RecommendationEntity(Base):
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
-    study_id = Column(String(255), nullable=False)
-    patient_id = Column(String(255), nullable=False)
+    study_id = Column(UUID(as_uuid=True), nullable=False)
+    patient_id = Column(UUID(as_uuid=True), nullable=False)
     analytic_id = Column(UUID(as_uuid=True), nullable=True)
     predicted_value = Column(Float, nullable=False)
     recommendation_text = Column(String(1024), nullable=False)
     created_at = Column(DateTime(timezone=False), default=_utc_naive_now)
+    updated_at = Column(DateTime(timezone=False), default=_utc_naive_now, onupdate=_utc_naive_now)
