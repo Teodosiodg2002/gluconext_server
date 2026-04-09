@@ -7,7 +7,6 @@ from infrastructure.adapter.out.entity.processed_glucose_entity import (
 class GlucoseEntityMapper:
     def to_model(self, entity: ProcessedGlucoseEntity) -> GlucoseRecord:
         return GlucoseRecord(
-            id=entity.id,
             patient_id=entity.patient_id,
             study_id=entity.study_id,
             glucose_value=entity.glucose_value,

@@ -49,11 +49,7 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             return [GlucoseEntityMapper().to_model(row) for row in rows]
 
     def save(self, record: GlucoseRecord):
-        processed_at = record.processed_at
-        if processed_at is None:
-            processed_at = datetime.datetime.now(datetime.timezone.utc).replace(
-                tzinfo=None
-            )
+        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         stmt = (
             insert(ProcessedGlucoseEntity)
             .values(
@@ -61,8 +57,8 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
                 study_id=record.study_id,
                 glucose_value=record.glucose_value,
                 measured_at=record.measured_at,
-                processed_at=processed_at,
-            )
+                created_at=current_date,
+                updated_at=current_date,            )
             .on_conflict_do_nothing(constraint="uq_processed_glucose_natural")
         )
         with Session(engine) as session:

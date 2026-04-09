@@ -6,8 +6,8 @@ import pika
 
 from application.service.glucose_service import GlucoseService
 from infrastructure.adapter.config.rabbitmq_config import RabbitMQSettings
-from infrastructure.adapter.entry.dto.glucose_message_dto import GlucoseMessageDto
-from infrastructure.adapter.entry.mapper.glucose_message_dto_mapper import GlucoseMessageDtoMapper
+from application.dto.glucose_message_dto import GlucoseMessageDto
+from application.mapper.glucose_message_dto_mapper import GlucoseMessageDtoMapper
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ _RECONNECT_LOG_INTERVAL_SEC = 20.0
 def _suppress_pika_logging():
     root = logging.getLogger("pika")
     prev = root.level
-    root.setLevel(logging.CRITICAL)
+    root.setLevel(logging.INFO)
     try:
         yield
     finally:
@@ -31,8 +31,9 @@ def run_processor(service: GlucoseService):
     def callback(ch, method, properties, body):
         try:
             message = GlucoseMessageDto.model_validate_json(body)
-            record = GlucoseMessageDtoMapper().to_model(message)
             logger.info("Glucose event received: %s", message.model_dump_json())
+
+            record = GlucoseMessageDtoMapper().to_model(message)
             service.save_glucose_data(record)
             ch.basic_ack(delivery_tag=method.delivery_tag)
         except Exception as e:
