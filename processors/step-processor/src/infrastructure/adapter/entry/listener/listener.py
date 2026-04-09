@@ -6,8 +6,8 @@ import pika
 
 from application.service.step_service import StepService
 from infrastructure.adapter.config.rabbitmq_config import RabbitMQSettings
-from infrastructure.adapter.entry.dto.step_message_dto import StepMessageDto
-from infrastructure.adapter.entry.mapper.step_message_dto_mapper import (
+from application.dto.step_message_dto import StepMessageDto
+from application.mapper.step_message_dto_mapper import (
     StepMessageDtoMapper,
 )
 
@@ -20,7 +20,7 @@ _RECONNECT_LOG_INTERVAL_SEC = 20.0
 def _suppress_pika_logging():
     root = logging.getLogger("pika")
     prev = root.level
-    root.setLevel(logging.CRITICAL)
+    root.setLevel(logging.INFO)
     try:
         yield
     finally:
@@ -33,8 +33,9 @@ def run_processor(service: StepService):
     def callback(ch, method, properties, body):
         try:
             message = StepMessageDto.model_validate_json(body)
-            record = StepMessageDtoMapper().to_model(message)
             logger.info("Step event received: %s", message.model_dump_json())
+
+            record = StepMessageDtoMapper().to_model(message)
             service.save_step_data(record)
             ch.basic_ack(delivery_tag=method.delivery_tag)
         except Exception as e:

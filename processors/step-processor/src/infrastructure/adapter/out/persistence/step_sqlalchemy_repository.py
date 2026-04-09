@@ -38,11 +38,7 @@ class StepSqlAlchemyRepository(IStepRepository):
             return [StepEntityMapper().to_model(row) for row in rows]
 
     def save(self, record: StepRecord):
-        processed_at = record.processed_at
-        if processed_at is None:
-            processed_at = datetime.datetime.now(datetime.timezone.utc).replace(
-                tzinfo=None
-            )
+        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         stmt = (
             insert(ProcessedStepEntity)
             .values(
@@ -50,7 +46,8 @@ class StepSqlAlchemyRepository(IStepRepository):
                 study_id=record.study_id,
                 step_count=record.step_count,
                 measured_at=record.measured_at,
-                processed_at=processed_at,
+                created_at=current_date,
+                updated_at=current_date,
             )
             .on_conflict_do_nothing(constraint="uq_processed_step_natural")
         )
