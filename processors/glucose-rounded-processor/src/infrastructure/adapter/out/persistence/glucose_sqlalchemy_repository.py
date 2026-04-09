@@ -66,6 +66,7 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             patient_id=record.patient_id,
             study_id=record.study_id,
             glucose_value=record.glucose_value,
+            unit=record.unit,
             measured_at=record.measured_at,
             measured_at_rounded=record.measured_at_rounded,
         )

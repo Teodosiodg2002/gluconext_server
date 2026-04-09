@@ -10,8 +10,8 @@ class GlucoseRecord:
         glucose_value: float,
         unit: str,
         measured_at: datetime,
-        id: UUID | None = None,
         measured_at_rounded: datetime | None = None,
+        id: UUID | None = None,
     ):
         self.id = id
         self.patient_id = patient_id

@@ -1,8 +1,7 @@
 from datetime import datetime, timezone
 
 from domain.model.glucose_record import GlucoseRecord
-from infrastructure.adapter.entry.dto.glucose_message_dto import GlucoseMessageDto
-
+from application.dto.glucose_message_dto import GlucoseMessageDto
 
 class GlucoseMessageDtoMapper:
     def to_model(self, message: GlucoseMessageDto) -> GlucoseRecord:
