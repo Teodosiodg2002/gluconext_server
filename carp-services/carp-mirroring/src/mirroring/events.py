@@ -30,11 +30,11 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
                 data_type = data.get("__type", "")
 
                 event_id = generate_event_id(row_id, measurement_index)
-                
+                measured_at = item.get("sensorStartTime")
+
                 if "glucose" in data_type.lower():
                     value = data.get("value")
                     unit = data.get("unit")
-                    measured_at = item.get("sensorStartTime")
 
                     if value is not None:
                         events.append(
@@ -47,8 +47,7 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
                                     "study_id": study_id,
                                     "measured_at": measured_at,
                                     "source_id": row_id,
-                                    "event_id": event_id,
-                                    "received_at": datetime.now().isoformat(),
+                                    "event_id": event_id
                                 },
                                 row_id,
                             )
@@ -62,20 +61,20 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
                             user_id,
                         )
                 if "stepcount" in data_type.lower():
-                    step_count = data.get("steps")
-                    sensor_time = item.get("sensorStartTime")
-                    if step_count is not None:
+                    value = data.get("steps")
+                    unit = "steps"
+                    if value is not None:
                         events.append(
                             (
                                 {
                                     "event_type": "STEP_COUNT_MEASURED",
                                     "patient_id": user_id,
-                                    "step_count": step_count,
+                                    "value": value,
+                                    "unit": unit,
                                     "study_id": study_id,
-                                    "timestamp": sensor_time,
+                                    "measured_at": measured_at,
                                     "source_id": row_id,
                                     "event_id": event_id,
-                                    "received_at": datetime.now().isoformat(),
                                 },
                                 row_id,
                             )
@@ -83,7 +82,7 @@ def extract_glucose_events(rows) -> list[tuple[dict, int]]:
                         logger.debug(
                             "step count measurement patient_id=%s step_count=%s study_id=%s",
                             user_id,
-                            step_count,
+                            value,
                             study_id,
                         )
         except Exception as e:
