@@ -1,8 +1,10 @@
+from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 from domain.model.glucose_record import GlucoseRecord
 
 class ComposedDataResponse(BaseModel):
     glucose_data: list[GlucoseRecord] = Field(default_factory=list, alias="glucoseData")
+    measured_at_rounded: datetime | None = Field(None, alias="measuredAtRounded")
     model_config = ConfigDict(populate_by_name=True)
 
     @classmethod
