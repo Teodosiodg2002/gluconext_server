@@ -9,7 +9,6 @@ class AnalyticEntityMapper:
             patient_id=entity.patient_id,
             predicted_value=entity.predicted_value,
             predicted_at=entity.predicted_at,
-            processed_at=entity.processed_at,
         )
 
     def to_entity(self, record: AnalyticRecord) -> AnalyticEntity:

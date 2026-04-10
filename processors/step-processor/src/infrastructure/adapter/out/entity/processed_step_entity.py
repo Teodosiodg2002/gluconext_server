@@ -19,8 +19,9 @@ class ProcessedStepEntity(Base):
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
-    measured_at = Column(DateTime(timezone=False), primary_key=True)
     patient_id = Column(String)
     study_id = Column(String)
     step_count = Column(Integer)
-    processed_at = Column(DateTime(timezone=False), default=_utc_naive_now)
+    measured_at = Column(DateTime(timezone=False), primary_key=True)
+    created_at = Column(DateTime(timezone=False), default=_utc_naive_now)
+    updated_at = Column(DateTime(timezone=False), default=_utc_naive_now)

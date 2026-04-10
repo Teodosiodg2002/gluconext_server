@@ -12,10 +12,5 @@ class RecommendationResponseMapper:
             patient_id=record.patient_id,
             analytic_id=record.analytic_id,
             predicted_value=record.predicted_value,
-            recommendation_text=record.recommendation_text,
-            created_at=int(
-                record.created_at.replace(tzinfo=timezone.utc).timestamp() * 1000
-            )
-            if record.created_at
-            else 0,
+            recommendation_text=record.recommendation_text
         )

@@ -22,7 +22,8 @@ class ProcessedGlucoseEntity(Base):
     patient_id = Column(String)
     study_id = Column(String)
     glucose_value = Column(Float)
-    processed_at = Column(DateTime(timezone=False), default=_utc_naive_now)
-
+    created_at = Column(DateTime(timezone=False), default=_utc_naive_now)
+    updated_at = Column(DateTime(timezone=False), default=_utc_naive_now)
+ 
     def __repr__(self):
         return f"ProcessedGlucose(id={self.id}, patient_id={self.patient_id}, study_id={self.study_id}, glucose_value={self.glucose_value}, measured_at={self.measured_at}, processed_at={self.processed_at})"

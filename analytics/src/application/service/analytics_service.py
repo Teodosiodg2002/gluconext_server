@@ -1,5 +1,6 @@
 import datetime
 
+from application.dto.processed_glucose_message_dto import ProcessedGlucoseMessageDto
 from domain.model.criteria import Criteria
 from domain.model.analytic_record import AnalyticRecord
 from domain.repository.analytics_repository import IAnalyticsRepository
@@ -21,8 +22,11 @@ class AnalyticsService:
     def get_analytics_data(self, criteria: Criteria) -> list[AnalyticRecord]:
         return self.analytics_repository.fetch(criteria)
         
-    def predict_value(self, study_id: str, pacient_id: str, start_date: datetime, end_date: datetime):
-        data = self.data_source_repository.search_data(study_id, pacient_id, start_date, end_date)
+    def predict_value(self, message: ProcessedGlucoseMessageDto):
+        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        previous_date = current_date - datetime.timedelta(hours=2)
+
+        data = self.data_source_repository.search_data(message.study_id, message.patient_id, previous_date, current_date)
 
         num_records = len(data.glucose_data);
         if num_records < 8:
@@ -35,10 +39,9 @@ class AnalyticsService:
         value = sum / num_records
 
         record = AnalyticRecord(
-            study_id,
-            pacient_id,
-            value,
-            datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None),
+            message.study_id,
+            message.patient_id,
+            value
         )
         saved = self.save_analytic(record)
 
