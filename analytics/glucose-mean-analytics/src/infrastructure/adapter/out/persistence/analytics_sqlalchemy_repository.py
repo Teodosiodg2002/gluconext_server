@@ -49,7 +49,7 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
                 created_at=current_date,
                 updated_at=current_date,
             )
-            .on_conflict_do_nothing(constraint="uq_analytics")
+            .on_conflict_do_nothing(constraint="uq_glucose_mean_analytics")
         )
         with Session(engine) as session:
             new_id = session.execute(stmt.returning(AnalyticEntity.id)).scalar_one_or_none()

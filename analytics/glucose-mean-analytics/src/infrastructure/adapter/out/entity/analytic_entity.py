@@ -12,7 +12,7 @@ def _utc_naive_now() -> datetime.datetime:
 
 
 class AnalyticEntity(Base):
-    __tablename__ = "analytics"
+    __tablename__ = "glucose_mean_analytics"
     id = Column(
         UUID(as_uuid=True),
         primary_key=True,
