@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorRequest;
+import com.gluconext.data_api_composer.infrastructure.mapper.GlucoseProcessorRequestMapper;
 
 class GlucoseProcessorRequestMapperTest {
 

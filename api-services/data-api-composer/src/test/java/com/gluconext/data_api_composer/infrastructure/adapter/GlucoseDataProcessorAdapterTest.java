@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
@@ -22,6 +23,7 @@ import org.springframework.web.client.RestTemplate;
 import com.gluconext.data_api_composer.domain.exception.DataUnavailableException;
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
+import com.gluconext.data_api_composer.infrastructure.mapper.GlucoseRecordMapper;
 
 class GlucoseDataProcessorAdapterTest {
 
@@ -34,7 +36,10 @@ class GlucoseDataProcessorAdapterTest {
     void setUp() {
         restTemplate = new RestTemplate();
         mockServer = MockRestServiceServer.bindTo(restTemplate).build();
-        adapter = new GlucoseDataProcessorAdapter(BASE_URL, restTemplate);
+        adapter = new GlucoseDataProcessorAdapter(
+            BASE_URL,
+            restTemplate,
+            Mappers.getMapper(GlucoseRecordMapper.class));
     }
 
     @Nested

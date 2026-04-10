@@ -1,4 +1,4 @@
-package com.gluconext.data_api_composer.infrastructure.dto.mapper;
+package com.gluconext.data_api_composer.infrastructure.mapper;
 
 import com.gluconext.data_api_composer.domain.model.StepRecord;
 import com.gluconext.data_api_composer.infrastructure.dto.StepProcessorResponse;
