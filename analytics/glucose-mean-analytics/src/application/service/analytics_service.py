@@ -31,12 +31,11 @@ class AnalyticsService:
         num_records = len(data.glucose_data);
         if num_records < 8:
             return None
+        
+        data.glucose_data.sort(key=lambda x: x.measured_at_rounded)
+        data.glucose_data = data.glucose_data[-8:]
 
-        sum = 0
-        for record in data.glucose_data:
-            sum += record.glucose_value
-
-        value = sum / num_records
+        value = sum(record.glucose_value for record in data.glucose_data) / len(data.glucose_data)
 
         record = AnalyticRecord(
             message.study_id,

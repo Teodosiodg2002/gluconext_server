@@ -35,11 +35,14 @@ class GetDataUseCaseTest {
 	@Mock
 	private DataProcessorPort<StepRecord> stepPort;
 
+	@Mock
+	private DataProcessorPort<GlucoseRecord> glucoseRoundedPort;
+
 	private GetDataUseCase useCase;
 
 	@BeforeEach
 	void setUp() {
-		useCase = new GetDataUseCase(glucosePort, stepPort);
+		useCase = new GetDataUseCase(glucosePort, stepPort, glucoseRoundedPort);
 	}
 
 	@Nested
@@ -61,6 +64,7 @@ class GetDataUseCaseTest {
 							"123",
 							"456",
 							100.0,
+							1234567890L,
 							1234567890L));
 			when(glucosePort.getData(any())).thenReturn(records);
 

@@ -52,6 +52,7 @@ class ComposeDataControllerTest {
 					"123",
 					"456",
 					95.0,
+					1234567890L,
 					1234567890L)))
 		);
 		when(getDataUseCase.getData(argThat(ComposeDataControllerTest::isExpectedCriteria))).thenReturn(response);
