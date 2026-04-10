@@ -483,13 +483,13 @@ services:
       - local
       - production
       
-  analytics:
+  glucose-mean-analytics:
     <<: *carp-base-config
     build:
-      context: ../analytics
+      context: ../analytics/glucose-mean-analytics
       dockerfile: Dockerfile
-    container_name: "gluconext-analytics-${PROFILE}"
-    image: "gluconext-analytics:${PROFILE}"
+    container_name: "gluconext-glucose-mean-analytics-${PROFILE}"
+    image: "gluconext-glucose-mean-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
       - DATA_SOURCE_API_HOST=data-api-composer
@@ -512,7 +512,6 @@ services:
     profiles:
       - local
       - production
-  
 
   analytics-api-composer:
     <<: *carp-base-config
@@ -530,7 +529,7 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-      analytics:
+      glucose-mean-analytics:
         condition: service_started
     profiles:
       - local
