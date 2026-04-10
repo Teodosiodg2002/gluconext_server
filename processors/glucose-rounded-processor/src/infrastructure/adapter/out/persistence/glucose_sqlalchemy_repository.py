@@ -27,9 +27,9 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             if criteria.study_id:
                 stmt = stmt.where(ProcessedGlucoseRoundedEntity.study_id == criteria.study_id)
             if criteria.start_date:
-                stmt = stmt.where(ProcessedGlucoseRoundedEntity.measured_at_rounded >= criteria.start_date)
+                stmt = stmt.where(ProcessedGlucoseRoundedEntity.measured_at >= criteria.start_date)
             if criteria.end_date:
-                stmt = stmt.where(ProcessedGlucoseRoundedEntity.measured_at_rounded <= criteria.end_date)
+                stmt = stmt.where(ProcessedGlucoseRoundedEntity.measured_at <= criteria.end_date)
 
             rows = session.execute(stmt).scalars().all()
 
