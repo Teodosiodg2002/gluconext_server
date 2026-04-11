@@ -11,3 +11,4 @@ class RecommendationResponse(BaseModel):
     analytic_id: UUID | None
     predicted_value: float
     recommendation_text: str
+    created_at: int

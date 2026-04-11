@@ -11,7 +11,6 @@ class GlucoseRecord:
         unit: str,
         measured_at: datetime,
         id: UUID | None = None,
-        processed_at: datetime | None = None,
     ):
         self.id = id
         self.patient_id = patient_id
@@ -19,7 +18,6 @@ class GlucoseRecord:
         self.glucose_value = glucose_value
         self.unit = unit
         self.measured_at = measured_at
-        self.processed_at = processed_at
 
     def to_dict(self):
         return {
@@ -29,9 +27,4 @@ class GlucoseRecord:
             "glucose_value": self.glucose_value,
             "unit": self.unit,
             "measured_at": self.measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
-            if self.measured_at
-            else None,
-            "processed_at": self.processed_at.replace(tzinfo=timezone.utc).timestamp() * 1000
-            if self.processed_at
-            else None,
         }

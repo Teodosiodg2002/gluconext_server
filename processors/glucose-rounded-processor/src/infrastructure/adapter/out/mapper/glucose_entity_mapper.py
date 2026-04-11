@@ -5,8 +5,8 @@ class GlucoseEntityMapper:
     def to_model(self, record: ProcessedGlucoseRoundedEntity) -> GlucoseRecord:
         return GlucoseRecord(
             id=record.id,
-            patient_id=record.patient_id,
-            study_id=record.study_id,
+            patient_id=str(record.patient_id),
+            study_id=str(record.study_id),
             glucose_value=record.glucose_value,
             unit="mg/dL",
             measured_at=record.measured_at,

@@ -1,4 +1,4 @@
-import datetime
+from datetime import datetime, timezone
 import logging
 
 from application.dto.processed_glucose_message_dto import ProcessedGlucoseMessageDto
@@ -34,7 +34,7 @@ class AnalyticsService:
 
         num_records = len(data.glucose_data)
         if num_records < 8:
-            logger.info(
+            logger.debug(
                 "Weight-linear: sin publicar (hacen falta 8 lecturas en ventana 2h; hay %s). "
                 "study_id=%s patient_id=%s",
                 num_records,
@@ -45,14 +45,15 @@ class AnalyticsService:
 
         data.glucose_data.sort(key=lambda x: x.measured_at_rounded)
         data.glucose_data = data.glucose_data[-8:]
+        readings = [record.glucose_value for record in data.glucose_data]
 
-        readings = [float(record.glucose_value) for record in data.glucose_data]
         value = predict_linear_glucose(readings)
 
         record = AnalyticRecord(
             message.study_id,
             message.patient_id,
-            value
+            value,
+            datetime.now(timezone.utc).replace(tzinfo=None) + datetime.timedelta(minutes=30)
         )
         saved = self.save_analytic(record)
 

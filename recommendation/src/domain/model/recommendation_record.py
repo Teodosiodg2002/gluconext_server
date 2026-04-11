@@ -10,6 +10,7 @@ class RecommendationRecord:
         analytic_id: UUID | None,
         predicted_value: float,
         recommendation_text: str,
+        created_at: datetime | None,
         id: UUID | None = None,
     ):
         self.study_id = study_id
@@ -17,4 +18,5 @@ class RecommendationRecord:
         self.analytic_id = analytic_id
         self.predicted_value = predicted_value
         self.recommendation_text = recommendation_text
+        self.created_at = created_at
         self.id = id

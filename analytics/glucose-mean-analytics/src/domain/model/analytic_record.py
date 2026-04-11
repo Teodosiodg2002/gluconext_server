@@ -1,4 +1,4 @@
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from uuid import UUID
 
 
@@ -14,5 +14,5 @@ class AnalyticRecord:
         self.study_id = study_id
         self.patient_id = patient_id
         self.predicted_value = predicted_value
-        self.predicted_at = datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(minutes=30)
+        self.predicted_at = predicted_at
         self.id = id
