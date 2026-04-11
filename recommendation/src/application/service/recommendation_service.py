@@ -10,9 +10,11 @@ THRESHOLD_HIGH = 180
 def _recommendation_from_value(predicted_value: float) -> str:
     if predicted_value < THRESHOLD_LOW:
         return "Glucosa baja. Considere tomar un snack o glucosa."
-    elif predicted_value > THRESHOLD_HIGH:
+    if predicted_value > THRESHOLD_HIGH:
         return "Glucosa alta. Considere actividad ligera o ajuste de insulina según indicación médica."
-        
+    return "Glucosa en rango objetivo. Mantener hábitos actuales."
+
+
 class RecommendationService:
     def __init__(self, recommendation_repository: IRecommendationRepository):
         self.recommendation_repository = recommendation_repository
@@ -21,7 +23,7 @@ class RecommendationService:
         if not message.study_id or not message.patient_id:
             raise ValueError("Missing study_id or patient_id in message")
 
-        if message.predicted_value > THRESHOLD_LOW or message.predicted_value < THRESHOLD_HIGH:
+        if message.predicted_value > THRESHOLD_LOW and message.predicted_value < THRESHOLD_HIGH:
            return
 
         recommendation_text = _recommendation_from_value(message.predicted_value)

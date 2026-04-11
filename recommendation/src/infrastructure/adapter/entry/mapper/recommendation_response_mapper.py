@@ -1,5 +1,3 @@
-from datetime import timezone
-
 from domain.model.recommendation_record import RecommendationRecord
 from infrastructure.adapter.entry.dto.recommendation_response import RecommendationResponse
 
