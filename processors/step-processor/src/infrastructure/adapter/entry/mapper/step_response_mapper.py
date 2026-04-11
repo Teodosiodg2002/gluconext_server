@@ -13,8 +13,8 @@ class StepResponseMapper:
         )
         return StepResponse(
             id=record.id,
-            patient_id=record.patient_id,
-            study_id=record.study_id,
+            patient_id=str(record.patient_id),
+            study_id=str(record.study_id),
             step_count=record.step_count,
             measured_at=measured_at_ms,
         )

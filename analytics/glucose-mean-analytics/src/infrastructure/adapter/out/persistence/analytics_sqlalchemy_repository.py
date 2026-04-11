@@ -20,7 +20,8 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
     def fetch(self, criteria: Criteria) -> list[AnalyticRecord]:
         with Session(engine) as session:
             stmt = select(AnalyticEntity)
-
+            
+            print(f"Fetching analytics data for criteria: {criteria}")
             if(criteria.patient_id):
                 stmt = stmt.filter(AnalyticEntity.patient_id == criteria.patient_id)
 
@@ -28,10 +29,10 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
                 stmt = stmt.filter(AnalyticEntity.study_id == criteria.study_id)
 
             if(criteria.start_date):
-                stmt = stmt.filter(AnalyticEntity.predicted_at >= criteria.start_date)
+                stmt = stmt.filter(AnalyticEntity.created_at >= criteria.start_date)
 
             if(criteria.end_date):
-                stmt = stmt.filter(AnalyticEntity.predicted_at <= criteria.end_date)
+                stmt = stmt.filter(AnalyticEntity.created_at <= criteria.end_date)
 
             rows = session.execute(stmt).scalars().all()
 

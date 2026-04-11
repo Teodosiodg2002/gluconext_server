@@ -10,7 +10,7 @@ class DataSearchRequest(BaseModel):
     start_date: datetime = Field(..., alias="startDate")
     end_date: datetime = Field(..., alias="endDate")
     data_types: list[str] = Field(
-        default_factory=lambda: ["glucose"],
+        default_factory=lambda: ["glucose_rounded"],
         alias="dataTypes",
     )
     model_config = ConfigDict(populate_by_name=True)
