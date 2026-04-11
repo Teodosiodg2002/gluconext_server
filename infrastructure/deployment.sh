@@ -44,7 +44,7 @@ done
 shift $((OPTIND -1))
 
 # Create volumes used by the profile
-VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-step" "timescaledb-glucose-rounded" "timescaledb-analytics" "recommendation-postgres" "mirroring-state" "patient-doctor-postgres")
+VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-step" "timescaledb-glucose-rounded" "timescaledb-glucose-mean-analytics" "timescaledb-glucose-weight-linear-analytics" "recommendation-postgres" "mirroring-state" "patient-doctor-postgres")
 for volume in "${VOLUMES[@]}"
 do
   docker volume create --name "${volume}"-"${PROFILE}"
@@ -77,6 +77,7 @@ if [ "$REMOVE" = true ]; then
   remove_container_and_untag_image "gluconext-analytics-api-composer-${PROFILE}" "gluconext-analytics-api-composer:${PROFILE}"
   remove_container_and_untag_image "gluconext-patient-doctor-${PROFILE}" "gluconext-patient-doctor:${PROFILE}"
   remove_container_and_untag_image "gluconext-glucose-mean-analytics-${PROFILE}" "gluconext-glucose-mean-analytics:${PROFILE}"
+  remove_container_and_untag_image "gluconext-glucose-weight-linear-analytics-${PROFILE}" "gluconext-glucose-weight-linear-analytics:${PROFILE}"
   remove_container_and_untag_image "gluconext-recommendation-${PROFILE}" "gluconext-recommendation:${PROFILE}"
 
   # Hace un docker compose down para asegurar limpieza total

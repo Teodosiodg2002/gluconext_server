@@ -3,14 +3,6 @@ x-carp-base-config: &carp-base-config
     - carp
   restart: always
 
-x-timescaledb-healthcheck: &timescaledb-healthcheck
-  healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
-    interval: 2s
-    timeout: 5s
-    retries: 20
-    start_period: 90s
-  
 x-keycloak-dev-commands: &keycloak-dev-commands
   command:
     - start-dev
@@ -40,8 +32,7 @@ x-keycloak-base: &keycloak
     - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
   image: quay.io/keycloak/keycloak:25.0.6
   depends_on:
-    carp-postgres:
-      condition: service_healthy
+    - carp-postgres
   ports:
     - "${KC_PORT}:8080"
   volumes:
@@ -73,8 +64,7 @@ services:
     ports:
       - "${CAWS_PORT}:${CAWS_PORT}"
     depends_on:
-      carp-postgres:
-        condition: service_healthy
+      - carp-postgres
     profiles:
       - production
       - local
@@ -89,12 +79,6 @@ services:
       - "RABBITMQ_DEFAULT_PASS=${ADMIN_PASSWORD}"
     hostname: "rabbitmq-${PROFILE}"
     image: rabbitmq:3-management
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 5s
-      timeout: 10s
-      retries: 6
-      start_period: 40s
     profiles:
       - production
       - local
@@ -120,13 +104,6 @@ services:
     volumes:
       - postgres:/var/lib/postgresql/data
       - ./deployment/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER && psql -U $$POSTGRES_USER -d postgres -tAc \"SELECT 1 FROM pg_database WHERE datname='keycloak'\" | grep -q 1"]
-      interval: 2s
-      timeout: 5s
-      retries: 10
-      start_period: 15s
-
   keycloak-dev:
     <<: [*keycloak, *keycloak-dev-commands]
     mem_limit: 1024m
@@ -167,12 +144,6 @@ services:
     volumes:
       - mirroring-state:/var/lib/postgresql/data
       - ./deployment/postgres/init-mirroring-state.sql:/docker-entrypoint-initdb.d/01-init.sql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d mirroring_state"]
-      interval: 2s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
 
   carp-mirroring:
     <<: *carp-base-config
@@ -197,12 +168,9 @@ services:
       - STATE_DB_USER=${ADMIN_USER}
       - STATE_DB_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      carp-postgres:
-        condition: service_healthy
-      mirroring-state-postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      - carp-postgres
+      - mirroring-state-postgres
+      - rabbitmq
     profiles:
       - local
       - production
@@ -213,7 +181,7 @@ services:
   #################################
 
   timescaledb-glucose:
-    <<: [*carp-base-config, *timescaledb-healthcheck]
+    <<: *carp-base-config
     container_name: "gluconext-timescaledb-glucose-${PROFILE}"
     hostname: "gluconext-timescaledb-glucose-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
@@ -248,16 +216,14 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      timescaledb-glucose:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      - timescaledb-glucose
+      - rabbitmq
     profiles:
       - local
       - production
 
   timescaledb-glucose-rounded:
-    <<: [*carp-base-config, *timescaledb-healthcheck]
+    <<: *carp-base-config
     container_name: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
     hostname: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
@@ -292,16 +258,14 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      timescaledb-glucose-rounded:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      - timescaledb-glucose-rounded
+      - rabbitmq
     profiles:
       - local
       - production
 
   timescaledb-step:
-    <<: [*carp-base-config, *timescaledb-healthcheck]
+    <<: *carp-base-config
     container_name: "gluconext-timescaledb-step-${PROFILE}"
     hostname: "gluconext-timescaledb-step-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
@@ -336,10 +300,8 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      timescaledb-step:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      - timescaledb-step
+      - rabbitmq
     profiles:
       - local
       - production
@@ -465,10 +427,10 @@ services:
   # Analytics Microservices #
   ###########################
 
-  timescaledb-analytics:
-    <<: [*carp-base-config, *timescaledb-healthcheck]
-    container_name: "gluconext-timescaledb-analytics-${PROFILE}"
-    hostname: "gluconext-timescaledb-analytics-${PROFILE}"
+  timescaledb-glucose-mean-analytics:
+    <<: *carp-base-config
+    container_name: "gluconext-timescaledb-glucose-mean-analytics-${PROFILE}"
+    hostname: "gluconext-timescaledb-glucose-mean-analytics-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
@@ -477,8 +439,26 @@ services:
     ports:
       - "5435:5432"
     volumes:
-      - timescaledb-analytics:/var/lib/postgresql/data
-      - ./deployment/postgres/init-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - timescaledb-glucose-mean-analytics:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-mean-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
+    profiles:
+      - local
+      - production
+
+  timescaledb-glucose-weight-linear-analytics:
+    <<: *carp-base-config
+    container_name: "gluconext-timescaledb-glucose-weight-linear-analytics-${PROFILE}"
+    hostname: "gluconext-timescaledb-glucose-weight-linear-analytics-${PROFILE}"
+    image: timescale/timescaledb:2.26.2-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=analytics
+    ports:
+      - "5439:5432"
+    volumes:
+      - timescaledb-glucose-weight-linear-analytics:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-weight-linear-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
     profiles:
       - local
       - production
@@ -494,7 +474,7 @@ services:
       - PROFILE=${PROFILE}
       - DATA_SOURCE_API_HOST=data-api-composer
       - DATA_SOURCE_API_PORT=5120
-      - DB_HOST=timescaledb-analytics
+      - DB_HOST=timescaledb-glucose-mean-analytics
       - DB_PORT=5432
       - DB_NAME=analytics
       - DB_USER=${ADMIN_USER}
@@ -505,14 +485,38 @@ services:
     ports:
       - "6020:6010"
     depends_on:
-      timescaledb-analytics:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
+      - timescaledb-glucose-mean-analytics
+      - rabbitmq
     profiles:
       - local
       - production
 
+  glucose-weight-linear-analytics:
+    <<: *carp-base-config
+    build:
+      context: ../analytics/glucose-weight-linear-analytics
+      dockerfile: Dockerfile
+    container_name: "gluconext-glucose-weight-linear-analytics-${PROFILE}"
+    image: "gluconext-glucose-weight-linear-analytics:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DATA_SOURCE_API_HOST=data-api-composer
+      - DATA_SOURCE_API_PORT=5120
+      - DB_HOST=timescaledb-glucose-weight-linear-analytics
+      - DB_PORT=5432
+      - DB_NAME=analytics
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    depends_on:
+      - timescaledb-glucose-weight-linear-analytics
+      - rabbitmq
+    profiles:
+      - local
+      - production
+      
   analytics-api-composer:
     <<: *carp-base-config
     build:
@@ -525,12 +529,11 @@ services:
     ports:
       - "6030:6010"
     depends_on:
-      timescaledb-analytics:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      glucose-mean-analytics:
-        condition: service_started
+      - timescaledb-glucose-mean-analytics
+      - timescaledb-glucose-weight-linear-analytics
+      - rabbitmq
+      - glucose-mean-analytics
+      - glucose-weight-linear-analytics
     profiles:
       - local
       - production
@@ -691,8 +694,11 @@ volumes:
   timescaledb-glucose-rounded:
     name: "timescaledb-glucose-rounded-${PROFILE}"
     external: true
-  timescaledb-analytics:
-    name: "timescaledb-analytics-${PROFILE}"
+  timescaledb-glucose-mean-analytics:
+    name: "timescaledb-glucose-mean-analytics-${PROFILE}"
+    external: true
+  timescaledb-glucose-weight-linear-analytics:
+    name: "timescaledb-glucose-weight-linear-analytics-${PROFILE}"
     external: true
   recommendation-postgres:
     name: "recommendation-postgres-${PROFILE}"
