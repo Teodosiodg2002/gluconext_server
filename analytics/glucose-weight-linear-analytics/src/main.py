@@ -37,5 +37,5 @@ if __name__ == "__main__":
     listener_thread = threading.Thread(target=run_listener, daemon=True, args=(analytics_service,))
     listener_thread.start()
     
-    # Arranca el servidor FastAPI en el puerto 6010 (weight-linear-analytics)
+    # Arranca el servidor FastAPI en el puerto 6010 (glucose-weight-linear-analytics)
     uvicorn.run("main:app", host="0.0.0.0", port=6010, reload=False)

@@ -445,10 +445,10 @@ services:
       - local
       - production
 
-  timescaledb-weight-linear-analytics:
+  timescaledb-glucose-weight-linear-analytics:
     <<: *carp-base-config
-    container_name: "gluconext-timescaledb-weight-linear-analytics-${PROFILE}"
-    hostname: "gluconext-timescaledb-weight-linear-analytics-${PROFILE}"
+    container_name: "gluconext-timescaledb-glucose-weight-linear-analytics-${PROFILE}"
+    hostname: "gluconext-timescaledb-glucose-weight-linear-analytics-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
@@ -457,8 +457,8 @@ services:
     ports:
       - "5439:5432"
     volumes:
-      - timescaledb-weight-linear-analytics:/var/lib/postgresql/data
-      - ./deployment/postgres/init-weight-linear-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - timescaledb-glucose-weight-linear-analytics:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-weight-linear-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
     profiles:
       - local
       - production
@@ -491,18 +491,18 @@ services:
       - local
       - production
 
-  weight-linear-analytics:
+  glucose-weight-linear-analytics:
     <<: *carp-base-config
     build:
-      context: ../analytics/weight-linear-analytics
+      context: ../analytics/glucose-weight-linear-analytics
       dockerfile: Dockerfile
-    container_name: "gluconext-weight-linear-analytics-${PROFILE}"
-    image: "gluconext-weight-linear-analytics:${PROFILE}"
+    container_name: "gluconext-glucose-weight-linear-analytics-${PROFILE}"
+    image: "gluconext-glucose-weight-linear-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
       - DATA_SOURCE_API_HOST=data-api-composer
       - DATA_SOURCE_API_PORT=5120
-      - DB_HOST=timescaledb-weight-linear-analytics
+      - DB_HOST=timescaledb-glucose-weight-linear-analytics
       - DB_PORT=5432
       - DB_NAME=analytics
       - DB_USER=${ADMIN_USER}
@@ -511,7 +511,7 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - timescaledb-weight-linear-analytics
+      - timescaledb-glucose-weight-linear-analytics
       - rabbitmq
     profiles:
       - local
@@ -530,10 +530,10 @@ services:
       - "6030:6010"
     depends_on:
       - timescaledb-glucose-mean-analytics
-      - timescaledb-weight-linear-analytics
+      - timescaledb-glucose-weight-linear-analytics
       - rabbitmq
       - glucose-mean-analytics
-      - weight-linear-analytics
+      - glucose-weight-linear-analytics
     profiles:
       - local
       - production
@@ -697,8 +697,8 @@ volumes:
   timescaledb-glucose-mean-analytics:
     name: "timescaledb-glucose-mean-analytics-${PROFILE}"
     external: true
-  timescaledb-weight-linear-analytics:
-    name: "timescaledb-weight-linear-analytics-${PROFILE}"
+  timescaledb-glucose-weight-linear-analytics:
+    name: "timescaledb-glucose-weight-linear-analytics-${PROFILE}"
     external: true
   recommendation-postgres:
     name: "recommendation-postgres-${PROFILE}"
