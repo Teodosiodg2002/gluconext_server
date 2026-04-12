@@ -79,6 +79,9 @@ services:
       - "RABBITMQ_DEFAULT_PASS=${ADMIN_PASSWORD}"
     hostname: "rabbitmq-${PROFILE}"
     image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
     profiles:
       - production
       - local
@@ -127,14 +130,14 @@ services:
         - production
         - local
 
-  mirroring-state-postgres:
+  mirroring-postgres:
     <<: *carp-base-config
-    container_name: "gluconext-mirroring-state-postgres-${PROFILE}"
+    container_name: "gluconext-mirroring-postgres-${PROFILE}"
     environment:
       - "POSTGRES_USER=${ADMIN_USER}"
       - "POSTGRES_PASSWORD=${ADMIN_PASSWORD}"
-      - "POSTGRES_DB=mirroring_state"
-    hostname: "gluconext-mirroring-state-postgres-${PROFILE}"
+      - "POSTGRES_DB=mirroring"
+    hostname: "gluconext-mirroring-postgres-${PROFILE}"
     image: postgres:17
     ports:
       - "5438:5432"
@@ -142,8 +145,8 @@ services:
       - local
       - production
     volumes:
-      - mirroring-state:/var/lib/postgresql/data
-      - ./deployment/postgres/init-mirroring-state.sql:/docker-entrypoint-initdb.d/01-init.sql
+      - mirroring:/var/lib/postgresql/data
+      - ./deployment/postgres/init-mirroring.sql:/docker-entrypoint-initdb.d/01-init.sql
 
   carp-mirroring:
     <<: *carp-base-config
@@ -162,14 +165,14 @@ services:
       - RABBIT_HOST=rabbitmq
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
-      - STATE_DB_HOST=mirroring-state-postgres
-      - STATE_DB_PORT=5432
-      - STATE_DB_NAME=mirroring_state
-      - STATE_DB_USER=${ADMIN_USER}
-      - STATE_DB_PASSWORD=${ADMIN_PASSWORD}
+      - MIRRORING_DB_HOST=mirroring-postgres
+      - MIRRORING_DB_PORT=5432
+      - MIRRORING_DB_NAME=mirroring
+      - MIRRORING_DB_USER=${ADMIN_USER}
+      - MIRRORING_DB_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
       - carp-postgres
-      - mirroring-state-postgres
+      - mirroring-postgres
       - rabbitmq
     profiles:
       - local
@@ -712,5 +715,5 @@ volumes:
   prometheus:
     name: "prometheus-${PROFILE}"
     external: true
-  mirroring-state:
-    name: "mirroring-state-${PROFILE}"
+  mirroring:
+    name: "mirroring-${PROFILE}"
