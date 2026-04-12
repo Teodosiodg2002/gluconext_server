@@ -12,7 +12,7 @@ COPY src/ ./src/
 
 # Healthcheck: comprobar conectividad a la BD de estado (mismas vars que en runtime)
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD python -c "import os, psycopg2; psycopg2.connect(host=os.environ['STATE_DB_HOST'], port=os.environ.get('STATE_DB_PORT','5432'), dbname=os.environ.get('STATE_DB_NAME','mirroring_state'), user=os.environ['STATE_DB_USER'], password=os.environ['STATE_DB_PASSWORD'], connect_timeout=3).close()" || exit 1
+    CMD python -c "import os, psycopg2; psycopg2.connect(host=os.environ['MIRRORING_DB_HOST'], port=os.environ.get('MIRRORING_DB_PORT','5432'), dbname=os.environ.get('MIRRORING_DB_NAME','mirroring'), user=os.environ['MIRRORING_DB_USER'], password=os.environ['MIRRORING_DB_PASSWORD'], connect_timeout=3).close()" || exit 1
 
 # Ejecutar
 CMD ["python", "src/main.py"]
