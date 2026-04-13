@@ -1,8 +1,8 @@
-from __future__ import annotations
-
 from sqlalchemy import select
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import DBAPIError, OperationalError
 
+from mirroring.domain.exceptions import MirroringStoreUnavailable
 from mirroring.domain.model.data_sequence import DataSequence
 from mirroring.domain.repository.data_sequence_repository import IDataSequenceRepository
 from mirroring.infrastructure.out.entity.data_stream_ids_entity import DataStreamIdsEntity
@@ -42,10 +42,15 @@ class PostgresDataSequenceRepository(IDataSequenceRepository):
         self._engine = engine
 
     def fetch(self, last_sequence_id: int) -> list[DataSequence]:
-        stmt = _data_stream_sequence_select_stmt(last_sequence_id)
-        with self._engine.connect() as conn:
-            rows = conn.execute(stmt).mappings().all()
-        return [_row_to_domain(row) for row in rows]
+        try:
+            stmt = _data_stream_sequence_select_stmt(last_sequence_id)
+            with self._engine.connect() as conn:
+                rows = conn.execute(stmt).mappings().all()
+            return [_row_to_domain(row) for row in rows]
+        except (OperationalError, DBAPIError) as exc:
+            raise MirroringStoreUnavailable(
+                "Error al leer secuencias desde Postgres CARP"
+            ) from exc
 
 def _row_to_domain(row) -> DataSequence:
     sequence_id = row["sequence_id"]

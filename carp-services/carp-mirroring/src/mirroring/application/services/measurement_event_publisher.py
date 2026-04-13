@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import Protocol
 from mirroring.domain.model.measurement_event import MeasurementEvent
 
