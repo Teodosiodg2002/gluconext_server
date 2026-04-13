@@ -163,6 +163,7 @@ services:
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=5672
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
       - MIRRORING_DB_HOST=mirroring-postgres
