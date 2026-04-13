@@ -1,6 +1,6 @@
 from pydantic_settings import BaseSettings
 
-class DatabaseSettings(BaseSettings):
+class CarpDatabaseSettings(BaseSettings):
     db_user: str
     db_password: str
     db_host: str
