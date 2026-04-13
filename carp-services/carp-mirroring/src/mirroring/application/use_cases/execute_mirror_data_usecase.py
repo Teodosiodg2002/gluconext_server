@@ -1,8 +1,7 @@
-from mirroring.domain.model.measurement_event import MeasurementEvent
 from mirroring.domain.repository.mirroring_repository import IMirroringRepository
 from mirroring.domain.repository.data_sequence_repository import IDataSequenceRepository
 from mirroring.domain.services.measurement_extractor_service import MeasurementExtractorService
-from mirroring.application.services import MeasurementEventPublisher
+from mirroring.application.services import MeasurementEventPublisherService
 import logging
 
 logger = logging.getLogger(__name__)
@@ -14,7 +13,7 @@ class ExecuteMirrorDataUseCase:
 
     def __init__(
         self,
-        event_publisher: MeasurementEventPublisher,
+        event_publisher: MeasurementEventPublisherService,
         mirroring_repository: IMirroringRepository,
         data_sequence_repository: IDataSequenceRepository
     ) -> None:
@@ -30,17 +29,10 @@ class ExecuteMirrorDataUseCase:
         if not new_data_sequences or len(new_data_sequences) == 0:
             return
         
-        events = []
+        measurements = []
         for data_sequence in new_data_sequences:
-            
-            measurements = MeasurementExtractorService().extract_measurements(data_sequence)
+            measurements.extend(MeasurementExtractorService().extract_measurements(data_sequence))
 
-            for measurement in measurements:
-                events.append(MeasurementEvent(
-                    source_id=data_sequence.sequence_id,
-                    measurement=measurement,
-                ))
-        
-        self._event_publisher.publish(events)
+        self._event_publisher.publish(measurements)
         self._mirroring_repository.save_data_sequences(new_data_sequences)
         logger.debug("%s data sequences saved", len(new_data_sequences))

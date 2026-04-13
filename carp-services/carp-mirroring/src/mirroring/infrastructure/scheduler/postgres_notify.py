@@ -1,5 +1,6 @@
 import logging
 import select as select_stdlib
+from typing import Any
 from urllib.parse import quote_plus
 
 import psycopg2
@@ -34,6 +35,17 @@ def connect_db(settings: CarpDatabaseSettings):
         raise SourcePostgresUnavailable(
             "No se pudo conectar a Postgres CARP (LISTEN)"
         ) from exc
+
+
+def ensure_listen_connection(
+    settings: CarpDatabaseSettings, conn: Any | None
+) -> Any:
+    """Reutiliza la sesión si sigue abierta; si no, conecta y ejecuta LISTEN."""
+    if conn is not None and not conn.closed:
+        return conn
+    new_conn = connect_db(settings)
+    listen_table_changes(new_conn)
+    return new_conn
 
 
 def wait_for_notify(conn) -> None:

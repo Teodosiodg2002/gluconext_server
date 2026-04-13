@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from mirroring.domain.model.data_sequence import DataSequence
+from mirroring.domain.model import DataSequence
 
 class IDataSequenceRepository(ABC):
     @abstractmethod

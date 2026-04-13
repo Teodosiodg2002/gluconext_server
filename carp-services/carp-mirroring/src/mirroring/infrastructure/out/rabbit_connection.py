@@ -6,7 +6,6 @@ from mirroring.infrastructure.out.config import RabbitMQSettings
 
 logger = logging.getLogger(__name__)
 
-RABBIT_AMQP_PORT = 5672
 MAX_RETRIES = 5
 
 
@@ -20,7 +19,7 @@ def connect(
             )
             params = pika.ConnectionParameters(
                 host=settings.rabbit_host,
-                port=RABBIT_AMQP_PORT,
+                port=settings.rabbit_port,
                 credentials=credentials,
                 heartbeat=600,
                 connection_attempts=5,
@@ -32,7 +31,11 @@ def connect(
             channel.exchange_declare(
                 exchange=settings.exchange_name, exchange_type="topic", durable=True
             )
-            logger.info("rabbitmq connected host=%s", settings.rabbit_host)
+            logger.info(
+                "rabbitmq connected host=%s port=%s",
+                settings.rabbit_host,
+                settings.rabbit_port,
+            )
             return connection, channel
         except Exception as e:
             logger.warning(

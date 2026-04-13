@@ -3,6 +3,7 @@ from typing import Any, Literal
 
 @dataclass(frozen=True)
 class Measurement:
+    source_id: int
     data_type: str
     patient_id: str
     study_id: str

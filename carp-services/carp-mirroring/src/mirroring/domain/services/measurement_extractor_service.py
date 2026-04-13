@@ -22,11 +22,10 @@ class MeasurementExtractorService:
                 dt_lower = data_type.lower()
                 if dt_lower == "unknown":
                     continue
-                if dt_lower == "glucose" and data.get("value") is None:
-                    continue
                 sensor_start_time = item.get("sensorStartTime")
                 out.append(
                     Measurement(
+                        source_id=data_sequence.sequence_id,
                         data_type=data_type,
                         patient_id=data_sequence.patient_id,
                         study_id=data_sequence.study_id,
@@ -36,7 +35,7 @@ class MeasurementExtractorService:
                 )
             except Exception as exception:
                 logger.error(
-                    "measurement extract sequence_id=%s: %s",
+                    "error extracting measurement from sequence_id=%s: %s",
                     data_sequence.sequence_id,
                     exception,
                 )

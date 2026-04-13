@@ -1,5 +1,6 @@
 import logging
 import time
+from sqlalchemy import create_engine
 
 from mirroring.application.use_cases import ExecuteMirrorDataUseCase
 from mirroring.domain.exceptions import (
@@ -8,27 +9,23 @@ from mirroring.domain.exceptions import (
     MirrorInfrastructureError,
     SourcePostgresUnavailable,
 )
-from mirroring.infrastructure.out.adapters import (
+from mirroring.infrastructure.out.repository import (
     PostgresDataSequenceRepository,
     PostgresMirroringRepository,
-    RabbitMeasurementEventPublisher,
 )
+from mirroring.infrastructure.out.services.rabbit_measurement_event_publish_service import (
+    RabbitMeasurementEventPublishService,
+)
+
 from mirroring.infrastructure.out.config.carp_database_settings import CarpDatabaseSettings
-from mirroring.infrastructure.out.config.mirroring_database_settings import (
-    MirroringDatabaseSettings,
-)
+from mirroring.infrastructure.out.config.mirroring_database_settings import MirroringDatabaseSettings
 from mirroring.infrastructure.out.config.rabbitmq_settings import RabbitMQSettings
-from mirroring.infrastructure.out.entity.mirrored_data_sequence_entity import (
-    Base as MirroringBase,
-)
 from mirroring.infrastructure.out.rabbit_channel_provider import RabbitChannelProvider
 import mirroring.infrastructure.scheduler.postgres_notify as pg
-from sqlalchemy import create_engine
 
 logger = logging.getLogger(__name__)
 
 SLEEP_TIME = 5
-
 
 def run_mirroring() -> None:
     database_settings = CarpDatabaseSettings()
@@ -37,13 +34,12 @@ def run_mirroring() -> None:
 
     carp_engine = create_engine(database_settings.database_url, pool_pre_ping=True)
     mirroring_engine = create_engine(mirroring_settings.mirroring_db_url, pool_pre_ping=True)
-    MirroringBase.metadata.create_all(mirroring_engine)
 
     mirroring_repository = PostgresMirroringRepository(mirroring_engine)
     data_sequence_repository = PostgresDataSequenceRepository(carp_engine)
 
     rabbit_channel_provider = RabbitChannelProvider(rabbit_settings)
-    event_publisher = RabbitMeasurementEventPublisher(
+    event_publisher = RabbitMeasurementEventPublishService(
         rabbit_channel_provider, rabbit_settings
     )
     execute_mirror_data_use_case = ExecuteMirrorDataUseCase(
@@ -59,15 +55,7 @@ def run_mirroring() -> None:
     try:
         while True:
             try:
-                if not conn or conn.closed:
-                    conn = pg.connect_db(database_settings)
-                    if conn:
-                        pg.listen_table_changes(conn)
-
-                if not conn:
-                    time.sleep(SLEEP_TIME)
-                    continue
-
+                conn = pg.ensure_listen_connection(database_settings, conn)
                 pg.wait_for_notify(conn)
                 execute_mirror_data_use_case.execute()
 
@@ -96,3 +84,5 @@ def run_mirroring() -> None:
                 raise
     finally:
         rabbit_channel_provider.close()
+        carp_engine.dispose()
+        mirroring_engine.dispose()

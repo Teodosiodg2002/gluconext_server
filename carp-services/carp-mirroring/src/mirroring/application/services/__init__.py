@@ -1,7 +1,7 @@
-from mirroring.application.services.measurement_event_publisher import (
-    MeasurementEventPublisher
+from mirroring.application.services.measurement_event_publisher_service import (
+    MeasurementEventPublisherService
 )
 
 __all__ = [
-    "MeasurementEventPublisher",
+    "MeasurementEventPublisherService",
 ]

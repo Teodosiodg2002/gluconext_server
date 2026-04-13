@@ -5,14 +5,15 @@ import pika
 import pika.exceptions
 from typing import Any
 
+from mirroring.application.services.measurement_event_publisher_service import MeasurementEventPublisherService
 from mirroring.domain.exceptions import MessagingUnavailable
-from mirroring.domain.model.measurement_event import MeasurementEvent
+from mirroring.domain.model.measurement import Measurement
 from mirroring.infrastructure.out.config import RabbitMQSettings
 from mirroring.infrastructure.out.rabbit_channel_provider import RabbitChannelProvider
 
 logger = logging.getLogger(__name__)
 
-class RabbitMeasurementEventPublisher:
+class RabbitMeasurementEventPublishService (MeasurementEventPublisherService):
     """Publica en RabbitMQ los eventos de medición (lista de MeasurementEvent de aplicación)."""
 
     def __init__(
@@ -21,7 +22,7 @@ class RabbitMeasurementEventPublisher:
         self._channel_provider = channel_provider
         self._settings = settings
 
-    def publish(self, events: list[MeasurementEvent]) -> None:
+    def publish(self, events: list[Measurement]) -> None:
         try:
             channel = self._channel_provider.get_channel()
             for ev in events:
@@ -37,12 +38,11 @@ class RabbitMeasurementEventPublisher:
                 "Error AMQP al publicar eventos de medición"
             ) from exc
 
-    def _measurement_event_to_payload(self, ev: MeasurementEvent) -> dict[str, Any]:
-        m = ev.measurement
+    def _measurement_event_to_payload(self, m: Measurement) -> dict[str, Any]:
         dt = m.data_type.lower()
 
         event_id = hashlib.sha256(
-            f"{ev.source_id}|{m.measured_at}|{m.data_type}".encode()
+            f"{m.source_id}|{m.measured_at}|{m.data_type}".encode()
         ).hexdigest()
 
         return {
@@ -51,7 +51,7 @@ class RabbitMeasurementEventPublisher:
             "patient_id": m.patient_id,
             "study_id": m.study_id,
             "measured_at": m.measured_at,
-            "source_id": ev.source_id,
+            "source_id": m.source_id,
             "event_id": event_id,
             "payload": m.data,
         }
