@@ -23,8 +23,8 @@ class RecommendationService:
         if not message.study_id or not message.patient_id:
             raise ValueError("Missing study_id or patient_id in message")
 
-        if message.predicted_value > THRESHOLD_LOW and message.predicted_value < THRESHOLD_HIGH:
-           return
+        #if message.predicted_value > THRESHOLD_LOW and message.predicted_value < THRESHOLD_HIGH:
+        #   return
 
         recommendation_text = _recommendation_from_value(message.predicted_value)
 
@@ -33,7 +33,7 @@ class RecommendationService:
             patient_id=message.patient_id,
             analytic_id=message.analytic_id,
             predicted_value=message.predicted_value,
-            recommendation_text=recommendation_text,
+            recommendation_text=recommendation_text
         )
         
         self.recommendation_repository.save(record)
