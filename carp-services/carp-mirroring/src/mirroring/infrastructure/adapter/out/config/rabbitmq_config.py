@@ -1,6 +1,7 @@
 from pydantic_settings import BaseSettings
 
-class RabbitMQSettings(BaseSettings):   
+
+class RabbitMQConfig(BaseSettings):
     rabbit_host: str
     rabbit_port: int
     rabbit_user: str

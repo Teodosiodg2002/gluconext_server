@@ -5,9 +5,9 @@ from sqlalchemy.exc import DBAPIError, OperationalError
 from mirroring.domain.exceptions import MirroringStoreUnavailable
 from mirroring.domain.model import DataSequence
 from mirroring.domain.repository import IDataSequenceRepository
-from mirroring.infrastructure.out.entity import DataStreamIdsEntity
-from mirroring.infrastructure.out.entity import DataStreamSequenceEntity
-from mirroring.infrastructure.out.entity import ParticipantGroupEntity
+from mirroring.infrastructure.adapter.out.entity import DataStreamIdsEntity
+from mirroring.infrastructure.adapter.out.entity import DataStreamSequenceEntity
+from mirroring.infrastructure.adapter.out.entity import ParticipantGroupEntity
 
 _BATCH_SIZE = 500
 

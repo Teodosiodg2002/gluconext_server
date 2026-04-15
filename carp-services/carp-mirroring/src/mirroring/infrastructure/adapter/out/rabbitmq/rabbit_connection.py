@@ -2,7 +2,7 @@ import logging
 
 import pika
 
-from mirroring.infrastructure.out.config import RabbitMQSettings
+from mirroring.infrastructure.adapter.out.config import RabbitMQConfig
 
 logger = logging.getLogger(__name__)
 
@@ -10,16 +10,16 @@ MAX_RETRIES = 5
 
 
 def connect(
-    settings: RabbitMQSettings, *, max_retries: int = MAX_RETRIES
+    config: RabbitMQConfig, *, max_retries: int = MAX_RETRIES
 ) -> tuple[pika.BlockingConnection | None, pika.channel.Channel | None]:
     for attempt in range(max_retries):
         try:
             credentials = pika.PlainCredentials(
-                settings.rabbit_user, settings.rabbit_password
+                config.rabbit_user, config.rabbit_password
             )
             params = pika.ConnectionParameters(
-                host=settings.rabbit_host,
-                port=settings.rabbit_port,
+                host=config.rabbit_host,
+                port=config.rabbit_port,
                 credentials=credentials,
                 heartbeat=600,
                 connection_attempts=5,
@@ -29,12 +29,12 @@ def connect(
             channel = connection.channel()
             channel.confirm_delivery()
             channel.exchange_declare(
-                exchange=settings.exchange_name, exchange_type="topic", durable=True
+                exchange=config.exchange_name, exchange_type="topic", durable=True
             )
             logger.info(
                 "rabbitmq connected host=%s port=%s",
-                settings.rabbit_host,
-                settings.rabbit_port,
+                config.rabbit_host,
+                config.rabbit_port,
             )
             return connection, channel
         except Exception as e:

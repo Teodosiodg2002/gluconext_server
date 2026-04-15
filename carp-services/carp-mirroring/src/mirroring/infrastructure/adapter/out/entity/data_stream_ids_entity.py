@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String
 
-from mirroring.infrastructure.out.entity.carp_entity_base import CarpEntityBase
+from mirroring.infrastructure.adapter.out.entity.carp_entity_base import CarpEntityBase
 
 
 class DataStreamIdsEntity(CarpEntityBase):

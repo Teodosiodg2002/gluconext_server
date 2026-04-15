@@ -4,8 +4,8 @@ from typing import Any
 import pika
 
 from mirroring.domain.exceptions import MessagingUnavailable
-from mirroring.infrastructure.out.config import RabbitMQSettings
-from mirroring.infrastructure.out.rabbit_connection import connect as rabbit_connect
+from mirroring.infrastructure.adapter.out.config import RabbitMQConfig
+from mirroring.infrastructure.adapter.out.rabbitmq.rabbit_connection import connect as rabbit_connect
 
 logger = logging.getLogger(__name__)
 
@@ -13,15 +13,15 @@ logger = logging.getLogger(__name__)
 class RabbitChannelProvider:
     """Mantiene conexión/canal Pika y devuelve un canal listo para publicar."""
 
-    def __init__(self, settings: RabbitMQSettings) -> None:
-        self._settings = settings
+    def __init__(self, config: RabbitMQConfig) -> None:
+        self._config = config
         self._connection: pika.BlockingConnection | None = None
         self._channel: Any = None
 
     def get_channel(self) -> pika.channel.Channel:
         if self._needs_reconnect():
             self._close_connection_quietly()
-            self._connection, self._channel = rabbit_connect(self._settings)
+            self._connection, self._channel = rabbit_connect(self._config)
         if self._channel is None:
             raise MessagingUnavailable(
                 "RabbitMQ: no hay canal disponible tras reconectar"

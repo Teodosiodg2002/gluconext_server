@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from mirroring.domain.exceptions import MirroringStoreUnavailable
 from mirroring.domain.model.data_sequence import DataSequence
 from mirroring.domain.repository.mirroring_repository import IMirroringRepository
-from mirroring.infrastructure.out.entity.mirrored_data_sequence_entity import MirroredDataSequenceEntity
+from mirroring.infrastructure.adapter.out.entity.mirrored_data_sequence_entity import MirroredDataSequenceEntity
 
 
 class PostgresMirroringRepository(IMirroringRepository):

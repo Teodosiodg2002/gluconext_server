@@ -13,7 +13,6 @@ logger = logging.getLogger(__name__)
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(line_buffering=True)
     try:
         run_mirroring()
     except KeyboardInterrupt:

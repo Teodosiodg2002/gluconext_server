@@ -8,8 +8,8 @@ from typing import Any
 from mirroring.application.services.measurement_event_publisher_service import MeasurementEventPublisherService
 from mirroring.domain.exceptions import MessagingUnavailable
 from mirroring.domain.model.measurement import Measurement
-from mirroring.infrastructure.out.config import RabbitMQSettings
-from mirroring.infrastructure.out.rabbit_channel_provider import RabbitChannelProvider
+from mirroring.infrastructure.adapter.out.config import RabbitMQConfig
+from mirroring.infrastructure.adapter.out.rabbitmq.rabbit_channel_provider import RabbitChannelProvider
 
 logger = logging.getLogger(__name__)
 
@@ -17,10 +17,10 @@ class RabbitMeasurementEventPublishService (MeasurementEventPublisherService):
     """Publica en RabbitMQ los eventos de medición (lista de MeasurementEvent de aplicación)."""
 
     def __init__(
-        self, channel_provider: RabbitChannelProvider, settings: RabbitMQSettings
+        self, channel_provider: RabbitChannelProvider, config: RabbitMQConfig
     ) -> None:
         self._channel_provider = channel_provider
-        self._settings = settings
+        self._config = config
 
     def publish(self, events: list[Measurement]) -> None:
         try:
@@ -28,7 +28,7 @@ class RabbitMeasurementEventPublishService (MeasurementEventPublisherService):
             for ev in events:
                 body = self._measurement_event_to_payload(ev)
                 channel.basic_publish(
-                    exchange=self._settings.exchange_name,
+                    exchange=self._config.exchange_name,
                     routing_key=self._routing_key(body),
                     body=json.dumps(body),
                     properties=pika.BasicProperties(delivery_mode=2),

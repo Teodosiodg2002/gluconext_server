@@ -1,5 +1,5 @@
 from mirroring.domain.model.data_sequence import DataSequence
-from mirroring.infrastructure.out.entity.mirrored_data_sequence_entity import MirroredDataSequenceEntity
+from mirroring.infrastructure.adapter.out.entity.mirrored_data_sequence_entity import MirroredDataSequenceEntity
 
 class MirroredDataSequenceEntityMapper:
     def to_model(self, entity: MirroredDataSequenceEntity) -> DataSequence:

@@ -1,7 +1,7 @@
 from sqlalchemy import Column, DateTime, Integer, String
 from sqlalchemy.dialects.postgresql import JSONB
 
-from mirroring.infrastructure.out.entity.carp_entity_base import CarpEntityBase
+from mirroring.infrastructure.adapter.out.entity.carp_entity_base import CarpEntityBase
 
 
 class DataStreamSequenceEntity(CarpEntityBase):

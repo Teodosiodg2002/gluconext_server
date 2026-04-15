@@ -1,7 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class MirroringDatabaseSettings(BaseSettings):
+class MirroringDatabaseConfig(BaseSettings):
     """Conexión a la PostgreSQL de mirroring"""
 
     model_config = SettingsConfigDict(extra="ignore")
