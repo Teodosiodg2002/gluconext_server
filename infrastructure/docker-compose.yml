@@ -55,7 +55,6 @@ services:
     environment:
       - "SPRING_PROFILES_ACTIVE=${PROFILE}"
       - "JAVA_OPTS=-Xmx1g -Xms1g -XX:MaxPermSize=512m"
-      # Hosts = nombres de servicio en la red Docker (coinciden con este compose).
       - PG_HOST=carp-postgres
       - RABBIT_HOST=rabbitmq
     env_file:
@@ -89,6 +88,11 @@ services:
       - rabbitmq:/var/lib/rabbitmq/data
       - ./deployment/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
       - ./deployment/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins
+    healthcheck:
+      test: rabbitmq-diagnostics check_port_connectivity
+      interval: 30s
+      timeout: 30s
+      retries: 10
 
   carp-postgres: &postgres
     <<: *carp-base-config
@@ -172,9 +176,12 @@ services:
       - MIRRORING_DB_USER=${ADMIN_USER}
       - MIRRORING_DB_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - carp-postgres
-      - mirroring-postgres
-      - rabbitmq
+      carp-postgres:
+        condition: service_started
+      mirroring-postgres:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
@@ -217,11 +224,14 @@ services:
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=5672
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - timescaledb-glucose
-      - rabbitmq
+      timescaledb-glucose:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
@@ -259,11 +269,14 @@ services:
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=5672
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - timescaledb-glucose-rounded
-      - rabbitmq
+      timescaledb-glucose-rounded:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
@@ -301,11 +314,14 @@ services:
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=${RABBIT_PORT}
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - timescaledb-step
-      - rabbitmq
+      timescaledb-step:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
@@ -476,21 +492,24 @@ services:
     image: "gluconext-glucose-mean-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
-      - DATA_SOURCE_API_HOST=data-api-composer
-      - DATA_SOURCE_API_PORT=5120
+      - DATA_API_COMPOSER_HOST=data-api-composer
+      - DATA_API_COMPOSER_PORT=5120
       - DB_HOST=timescaledb-glucose-mean-analytics
       - DB_PORT=5432
       - DB_NAME=analytics
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=5672
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     ports:
       - "6020:6010"
     depends_on:
-      - timescaledb-glucose-mean-analytics
-      - rabbitmq
+      timescaledb-glucose-mean-analytics:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
@@ -504,19 +523,22 @@ services:
     image: "gluconext-glucose-weight-linear-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
-      - DATA_SOURCE_API_HOST=data-api-composer
-      - DATA_SOURCE_API_PORT=5120
+      - DATA_API_COMPOSER_HOST=data-api-composer
+      - DATA_API_COMPOSER_PORT=5120
       - DB_HOST=timescaledb-glucose-weight-linear-analytics
       - DB_PORT=5432
       - DB_NAME=analytics
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=5672
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      - timescaledb-glucose-weight-linear-analytics
-      - rabbitmq
+      timescaledb-glucose-weight-linear-analytics:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
@@ -533,11 +555,16 @@ services:
     ports:
       - "6030:6010"
     depends_on:
-      - timescaledb-glucose-mean-analytics
-      - timescaledb-glucose-weight-linear-analytics
-      - rabbitmq
-      - glucose-mean-analytics
-      - glucose-weight-linear-analytics
+      timescaledb-glucose-mean-analytics:
+        condition: service_started
+      timescaledb-glucose-weight-linear-analytics:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      glucose-mean-analytics:
+        condition: service_started
+      glucose-weight-linear-analytics:
+        condition: service_started
     profiles:
       - local
       - production
@@ -575,13 +602,16 @@ services:
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
       - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=5672
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     ports:
       - "6021:6011"
     depends_on:
-      - recommendation-postgres
-      - rabbitmq
+      recommendation-postgres:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
     profiles:
       - local
       - production
