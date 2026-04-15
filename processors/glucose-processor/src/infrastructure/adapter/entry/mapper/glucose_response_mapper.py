@@ -15,5 +15,7 @@ class GlucoseResponseMapper:
             patient_id=record.patient_id,
             study_id=record.study_id,
             glucose_value=record.glucose_value,
+            unit=record.unit,
             measured_at=measured_at_ms,
+            data_type="glucose",
         )
