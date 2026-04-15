@@ -11,6 +11,8 @@ Microservicio que **sincroniza secuencias de datos del stream CARP** (PostgreSQL
 
 Así el mirroring actúa como **puente near-real-time** entre el almacén operativo CARP y consumidores downstream (colas/procesadores) sin sondeo constante agresivo a toda la tabla.
 
+![Diagrama de secuencia Mirroring](./doc/diagram.png)
+
 ## Requisitos en PostgreSQL (CARP)
 
 Debe existir la infraestructura que emita `NOTIFY` en el canal esperado por el servicio:
@@ -32,7 +34,7 @@ Implementación: **SQLAlchemy 2** (motores separados para CARP y mirroring), **p
 
 ## Variables de entorno
 
-Pydantic Settings lee variables de entorno con los nombres de campo en mayúsculas (convención habitual).
+Las clases `CarpDatabaseConfig`, `MirroringDatabaseConfig` y `RabbitMQConfig` (pydantic-settings / `BaseSettings`) leen variables de entorno con los nombres de campo en mayúsculas (convención habitual).
 
 ### Base CARP (origen)
 
@@ -59,7 +61,7 @@ Pydantic Settings lee variables de entorno con los nombres de campo en mayúscul
 | Variable | Descripción |
 |----------|-------------|
 | `RABBIT_HOST` | Host del broker |
-| `RABBIT_PORT` | Puerto AMQP (por defecto `5672`) |
+| `RABBIT_PORT` | Puerto AMQP |
 | `RABBIT_USER` | Usuario |
 | `RABBIT_PASSWORD` | Contraseña |
 | `EXCHANGE_NAME` | Nombre del exchange topic (por defecto `gluconext.events`) |
@@ -74,8 +76,6 @@ export MIRRORING_DB_HOST=... MIRRORING_DB_USER=... MIRRORING_DB_PASSWORD=...
 export RABBIT_HOST=... RABBIT_USER=... RABBIT_PASSWORD=...
 python src/main.py
 ```
-
-Los logs van a **stdout**; el nivel por defecto incluye DEBUG en la aplicación e INFO en Pika.
 
 ## Docker
 
@@ -120,11 +120,12 @@ La **routing key** es el `data_type` en minúsculas; si faltara, se usa `unknown
 | **`mirroring/domain/exceptions`** | Errores de dominio usados por el scheduler para reintentos y logging. |
 | **`mirroring/application/use_cases`** | `ExecuteMirrorDataUseCase`: orquesta repositorios, extrae mediciones y delega la publicación. |
 | **`mirroring/application/services`** | `MeasurementEventPublisherService`: contrato de aplicación para publicar lista de `Measurement` (implementado en infraestructura). |
-| **`mirroring/infrastructure/out/repository`** | `PostgresDataSequenceRepository`, `PostgresMirroringRepository` (SQLAlchemy sobre CARP y BD mirroring). |
-| **`mirroring/infrastructure/out/services`** | `RabbitMeasurementEventPublishService`: implementación RabbitMQ del publicador de mediciones. |
-| **`mirroring/infrastructure/out`** | Además: `config/`, `entity/`, `mapper/`, `rabbit_connection`, `rabbit_channel_provider`. |
-| **`mirroring/infrastructure/scheduler`** | `run_mirroring()`: compone settings, motores, repositorios, publicador y bucle `LISTEN`/`NOTIFY`. |
+| **`mirroring/infrastructure/adapter/out/repository`** | `PostgresDataSequenceRepository`, `PostgresMirroringRepository` (SQLAlchemy sobre CARP y BD mirroring). |
+| **`mirroring/infrastructure/adapter/out/services`** | `RabbitMeasurementEventPublishService`: implementación RabbitMQ del publicador de mediciones. |
+| **`mirroring/infrastructure/adapter/out/rabbitmq`** | `rabbit_connection` (`connect`: abre `BlockingConnection`, canal con `confirm_delivery`, reintentos); `rabbit_channel_provider` (`RabbitChannelProvider`: mantiene conexión/canal y reconecta ante cierre). |
+| **`mirroring/infrastructure/adapter/out`** | Además: `config/` (`carp_database_config`, `mirroring_database_config`, `rabbitmq_config`), `entity/`, `mapper/`. |
+| **`mirroring/infrastructure/scheduler`** | `scheduler.run_mirroring()`: compone config, motores, repositorios, publicador y bucle principal; `postgres_notify` para conexión psycopg2, `LISTEN` y espera con `select`. |
 
 El punto de entrada es `src/main.py`, que invoca `run_mirroring()`.
 
-Para el tamaño de lote de lectura y el SQL de joins, revisa `infrastructure/out/repository/postgres_data_sequence_repository.py`; el esquema ORM está en `infrastructure/out/entity/`.
+Para el SQL de joins en la base de datos de carp, revisa `mirroring/infrastructure/adapter/out/repository/postgres_data_sequence_repository.py`; el esquema ORM está en `mirroring/infrastructure/adapter/out/entity/`.

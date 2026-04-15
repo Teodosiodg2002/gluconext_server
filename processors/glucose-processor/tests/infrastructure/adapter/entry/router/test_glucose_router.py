@@ -32,7 +32,7 @@ def mock_repo():
 @pytest.fixture
 def api_client(mock_repo):
     app = FastAPI()
-    service = GlucoseService(mock_repo)
+    service = GlucoseService(mock_repo, Mock())
     app.include_router(create_router(service), prefix="/api")
     return TestClient(app)
 

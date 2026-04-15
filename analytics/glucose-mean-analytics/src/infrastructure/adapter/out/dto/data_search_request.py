@@ -3,7 +3,6 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 class DataSearchRequest(BaseModel):
     patient_id: str = Field(..., alias="patientId")
     study_id: str = Field(..., alias="studyId")

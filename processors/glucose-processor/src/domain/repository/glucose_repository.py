@@ -11,5 +11,5 @@ class IGlucoseRepository(ABC):
         pass # pragma: no cover
 
     @abstractmethod
-    def save(self, record: GlucoseRecord):
+    def save(self, record: GlucoseRecord) -> GlucoseRecord | None:
         pass # pragma: no cover

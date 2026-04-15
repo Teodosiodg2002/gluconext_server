@@ -8,4 +8,6 @@ class StepResponse(BaseModel):
     patient_id: str
     study_id: str
     step_count: int
+    unit: str
     measured_at: int
+    data_type: str

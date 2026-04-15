@@ -11,7 +11,7 @@ class StepMessageDtoMapper:
         return StepRecord(
             patient_id=message.patient_id,
             study_id=message.study_id,
-            step_count=message.value,
-            unit=message.unit,
+            step_count=message.payload.get("steps"),
+            unit=message.payload.get("unit"),
             measured_at=measured_at,
         )

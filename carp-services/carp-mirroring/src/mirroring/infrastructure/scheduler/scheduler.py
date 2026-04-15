@@ -9,18 +9,18 @@ from mirroring.domain.exceptions import (
     MirrorInfrastructureError,
     SourcePostgresUnavailable,
 )
-from mirroring.infrastructure.out.repository import (
+from mirroring.infrastructure.adapter.out.repository import (
     PostgresDataSequenceRepository,
     PostgresMirroringRepository,
 )
-from mirroring.infrastructure.out.services.rabbit_measurement_event_publish_service import (
+from mirroring.infrastructure.adapter.out.services.rabbit_measurement_event_publish_service import (
     RabbitMeasurementEventPublishService,
 )
 
-from mirroring.infrastructure.out.config.carp_database_settings import CarpDatabaseSettings
-from mirroring.infrastructure.out.config.mirroring_database_settings import MirroringDatabaseSettings
-from mirroring.infrastructure.out.config.rabbitmq_settings import RabbitMQSettings
-from mirroring.infrastructure.out.rabbit_channel_provider import RabbitChannelProvider
+from mirroring.infrastructure.adapter.out.config.carp_database_config import CarpDatabaseConfig
+from mirroring.infrastructure.adapter.out.config.mirroring_database_config import MirroringDatabaseConfig
+from mirroring.infrastructure.adapter.out.config.rabbitmq_config import RabbitMQConfig
+from mirroring.infrastructure.adapter.out.rabbitmq.rabbit_channel_provider import RabbitChannelProvider
 import mirroring.infrastructure.scheduler.postgres_notify as pg
 
 logger = logging.getLogger(__name__)
@@ -28,19 +28,19 @@ logger = logging.getLogger(__name__)
 SLEEP_TIME = 5
 
 def run_mirroring() -> None:
-    database_settings = CarpDatabaseSettings()
-    mirroring_settings = MirroringDatabaseSettings()
-    rabbit_settings = RabbitMQSettings()
+    database_config = CarpDatabaseConfig()
+    mirroring_config = MirroringDatabaseConfig()
+    rabbit_config = RabbitMQConfig()
 
-    carp_engine = create_engine(database_settings.database_url, pool_pre_ping=True)
-    mirroring_engine = create_engine(mirroring_settings.mirroring_db_url, pool_pre_ping=True)
+    carp_engine = create_engine(database_config.database_url, pool_pre_ping=True)
+    mirroring_engine = create_engine(mirroring_config.mirroring_db_url, pool_pre_ping=True)
 
     mirroring_repository = PostgresMirroringRepository(mirroring_engine)
     data_sequence_repository = PostgresDataSequenceRepository(carp_engine)
 
-    rabbit_channel_provider = RabbitChannelProvider(rabbit_settings)
+    rabbit_channel_provider = RabbitChannelProvider(rabbit_config)
     event_publisher = RabbitMeasurementEventPublishService(
-        rabbit_channel_provider, rabbit_settings
+        rabbit_channel_provider, rabbit_config
     )
     execute_mirror_data_use_case = ExecuteMirrorDataUseCase(
         event_publisher,
@@ -55,7 +55,7 @@ def run_mirroring() -> None:
     try:
         while True:
             try:
-                conn = pg.ensure_listen_connection(database_settings, conn)
+                conn = pg.ensure_listen_connection(database_config, conn)
                 pg.wait_for_notify(conn)
                 execute_mirror_data_use_case.execute()
 

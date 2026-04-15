@@ -12,7 +12,7 @@ class GlucoseMessageDtoMapper:
         return GlucoseRecord(
             patient_id=message.patient_id,
             study_id=message.study_id,
-            glucose_value=message.value,
-            unit=message.unit,
+            glucose_value=message.payload.get("value"),
+            unit=message.payload.get("unit"),
             measured_at=measured_at,
         )
