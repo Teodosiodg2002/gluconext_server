@@ -1,6 +1,6 @@
-"""Parámetros del modelo lineal (Keras) y predicción sobre 8 lecturas (x1 antigua → x8 reciente)."""
+"""Linear model parameters (Keras) and prediction over 8 readings (x1 oldest -> x8 latest)."""
 
-# Pesos y sesgo extraídos del modelo entrenado
+# Weights and bias extracted from the trained model
 LINEAR_WEIGHTS: tuple[float, ...] = (
     0.043323018,
     -0.042692296,
@@ -18,8 +18,8 @@ REQUIRED_READINGS = len(LINEAR_WEIGHTS)
 def predict_linear_glucose(historical_readings: list[float]) -> float:
     if len(historical_readings) != REQUIRED_READINGS:
         raise ValueError(
-            f"Se esperaban exactamente {REQUIRED_READINGS} lecturas, "
-            f"pero se recibieron {len(historical_readings)}."
+            f"Expected exactly {REQUIRED_READINGS} readings, "
+            f"but received {len(historical_readings)}."
         )
     raw = sum(w * x for w, x in zip(LINEAR_WEIGHTS, historical_readings)) + LINEAR_BIAS
     return round(raw, 2)
