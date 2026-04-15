@@ -8,11 +8,11 @@ class GlucoseEntityMapper:
     def to_model(self, entity: ProcessedGlucoseEntity) -> GlucoseRecord:
         return GlucoseRecord(
             id=entity.id,
-            patient_id=entity.patient_id,
-            study_id=entity.study_id,
+            patient_id=str(entity.patient_id),
+            study_id=str(entity.study_id),
             glucose_value=entity.glucose_value,
+            unit="mg/dL",
             measured_at=entity.measured_at,
-            processed_at=entity.processed_at,
         )
 
     def to_entity(self, record: GlucoseRecord) -> ProcessedGlucoseEntity:

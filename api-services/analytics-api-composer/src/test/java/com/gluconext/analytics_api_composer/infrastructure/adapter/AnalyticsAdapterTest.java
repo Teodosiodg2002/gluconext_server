@@ -52,7 +52,7 @@ class AnalyticsAdapterTest {
                 ]
                 """;
 
-            mockServer.expect(requestTo(BASE_URL + "/api/analytics"))
+            mockServer.expect(requestTo(BASE_URL + "/api/analytics-queries"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withSuccess(jsonResponse, APPLICATION_JSON));
 
@@ -87,7 +87,7 @@ class AnalyticsAdapterTest {
         @Test
         @DisplayName("cuando el servidor devuelve lista vacía, retorna lista vacía")
         void whenServerReturnsEmptyList_thenReturnsEmptyList() {
-            mockServer.expect(requestTo(BASE_URL + "/api/analytics"))
+            mockServer.expect(requestTo(BASE_URL + "/api/analytics-queries"))
                 .andRespond(withSuccess("[]", APPLICATION_JSON));
 
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
@@ -107,7 +107,7 @@ class AnalyticsAdapterTest {
         @DisplayName("cuando el servidor falla, lanza AnalyticsUnavailableException")
         void whenServerFails_thenThrowsAnalyticsUnavailableException() {
             // Arrange
-            mockServer.expect(requestTo(BASE_URL + "/api/analytics"))
+            mockServer.expect(requestTo(BASE_URL + "/api/analytics-queries"))
                 .andRespond(withServerError());
 
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(

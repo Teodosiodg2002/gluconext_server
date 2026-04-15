@@ -4,9 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -14,6 +12,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.gluconext.patientgateway.dto.RequestData;
 import com.gluconext.patientgateway.dto.RequestAnalytics;
+import com.gluconext.patientgateway.dto.RequestLatestRecommendation;
 import com.gluconext.patientgateway.dto.RequestRecommendations;
 
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
@@ -46,7 +45,7 @@ public class ApiController {
         this.webClient = WebClient.builder().exchangeStrategies(strategies).build();
     }
 
-    @PostMapping("/api/data/search")
+    @PostMapping("/api/data-queries")
     public Mono<Map<String, Object>> getData(
             @RequestBody RequestData requestData,
             @AuthenticationPrincipal JwtAuthenticationToken jwtToken) {
@@ -59,14 +58,14 @@ public class ApiController {
                 requestData.dataTypes()
         );
         return webClient.post()
-                .uri(dataApiComposerUrl + "/api/data/search")
+                .uri(dataApiComposerUrl + "/api/data-queries")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestWithAuth)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
-    @PostMapping("/api/analytics/search")
+    @PostMapping("/api/analytics-queries")
     public Mono<Map<String, Object>> getAnalytics(
             @RequestBody RequestAnalytics requestData,
             @AuthenticationPrincipal JwtAuthenticationToken jwtToken) {
@@ -78,35 +77,35 @@ public class ApiController {
                 requestData.endDate()
         );
         return webClient.post()
-                .uri(analyticsApiComposerUrl + "/api/analytics/search")
+                .uri(analyticsApiComposerUrl + "/api/analytics-queries")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestWithAuth)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
-    @GetMapping("/api/recommendation/latest")
+    @PostMapping("/api/recommendations-queries/latest")
     public Mono<Object> getLatestRecommendations(
-            @RequestParam String studyId,
+            @RequestBody RequestLatestRecommendation request,
             @AuthenticationPrincipal JwtAuthenticationToken jwtToken) {
         String patientId = jwtToken.getToken().getSubject();
         return webClient.post()
-                .uri(recommendationMicroserviceUrl + "/api/recommendation/latest")
+                .uri(recommendationMicroserviceUrl + "/api/recommendations-queries/latest")
                 .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(Map.of("studyId", studyId, "patientId", patientId))
+                .bodyValue(Map.of("studyId", request.studyId(), "patientId", patientId))
                 .retrieve()
                 .onStatus(HttpStatus.NOT_FOUND::equals, response ->
                         Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Recommendation not found")))
                 .bodyToMono(new ParameterizedTypeReference<Object>() {});
     }
 
-    @PostMapping("/api/recommendations/search")
+    @PostMapping("/api/recommendations-queries")
     public Mono<Map<String, Object>> getRecommendations(
             @RequestBody RequestRecommendations requestRecommendations,
             @AuthenticationPrincipal JwtAuthenticationToken jwtToken) {
         String patientId = jwtToken.getToken().getSubject();
         return webClient.post()
-                .uri(recommendationMicroserviceUrl + "/api/recommendations")
+                .uri(recommendationMicroserviceUrl + "/api/recommendations-queries")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestRecommendations)
                 .retrieve()

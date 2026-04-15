@@ -1,0 +1,36 @@
+import threading
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from application.service.step_service import StepService
+from infrastructure.adapter.entry.router.step_router import create_router
+from infrastructure.adapter.out.persistence.step_sqlalchemy_repository import (
+    StepSqlAlchemyRepository,
+)
+from infrastructure.scheduler.scheduler import run_step_scheduler
+from infrastructure.adapter.out.config.rabbitmq_config import RabbitMQConfig
+from infrastructure.adapter.out.rabbit.rabbit_channel_provider import RabbitChannelProvider
+from infrastructure.adapter.out.service.rabbit_processed_step_event_publisher_service import RabbitProcessedStepEventPublisherService
+
+def build_app() -> FastAPI:
+    
+    rabbit_config = RabbitMQConfig()
+    rabbit_channel_provider = RabbitChannelProvider(rabbit_config)
+    sqlalchemy_repository = StepSqlAlchemyRepository()
+    event_publisher = RabbitProcessedStepEventPublisherService(rabbit_channel_provider, rabbit_config)
+    service = StepService(sqlalchemy_repository, event_publisher)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        scheduler_thread = threading.Thread(
+            target=run_step_scheduler,
+            daemon=True,
+            args=(service,),
+        )
+        scheduler_thread.start()
+        yield
+
+    application = FastAPI(lifespan=lifespan)
+    application.include_router(create_router(service), prefix="/api")
+    return application

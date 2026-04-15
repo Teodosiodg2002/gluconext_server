@@ -1,5 +1,7 @@
 package com.gluconext.analytics_api_composer.infrastructure.adapter;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -11,6 +13,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import com.gluconext.analytics_api_composer.domain.exception.AnalyticsUnavailableException;
@@ -24,38 +27,61 @@ import com.gluconext.analytics_api_composer.infrastructure.dto.mapper.AnalyticsR
 
 @Component
 public class AnalyticsAdapter implements AnalyticsPort {
-    private final String baseUrl;
+    private final List<String> baseUrls;
     private final RestTemplate restTemplate;
 
     public AnalyticsAdapter(
-            @Value("${analytics.processor.base-url}") String baseUrl,
+            @Value("${analytics.processor.base-urls}") String baseUrlsCsv,
             RestTemplate restTemplate) {
-        this.baseUrl = baseUrl;
+        this.baseUrls = Arrays.stream(baseUrlsCsv.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
         this.restTemplate = restTemplate;
     }
-    
+
+    @Override
     public List<AnalyticRecord> getAnalytics(AnalyticsSearchCriteria criteria) {
-        String url = baseUrl + "/api/analytics";
+        List<AnalyticRecord> combined = new ArrayList<>();
+        Exception lastFailure = null;
+        for (String baseUrl : baseUrls) {
+            try {
+                combined.addAll(fetchOne(baseUrl, criteria));
+            } catch (HttpClientErrorException e) {
+                if (e.getStatusCode().value() == 404) {
+                    continue;
+                }
+                lastFailure = e;
+            } catch (Exception e) {
+                lastFailure = e;
+            }
+        }
+        if (combined.isEmpty() && lastFailure != null) {
+            throw new AnalyticsUnavailableException("analytics", lastFailure);
+        }
+        return combined;
+    }
+
+    private List<AnalyticRecord> fetchOne(String baseUrl, AnalyticsSearchCriteria criteria) {
+        String url = baseUrl + "/api/analytics-queries";
         AnalyticsRequest request = AnalyticsRequestMapper.fromCriteria(criteria);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         HttpEntity<AnalyticsRequest> requestEntity = new HttpEntity<>(request, headers);
-        try {
-            ResponseEntity<List<AnalyticsResponse>> response = restTemplate.exchange(
+        ResponseEntity<List<AnalyticsResponse>> response = restTemplate.exchange(
                 url,
                 HttpMethod.POST,
                 requestEntity,
                 new ParameterizedTypeReference<List<AnalyticsResponse>>() {}
-            );
+        );
 
-            List<AnalyticRecord> analyticsRecords = response.getBody().stream()
-            .map(AnalyticsRecordMapper::fromResponse)
-            .collect(Collectors.toList());
-
-            return analyticsRecords;
-        } catch (Exception e) {
-            throw new AnalyticsUnavailableException("analytics", e);
+        List<AnalyticsResponse> body = response.getBody();
+        if (body == null) {
+            return List.of();
         }
+        return body.stream()
+                .map(AnalyticsRecordMapper::fromResponse)
+                .collect(Collectors.toList());
     }
 }

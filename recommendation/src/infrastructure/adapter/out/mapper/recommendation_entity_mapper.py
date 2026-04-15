@@ -11,7 +11,7 @@ class RecommendationEntityMapper:
             analytic_id=entity.analytic_id,
             predicted_value=entity.predicted_value,
             recommendation_text=entity.recommendation_text,
-            created_at=entity.created_at,
+            created_at=entity.created_at
         )
 
     def to_entity(self, record: RecommendationRecord) -> RecommendationEntity:
@@ -20,6 +20,5 @@ class RecommendationEntityMapper:
             patient_id=record.patient_id,
             analytic_id=record.analytic_id,
             predicted_value=record.predicted_value,
-            recommendation_text=record.recommendation_text,
-            created_at=record.created_at,
+            recommendation_text=record.recommendation_text
         )

@@ -8,4 +8,6 @@ class GlucoseResponse(BaseModel):
     patient_id: str
     study_id: str
     glucose_value: float
-    measured_at: int  # timestamp en milisegundos
+    unit: str
+    measured_at: int
+    data_type: str

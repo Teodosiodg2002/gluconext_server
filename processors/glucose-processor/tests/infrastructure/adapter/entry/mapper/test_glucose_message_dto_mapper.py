@@ -1,18 +1,21 @@
 from datetime import datetime, timezone
 
-from infrastructure.adapter.entry.dto.glucose_message_dto import GlucoseMessageDto
-from infrastructure.adapter.entry.mapper.glucose_message_dto_mapper import GlucoseMessageDtoMapper
+from application.dto.glucose_message_dto import GlucoseMessageDto
+from application.mapper.glucose_message_dto_mapper import GlucoseMessageDtoMapper
 
 
 def test_to_model():
     # Arrange
     dto = GlucoseMessageDto(
+        data_type="glucose",
         patient_id="123",
         study_id="456",
-        glucose_mg_dl=120.5,
-        timestamp=int(
+        measured_at=int(
             datetime(2026, 3, 14, 10, 0, 0, tzinfo=timezone.utc).timestamp() * 1000
         ),
+        source_id=1,
+        event_id="evt-1",
+        payload={"value": 120.5, "unit": "mg/dL"},
     )
     # Act
     mapper = GlucoseMessageDtoMapper()
@@ -22,4 +25,5 @@ def test_to_model():
     assert record.patient_id == "123"
     assert record.study_id == "456"
     assert record.glucose_value == 120.5
+    assert record.unit == "mg/dL"
     assert record.measured_at == datetime(2026, 3, 14, 10, 0, 0)

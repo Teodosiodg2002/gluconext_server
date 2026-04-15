@@ -39,7 +39,7 @@ def test_post_recommendation_latest_returns_record(api_client, mock_repo):
     mock_repo.find_latest.return_value = record
 
     response = api_client.post(
-        "/api/recommendation/latest",
+        "/api/recommendations-queries/latest",
         json={"studyId": "456", "patientId": "123"},
     )
 
@@ -55,7 +55,7 @@ def test_post_recommendation_latest_returns_404_when_not_found(api_client, mock_
     mock_repo.find_latest.return_value = None
 
     response = api_client.post(
-        "/api/recommendation/latest",
+        "/api/recommendations-queries/latest",
         json={"studyId": "456", "patientId": "123"},
     )
 

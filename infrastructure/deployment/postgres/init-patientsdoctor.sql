@@ -1,12 +1,12 @@
 -- Esquema patient-doctor (relación asignación paciente–médico–estudio).
 CREATE TABLE IF NOT EXISTS patient_doctor (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    patient_id VARCHAR(36) NOT NULL,
-    doctor_id VARCHAR(36) NOT NULL,
-    study_id VARCHAR(36) NOT NULL,
-    study_name VARCHAR(255) NOT NULL,
-    created_at TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP NOT NULL,
+    patient_id UUID NOT NULL,
+    doctor_id UUID NOT NULL,
+    study_id UUID NOT NULL,
+    study_name TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT uq_patient_doctor_natural UNIQUE (patient_id, doctor_id, study_id)
 );
 

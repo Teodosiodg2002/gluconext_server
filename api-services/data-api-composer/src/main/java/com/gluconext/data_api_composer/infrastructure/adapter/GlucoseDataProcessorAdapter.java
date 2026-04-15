@@ -19,19 +19,22 @@ import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
 import com.gluconext.data_api_composer.domain.port.DataProcessorPort;
 import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorRequest;
 import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorResponse;
-import com.gluconext.data_api_composer.infrastructure.dto.mapper.GlucoseRecordMapper;
-import com.gluconext.data_api_composer.infrastructure.dto.mapper.GlucoseProcessorRequestMapper;
+import com.gluconext.data_api_composer.infrastructure.mapper.GlucoseProcessorRequestMapper;
+import com.gluconext.data_api_composer.infrastructure.mapper.GlucoseRecordMapper;
 
-@Component
+@Component(value = "glucoseDataProcessorAdapter")
 public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRecord> {
     private final String baseUrl;
     private final RestTemplate restTemplate;
+    private final GlucoseRecordMapper glucoseRecordMapper;
 
     public GlucoseDataProcessorAdapter(
             @Value("${glucose.processor.base-url}") String baseUrl,
-            RestTemplate restTemplate) {
+            RestTemplate restTemplate,
+            GlucoseRecordMapper glucoseRecordMapper) {
         this.baseUrl = baseUrl;
         this.restTemplate = restTemplate;
+        this.glucoseRecordMapper = glucoseRecordMapper;
     }
 
     
@@ -51,7 +54,7 @@ public class GlucoseDataProcessorAdapter implements DataProcessorPort<GlucoseRec
             );
 
             List<GlucoseRecord> glucoseRecords = response.getBody().stream()
-            .map(GlucoseRecordMapper::fromResponse)
+            .map(glucoseRecordMapper::fromResponse)
             .collect(Collectors.toList());
 
             return glucoseRecords;

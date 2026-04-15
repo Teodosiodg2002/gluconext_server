@@ -20,7 +20,7 @@ def mock_repo():
     measured_at_rounded = datetime(2025, 3, 14, 10, 0, 0)
     repo.fetch.return_value = [
         GlucoseRecord(
-            "123", "456", 100.0, measured_at, id=_RGID, measured_at_rounded=measured_at_rounded
+            "123", "456", 100.0, "mg/dL", measured_at, id=_RGID, measured_at_rounded=measured_at_rounded
         ),
     ]
     return repo
@@ -55,6 +55,8 @@ def test_post_data(api_client):
     assert len(data) == 1
     assert data[0]["patient_id"] == "123"
     assert data[0]["glucose_value"] == 100.0
+    assert data[0]["unit"] == "mg/dL"
+    assert data[0]["data_type"] == "glucose_rounded"
     assert "measured_at_rounded" in data[0]
 
 

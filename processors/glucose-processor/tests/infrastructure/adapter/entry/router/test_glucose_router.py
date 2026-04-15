@@ -21,6 +21,7 @@ def mock_repo():
             patient_id="123",
             study_id="456",
             glucose_value=100.0,
+            unit="mg/dL",
             measured_at=datetime(2025, 3, 14, 10, 0, 0),
             id=_GID,
         ),
@@ -31,7 +32,7 @@ def mock_repo():
 @pytest.fixture
 def api_client(mock_repo):
     app = FastAPI()
-    service = GlucoseService(mock_repo)
+    service = GlucoseService(mock_repo, Mock())
     app.include_router(create_router(service), prefix="/api")
     return TestClient(app)
 
@@ -45,6 +46,7 @@ def test_post_data(api_client, mock_repo):
             patient_id="123",
             study_id="456",
             glucose_value=100.0,
+            unit="mg/dL",
             measured_at=datetime(2025, 3, 14, 10, 0, 0),
             id=_GID,
         ),
@@ -66,7 +68,6 @@ def test_post_data(api_client, mock_repo):
     assert len(data) == 1
     assert data[0]["patient_id"] == "123"
     assert data[0]["glucose_value"] == 100.0
-
 
 def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
     mock_repo.fetch.return_value = []

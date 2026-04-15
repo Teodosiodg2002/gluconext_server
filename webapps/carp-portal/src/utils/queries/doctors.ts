@@ -22,7 +22,7 @@ export const useDoctors = () => {
   return useQuery<Doctor[], DoctorError>({
     queryKey: ['doctors'],
     queryFn: async () => {
-      const { data } = await patientsDoctorApi.get<Doctor[]>('/api/patient-doctor/doctors');
+      const { data } = await patientsDoctorApi.get<Doctor[]>('/api/doctors');
       return Array.isArray(data) ? data : [];
     },
   });
@@ -31,8 +31,16 @@ export const useDoctors = () => {
 export const useCreatePatientDoctor = () => {
   return useMutation({
     mutationFn: async (input: AssignPatientDoctorPayload) => {
-      const { data } = await patientsDoctorApi.post('/api/patient-doctor/patient-doctor', input);
-      return data;
+      const body = {
+        doctorId: input.doctorId,
+        studyId: input.studyId,
+        studyName: input.studyName,
+      };
+      await Promise.all(
+        input.patientIds.map((patientId) =>
+          patientsDoctorApi.post(`/api/patients/${patientId}/doctors`, body),
+        ),
+      );
     },
   });
 };

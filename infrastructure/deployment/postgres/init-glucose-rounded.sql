@@ -2,12 +2,13 @@ CREATE EXTENSION IF NOT EXISTS timescaledb;
 
 CREATE TABLE IF NOT EXISTS processed_glucose_rounded (
     id UUID NOT NULL DEFAULT gen_random_uuid(),
-    patient_id VARCHAR(255) NOT NULL,
-    study_id VARCHAR(255) NOT NULL,
+    patient_id UUID NOT NULL,
+    study_id UUID NOT NULL,
     glucose_value DOUBLE PRECISION NOT NULL,
-    measured_at TIMESTAMP NOT NULL,
-    measured_at_rounded TIMESTAMP NOT NULL,
-    processed_at TIMESTAMP NOT NULL
+    measured_at TIMESTAMPTZ NOT NULL,
+    measured_at_rounded TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 DO $$

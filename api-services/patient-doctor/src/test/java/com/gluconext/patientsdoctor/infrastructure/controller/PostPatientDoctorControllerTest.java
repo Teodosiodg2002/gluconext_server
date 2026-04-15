@@ -27,20 +27,19 @@ class PostPatientDoctorControllerTest {
 	private AssignPatientsToDoctorStudyUsecase assignPatientsToDoctorStudyUseCase;
 
 	@Test
-	@DisplayName("POST /api/patient-doctor/patient-doctor con body válido devuelve 200 y delega en el use case")
+	@DisplayName("POST /api/patients/{id}/doctors con body válido devuelve 200 y delega en el use case")
 	void postPatientDoctor_withValidBody_returns200AndDelegates() throws Exception {
 		// Arrange
 		String body = """
 			{
 				"doctorId": "123",
 				"studyId": "456",
-				"studyName": "Study 1",
-				"patientIds": ["101", "102"]
+				"studyName": "Study 1"
 			}
 			""";
 
 		// Act & Assert
-		mockMvc.perform(post("/api/patient-doctor/patient-doctor")
+		mockMvc.perform(post("/api/patients/{patientId}/doctors", "101")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk());
@@ -49,34 +48,33 @@ class PostPatientDoctorControllerTest {
 			eq("123"),
 			eq("456"),
 			eq("Study 1"),
-			eq(List.of("101", "102"))
+			eq(List.of("101"))
 		);
 	}
 
 	@Test
-	@DisplayName("POST /api/patient-doctor/patient-doctor con lista vacía de pacientes devuelve 200")
-	void postPatientDoctor_withEmptyPatientIds_returns200() throws Exception {
+	@DisplayName("POST /api/patients/{id}/doctors usa el id de path como único paciente")
+	void postPatientDoctor_pathPatientIdIsPassedToUsecase() throws Exception {
 		// Arrange
 		String body = """
 			{
-				"doctorId": "123",
-				"studyId": "456",
-				"studyName": "Study 1",
-				"patientIds": []
+				"doctorId": "doc-1",
+				"studyId": "study-1",
+				"studyName": "Other"
 			}
 			""";
 
 		// Act & Assert
-		mockMvc.perform(post("/api/patient-doctor/patient-doctor")
+		mockMvc.perform(post("/api/patients/{patientId}/doctors", "202")
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk());
 
 		verify(assignPatientsToDoctorStudyUseCase).assign(
-			eq("123"),
-			eq("456"),
-			eq("Study 1"),
-			eq(List.of())
+			eq("doc-1"),
+			eq("study-1"),
+			eq("Other"),
+			eq(List.of("202"))
 		);
 	}
 }

@@ -11,36 +11,33 @@ def test_step_record_correct_values():
         patient_id="123",
         study_id="456",
         step_count=8500,
+        unit="count",
         measured_at=datetime(2026, 3, 14, 10, 0, 0),
     )
     assert record.patient_id == "123"
     assert record.study_id == "456"
     assert record.step_count == 8500
+    assert record.unit == "count"
     assert record.measured_at == datetime(2026, 3, 14, 10, 0, 0)
-    assert record.processed_at is None
     assert record.id is None
 
 
 def test_step_record_to_dict():
+    measured_at = datetime(2026, 3, 14, 10, 0, 0)
     record = StepRecord(
-        id=_SID,
-        processed_at=datetime(2026, 3, 14, 10, 0, 1),
-        measured_at=datetime(2026, 3, 14, 10, 0, 0),
         patient_id="123",
         study_id="456",
         step_count=1000,
+        unit="count",
+        measured_at=measured_at,
+        id=_SID,
     )
-    assert record.to_dict() == {
+    result = record.to_dict()
+    assert result == {
         "id": str(_SID),
-        "processed_at": datetime(2026, 3, 14, 10, 0, 1)
-        .replace(tzinfo=timezone.utc)
-        .timestamp()
-        * 1000,
-        "measured_at": datetime(2026, 3, 14, 10, 0, 0)
-        .replace(tzinfo=timezone.utc)
-        .timestamp()
-        * 1000,
         "patient_id": "123",
         "study_id": "456",
         "step_count": 1000,
+        "unit": "count",
+        "measured_at": measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000,
     }

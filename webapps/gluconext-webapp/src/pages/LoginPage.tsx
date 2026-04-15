@@ -10,13 +10,12 @@ export const LoginPage = () => {
 
   const testApigateway = async () => {
     try {
-      const response = await fetch('http://192.168.1.141:9090/api/data/search', {
+      const response = await fetch('http://192.168.1.141:9090/api/data-queries', {
         headers: {
           Authorization: `Bearer ${getToken()}`,
         },
       });
       const data = await response.json();
-      alert(`API Gateway Response: ${data.message}`);
       setApiResponse(data.message);
     } catch (error) {
       alert(`Error connecting to API Gateway: ${error}`);

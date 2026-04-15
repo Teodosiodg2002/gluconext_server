@@ -19,8 +19,8 @@ import com.gluconext.data_api_composer.domain.model.StepRecord;
 import com.gluconext.data_api_composer.domain.port.DataProcessorPort;
 import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorRequest;
 import com.gluconext.data_api_composer.infrastructure.dto.StepProcessorResponse;
-import com.gluconext.data_api_composer.infrastructure.dto.mapper.StepRecordMapper;
-import com.gluconext.data_api_composer.infrastructure.dto.mapper.GlucoseProcessorRequestMapper;
+import com.gluconext.data_api_composer.infrastructure.mapper.GlucoseProcessorRequestMapper;
+import com.gluconext.data_api_composer.infrastructure.mapper.StepRecordMapper;
 
 @Component
 public class StepDataProcessorAdapter implements DataProcessorPort<StepRecord> {

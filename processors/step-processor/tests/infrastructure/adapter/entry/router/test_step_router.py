@@ -21,6 +21,7 @@ def mock_repo():
             patient_id="123",
             study_id="456",
             step_count=3000,
+            unit="count",
             measured_at=datetime(2025, 3, 14, 10, 0, 0),
             id=_SID,
         ),
@@ -44,6 +45,7 @@ def test_post_data(api_client, mock_repo):
             patient_id="123",
             study_id="456",
             step_count=3000,
+            unit="count",
             measured_at=datetime(2025, 3, 14, 10, 0, 0),
             id=_SID,
         ),
@@ -64,6 +66,8 @@ def test_post_data(api_client, mock_repo):
     assert len(data) == 1
     assert data[0]["patient_id"] == "123"
     assert data[0]["step_count"] == 3000
+    assert data[0]["unit"] == "count"
+    assert data[0]["data_type"] == "step"
 
 
 def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):

@@ -1,11 +1,12 @@
 CREATE TABLE IF NOT EXISTS recommendations (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    study_id VARCHAR(255) NOT NULL,
-    patient_id VARCHAR(255) NOT NULL,
+    study_id UUID NOT NULL,
+    patient_id UUID NOT NULL,
     analytic_id UUID,
-    predicted_value DOUBLE PRECISION NOT NULL,
-    recommendation_text VARCHAR(1024) NOT NULL,
-    created_at TIMESTAMP NOT NULL DEFAULT (NOW() AT TIME ZONE 'UTC')
+    predicted_value DOUBLE PRECISION,
+    recommendation_text TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS idx_recommendations_study_patient

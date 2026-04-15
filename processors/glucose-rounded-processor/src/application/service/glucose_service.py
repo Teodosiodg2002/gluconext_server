@@ -1,18 +1,24 @@
 import datetime
 from typing import List
 
+from application.service.processed_glucose_event_publisher_service import (
+    IProcessedGlucoseEventPublisherService,
+)
 from domain.model.criteria import Criteria
 from domain.model.glucose_record import GlucoseRecord
 from domain.repository.glucose_repository import IGlucoseRepository
-from domain.repository.processed_glucose_repository import IProcessedGlucoseRepository
 from domain.utils.constants import QUARTER_HOUR_SECONDS, SECONDS_PER_HOUR
 
-    
+
 class GlucoseService:
-    def __init__(self, repository: IGlucoseRepository, processed_glucose_repository: IProcessedGlucoseRepository):
+    def __init__(
+        self,
+        repository: IGlucoseRepository,
+        event_publisher: IProcessedGlucoseEventPublisherService,
+    ):
         self.repository = repository
-        self.processed_glucose_repository = processed_glucose_repository
-        
+        self.event_publisher = event_publisher
+
     def get_glucose_data(self, criteria: Criteria) -> List[GlucoseRecord]:
         records = self.repository.fetch(criteria)
         return records
@@ -21,19 +27,34 @@ class GlucoseService:
         record = self.round_glucose_data(record)
         saved = self.repository.save(record)
 
-        if (saved is not None):
-            self.processed_glucose_repository.publish(saved)
-            
+        if saved is not None:
+            print(f"Publishing saved record: {saved.to_dict()}")
+            self.event_publisher.publish(saved)
+
         return record
 
     def round_glucose_data(self, record: GlucoseRecord) -> GlucoseRecord:
-        total_seconds = (record.measured_at.minute * 60 + record.measured_at.second
-                        + record.measured_at.microsecond / 1000000)
-        rounded_seconds = round(total_seconds / QUARTER_HOUR_SECONDS) * QUARTER_HOUR_SECONDS
+        total_seconds = (
+            record.measured_at.minute * 60
+            + record.measured_at.second
+            + record.measured_at.microsecond / 1000000
+        )
+        rounded_seconds = (
+            round(total_seconds / QUARTER_HOUR_SECONDS) * QUARTER_HOUR_SECONDS
+        )
         base_time = record.measured_at.replace(minute=0, second=0, microsecond=0)
-        
+
         if rounded_seconds >= SECONDS_PER_HOUR:
             measured_at_rounded = base_time + datetime.timedelta(hours=1)
         else:
-            measured_at_rounded = base_time + datetime.timedelta(seconds=int(rounded_seconds))
-        return GlucoseRecord(patient_id=record.patient_id, study_id=record.study_id, glucose_value=record.glucose_value, measured_at=record.measured_at, measured_at_rounded=measured_at_rounded)
+            measured_at_rounded = base_time + datetime.timedelta(
+                seconds=int(rounded_seconds)
+            )
+        return GlucoseRecord(
+            patient_id=record.patient_id,
+            study_id=record.study_id,
+            glucose_value=record.glucose_value,
+            unit=record.unit,
+            measured_at=record.measured_at,
+            measured_at_rounded=measured_at_rounded,
+        )

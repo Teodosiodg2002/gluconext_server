@@ -15,6 +15,7 @@ def test_to_response():
         patient_id="123",
         study_id="456",
         step_count=9000,
+        unit="count",
         measured_at=measured_at,
         id=_SID,
     )
@@ -25,6 +26,8 @@ def test_to_response():
     assert response.patient_id == "123"
     assert response.study_id == "456"
     assert response.step_count == 9000
+    assert response.unit == "count"
+    assert response.data_type == "step"
     assert response.measured_at == int(
         measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
     )

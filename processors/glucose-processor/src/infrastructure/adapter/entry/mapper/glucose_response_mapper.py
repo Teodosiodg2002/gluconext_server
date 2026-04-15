@@ -3,7 +3,6 @@ from datetime import timezone
 from domain.model.glucose_record import GlucoseRecord
 from infrastructure.adapter.entry.dto.glucose_response import GlucoseResponse
 
-
 class GlucoseResponseMapper:
     def to_response(self, record: GlucoseRecord) -> GlucoseResponse:
         measured_at_ms = (
@@ -16,5 +15,7 @@ class GlucoseResponseMapper:
             patient_id=record.patient_id,
             study_id=record.study_id,
             glucose_value=record.glucose_value,
+            unit=record.unit,
             measured_at=measured_at_ms,
+            data_type="glucose",
         )

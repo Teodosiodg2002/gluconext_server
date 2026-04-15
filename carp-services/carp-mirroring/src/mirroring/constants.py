@@ -1,8 +1,0 @@
-TABLE_NAME = "data_stream_sequence"
-CHECKPOINT_SOURCE = "data_stream_sequence"
-ID_COLUMN = "dsq.id"
-BATCH_SIZE = 500
-LISTEN_TIMEOUT = 30
-RABBIT_AMQP_PORT = 5672
-SLEEP_TIME = 5
-MAX_RETRIES = 5

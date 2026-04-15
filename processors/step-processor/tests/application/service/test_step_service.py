@@ -14,6 +14,7 @@ def test_get_step_data():
             patient_id="123",
             study_id="456",
             step_count=5000,
+            unit="count",
             measured_at=datetime.now(),
         )
     ]
@@ -32,6 +33,7 @@ def test_save_step_data():
         patient_id="123",
         study_id="456",
         step_count=12000,
+        unit="count",
         measured_at=datetime.now(),
     )
     mock_repo.save.return_value = record

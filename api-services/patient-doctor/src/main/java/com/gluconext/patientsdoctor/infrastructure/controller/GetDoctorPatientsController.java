@@ -11,7 +11,7 @@ import com.gluconext.patientsdoctor.application.GetDoctorPatientsUsecase;
 import com.gluconext.patientsdoctor.domain.model.PatientWithStudy;
 
 @RestController
-@RequestMapping("/api/patient-doctor")
+@RequestMapping("/api/doctors")
 public class GetDoctorPatientsController {
 
     private final GetDoctorPatientsUsecase getDoctorPatientsUsecase;
@@ -20,7 +20,7 @@ public class GetDoctorPatientsController {
         this.getDoctorPatientsUsecase = getDoctorPatientsUsecase;
     }
 
-    @GetMapping("/doctors/{doctorId}/patients")
+    @GetMapping("/{doctorId}/patients")
     public List<PatientWithStudy> getDoctorPatients(@PathVariable String doctorId) {
         return getDoctorPatientsUsecase.call(doctorId);
     }
