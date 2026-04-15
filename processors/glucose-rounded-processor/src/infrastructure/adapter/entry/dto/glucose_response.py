@@ -5,8 +5,10 @@ from pydantic import BaseModel
 
 class GlucoseResponse(BaseModel):
     id: UUID
-    study_id: str
     patient_id: str
+    study_id: str
     glucose_value: float
+    unit: str
     measured_at: int
-    measured_at_rounded: int
+    measured_at_rounded: int | None
+    data_type: str

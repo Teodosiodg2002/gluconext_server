@@ -55,6 +55,8 @@ def test_post_data(api_client):
     assert len(data) == 1
     assert data[0]["patient_id"] == "123"
     assert data[0]["glucose_value"] == 100.0
+    assert data[0]["unit"] == "mg/dL"
+    assert data[0]["data_type"] == "glucose_rounded"
     assert "measured_at_rounded" in data[0]
 
 

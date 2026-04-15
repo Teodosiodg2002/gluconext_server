@@ -23,6 +23,8 @@ def test_to_response():
     assert response.patient_id == "123"
     assert response.study_id == "456"
     assert response.glucose_value == 120.5
+    assert response.unit == "mg/dL"
+    assert response.data_type == "glucose_rounded"
     assert response.measured_at == int(
         measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
     )
