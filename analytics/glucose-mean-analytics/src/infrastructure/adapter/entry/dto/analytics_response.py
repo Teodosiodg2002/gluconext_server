@@ -9,3 +9,4 @@ class AnalyticsResponse(BaseModel):
     patient_id: str
     predicted_value: float
     predicted_at: int
+    analytics_type: str

@@ -21,7 +21,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.gluconext.data_api_composer.application.dto.ComposedDataResponse;
 import com.gluconext.data_api_composer.application.usecase.GetDataUseCase;
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
-import com.gluconext.data_api_composer.domain.model.GlucoseRecord;
 
 @WebMvcTest(ComposeDataController.class)
 class ComposeDataControllerTest {
@@ -45,15 +44,13 @@ class ComposeDataControllerTest {
 			}
 			""";
 		ComposedDataResponse response = new ComposedDataResponse(
-			Map.of(
-				"glucose",
-				List.of(new GlucoseRecord(
-					"550e8400-e29b-41d4-a716-446655440099",
-					"123",
-					"456",
-					95.0,
-					1234567890L,
-					1234567890L)))
+			List.of(Map.of(
+				"id", "550e8400-e29b-41d4-a716-446655440099",
+				"patient_id", "123",
+				"study_id", "456",
+				"glucose_value", 95.0,
+				"measured_at", 1234567890L
+			))
 		);
 		when(getDataUseCase.getData(argThat(ComposeDataControllerTest::isExpectedCriteria))).thenReturn(response);
 
@@ -61,11 +58,11 @@ class ComposeDataControllerTest {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.data.glucose").isArray())
-			.andExpect(jsonPath("$.data.glucose.length()").value(1))
-			.andExpect(jsonPath("$.data.glucose[0].id").value("550e8400-e29b-41d4-a716-446655440099"))
-			.andExpect(jsonPath("$.data.glucose[0].patientId").value("123"))
-			.andExpect(jsonPath("$.data.glucose[0].glucoseValue").value(95));
+			.andExpect(jsonPath("$.data").isArray())
+			.andExpect(jsonPath("$.data.length()").value(1))
+			.andExpect(jsonPath("$.data[0].id").value("550e8400-e29b-41d4-a716-446655440099"))
+			.andExpect(jsonPath("$.data[0].patient_id").value("123"))
+			.andExpect(jsonPath("$.data[0].glucose_value").value(95));
 
 		verify(getDataUseCase).getData(argThat(ComposeDataControllerTest::isExpectedCriteria));
 	}

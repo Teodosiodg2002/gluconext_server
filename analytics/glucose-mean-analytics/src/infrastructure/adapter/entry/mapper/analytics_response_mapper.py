@@ -14,5 +14,6 @@ class AnalyticsResponseMapper:
             study_id=record.study_id, 
             patient_id=record.patient_id, 
             predicted_value=record.predicted_value, 
-            predicted_at=_ms(record.predicted_at)
+            predicted_at=_ms(record.predicted_at),
+            analytics_type="glucose_mean"
         )

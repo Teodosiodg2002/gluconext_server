@@ -20,12 +20,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.gluconext.analytics_api_composer.application.dto.ComposedAnalyticsResponse;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 import com.gluconext.analytics_api_composer.application.usecase.GetAnalyticsUseCase;
-import com.gluconext.analytics_api_composer.domain.model.AnalyticRecord;
+import java.util.Map;
 
 @WebMvcTest(ComposeAnalyticsController.class)
 class ComposeAnalyticsControllerTest {
 
-	@Autowired
+	@Autowired		
 	private MockMvc mockMvc;
 
 	@MockitoBean
@@ -40,11 +40,17 @@ class ComposeAnalyticsControllerTest {
 				"patientId": "123",
 				"studyId": "456",
 				"startDate": "2025-01-01T00:00:00",
-				"endDate": "2025-01-31T23:59:59"
+				"endDate": "2025-01-31T23:59:59",
+				"analyticsTypes": ["glucose_mean"]
 			}
 			""";
 		ComposedAnalyticsResponse response = new ComposedAnalyticsResponse(
-			List.of(new AnalyticRecord("123", "456", 95.0, 1234567890L))
+			List.of(Map.of(
+				"patient_id", "123",
+				"study_id", "456",
+				"predicted_value", 95.0,
+				"predicted_at", 1234567890L
+			))
 		);
 		when(getAnalyticsUseCase.getAnalytics(argThat(ComposeAnalyticsControllerTest::isExpectedCriteria))).thenReturn(response);
 
@@ -53,16 +59,18 @@ class ComposeAnalyticsControllerTest {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.analyticsData").isArray())
-			.andExpect(jsonPath("$.analyticsData.length()").value(1))
-			.andExpect(jsonPath("$.analyticsData[0].patientId").value("123"))
-			.andExpect(jsonPath("$.analyticsData[0].predictedValue").value(95));
+			.andExpect(jsonPath("$.analytics").isArray())
+			.andExpect(jsonPath("$.analytics.length()").value(1))
+			.andExpect(jsonPath("$.analytics[0].patient_id").value("123"))
+			.andExpect(jsonPath("$.analytics[0].predicted_value").value(95));
 
 		verify(getAnalyticsUseCase).getAnalytics(argThat(ComposeAnalyticsControllerTest::isExpectedCriteria));
 	}
 
 	private static boolean isExpectedCriteria(AnalyticsSearchCriteria c) {
 		return "123".equals(c.patientId())
-			&& "456".equals(c.studyId());
+			&& "456".equals(c.studyId())
+			&& c.analyticsTypes() != null
+			&& c.analyticsTypes().equals(List.of("glucose_mean"));
 	}
 }

@@ -30,14 +30,14 @@ class AnalyticsService:
         current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
         previous_date = current_date - datetime.timedelta(hours=2)
 
-        data = self.data_source_repository.search_data(
+        response = self.data_source_repository.search_data(
             message.study_id,
             message.patient_id,
             previous_date,
             current_date,
         )
 
-        num_records = len(data.glucose_data)
+        num_records = len(response.data)
         if num_records < 8:
             logger.debug(
                 "Mean: not published (requires 8 readings in a 2h window; got %s). "
@@ -48,12 +48,10 @@ class AnalyticsService:
             )
             return None
 
-        data.glucose_data.sort(key=lambda x: x.measured_at_rounded)
-        data.glucose_data = data.glucose_data[-8:]
+        response.data.sort(key=lambda x: x.measured_at_rounded)
+        response.data = response.data[-8:]
 
-        value = sum(record.glucose_value for record in data.glucose_data) / len(
-            data.glucose_data
-        )
+        value = sum(record.glucose_value for record in response.data) / len(response.data)
 
         record = AnalyticRecord(
             message.study_id,

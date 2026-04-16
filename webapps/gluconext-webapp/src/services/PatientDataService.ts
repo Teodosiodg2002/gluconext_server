@@ -1,5 +1,11 @@
+import { z } from "zod";
 import api from "@/lib/axios";
-import { ComposedDataSchema } from "@/types/Data";
+
+import { DataArraySchema } from "@/types/Data";
+    
+const ResponseSchema = z.object({
+    data: DataArraySchema
+});
 
 export async function getPatientData(token: string | undefined, patientId: string, studyId: string, startDate: string, endDate: string, dataTypes: string[]) {
     try {
@@ -12,12 +18,11 @@ export async function getPatientData(token: string | undefined, patientId: strin
             dataTypes: dataTypes,
         }
         const { data } = await api.post('data-queries', body);
-        const result = ComposedDataSchema.safeParse(data);
-        if(result.success) {
-            return result.data;
-        } else {
+        const result = ResponseSchema.safeParse(data);
+        if(!result.success) {
             throw new Error("Failed to parse patient data");
         }
+        return result.data.data;
     } catch (error) {
         throw new Error("Failed to fetch patient data");
     }

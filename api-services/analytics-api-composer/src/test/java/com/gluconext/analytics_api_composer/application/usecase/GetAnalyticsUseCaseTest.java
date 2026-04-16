@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +20,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import com.gluconext.analytics_api_composer.application.dto.ComposedAnalyticsResponse;
 import com.gluconext.analytics_api_composer.domain.exception.AnalyticsUnavailableException;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
-import com.gluconext.analytics_api_composer.domain.model.AnalyticRecord;
 import com.gluconext.analytics_api_composer.domain.port.AnalyticsPort;
 
 @ExtendWith(MockitoExtension.class)
@@ -45,10 +45,16 @@ class GetAnalyticsUseCaseTest {
 			// Arrange
 			AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
 				"123", "456",
-				LocalDateTime.now(), LocalDateTime.now()
+				LocalDateTime.now(), LocalDateTime.now(),
+				List.of("all")
 			);
-			List<AnalyticRecord> records = List.of(
-				new AnalyticRecord("123", "456", 100.0, 1234567890L)
+			List<Map<String, Object>> records = List.of(
+				Map.of(
+					"patient_id", "123",
+					"study_id", "456",
+					"predicted_value", 100.0,
+					"predicted_at", 1234567890L
+				)
 			);
 			when(analyticsPort.getAnalytics(any())).thenReturn(records);
 
@@ -56,7 +62,14 @@ class GetAnalyticsUseCaseTest {
 			ComposedAnalyticsResponse response = useCase.getAnalytics(criteria);
 
 			// Assert
-			assertThat(response.analyticsData()).isEqualTo(records);
+			assertThat(response.analytics()).isEqualTo(List.of(
+				Map.of(
+					"patient_id", "123",
+					"study_id", "456",
+					"predicted_value", 100.0,
+					"predicted_at", 1234567890L
+				)
+			));
 			verify(analyticsPort).getAnalytics(criteria);
 		}
 
@@ -66,7 +79,8 @@ class GetAnalyticsUseCaseTest {
 			// Arrange
 			AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
 				"123", "456",
-				LocalDateTime.now(), LocalDateTime.now()
+				LocalDateTime.now(), LocalDateTime.now(),
+				List.of("all")
 			);
 			when(analyticsPort.getAnalytics(any())).thenThrow(new AnalyticsUnavailableException("analytics", new Throwable("Data unavailable")));
 
@@ -74,7 +88,7 @@ class GetAnalyticsUseCaseTest {
 			ComposedAnalyticsResponse response = useCase.getAnalytics(criteria);
 
 			// Assert
-			assertThat(response.analyticsData()).isEmpty();
+			assertThat(response.analytics()).isEmpty();
 		}
 	}
 }

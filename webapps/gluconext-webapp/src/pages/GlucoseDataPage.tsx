@@ -1,9 +1,17 @@
 import usePatientData from "@/hooks/usePatientData";
-import type { GlucoseData } from "@/types/Data";
+import type { DataPoint, GlucoseData, GlucoseRoundedData } from "@/types/Data";
 import { useMemo, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import { LineChart } from "@mui/x-charts";
 import { toast } from "react-toastify";
+
+function isGlucoseSeriesPoint(p: DataPoint): p is GlucoseData | GlucoseRoundedData {
+    return p.data_type === "glucose" || p.data_type === "glucose_rounded";
+}
+
+function glucosePointTime(p: GlucoseData | GlucoseRoundedData): number {
+    return p.data_type === "glucose_rounded" ? p.measured_at_rounded : p.measured_at;
+}
 
 function initialRangeISO(): { startDate: string; endDate: string } {
     const end = new Date();
@@ -22,15 +30,16 @@ export const GlucoseDataPage = () => {
     const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} 
         = usePatientData(patient ?? '', study ?? '', startDate, endDate, ["glucose"]);
 
-    const lastPatientData = useMemo((): GlucoseData[] => {
+    const lastPatientData = useMemo((): (GlucoseData | GlucoseRoundedData)[] => {
         if (!dataPatientData) return [];
-        const glucose = dataPatientData.data.glucose;
-        return glucose;
+        return dataPatientData.filter(isGlucoseSeriesPoint);
     }, [dataPatientData]);
 
-    const last10PatientData = useMemo((): GlucoseData[] => {
-        if (!lastPatientData) return [];
-        return lastPatientData.sort((a, b) => b.measuredAt - a.measuredAt).slice(0, 10);
+    const last10PatientData = useMemo((): (GlucoseData | GlucoseRoundedData)[] => {
+        if (!lastPatientData.length) return [];
+        return [...lastPatientData]
+            .sort((a, b) => glucosePointTime(b) - glucosePointTime(a))
+            .slice(0, 10);
     }, [lastPatientData]);
     
     function toDatetimeLocalValue(d: Date) {
@@ -87,7 +96,7 @@ export const GlucoseDataPage = () => {
                         {last10PatientData && last10PatientData.length > 0 && (
                             <div>{last10PatientData.map((data) => 
                                 <div key={data.id}>
-                                    <i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}
+                                    <i className="bi bi-droplet-fill"/> {data.glucose_value} mg/dL - {formatDate(glucosePointTime(data))}
                                 </div>
                             )}</div>
                         )}
@@ -98,7 +107,7 @@ export const GlucoseDataPage = () => {
         
             <div className="flex flex-col items-center">
             <LineChart
-                xAxis={[{tickLabelInterval: () => true, tickLabelStyle: { angle: -45 }, label: "Fecha", position: "bottom", data: lastPatientData.sort((a, b) => a.measuredAt - b.measuredAt).map((data) => data.measuredAt), height: 100, valueFormatter: (value: number, context: any) => {
+                xAxis={[{tickLabelInterval: () => true, tickLabelStyle: { angle: -45 }, label: "Fecha", position: "bottom", data: [...lastPatientData].sort((a, b) => glucosePointTime(a) - glucosePointTime(b)).map((data) => glucosePointTime(data)), height: 100, valueFormatter: (value: number, context: any) => {
                     const date = new Date(value as number);
                     if (context?.location === 'tick') {
                       return date.toLocaleTimeString('es-ES', {
@@ -117,7 +126,7 @@ export const GlucoseDataPage = () => {
                   },  }]}
                 series={[
                     {
-                    data: lastPatientData.sort((a, b) => a.measuredAt - b.measuredAt).map((data) => data.glucoseValue),
+                    data: [...lastPatientData].sort((a, b) => glucosePointTime(a) - glucosePointTime(b)).map((data) => data.glucose_value),
                     },
                 ]}
                 

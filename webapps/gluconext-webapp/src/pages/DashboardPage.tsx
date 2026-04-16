@@ -2,12 +2,15 @@ import useDoctorPatients from "@/hooks/useDoctorPatients";
 import usePatientData from "@/hooks/usePatientData";
 import { DataTypes } from "@/types/DataTypes";
 import { usePatientStore } from "@/stores/patientStore";
-import type { UnifiedRow } from "@/types/Data";
 import { useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 import type { Study } from "@/types/StudyPatient";
+
+type UnifiedRow =
+    | { source: typeof DataTypes.GLUCOSE; id: string; measuredAt: number; glucoseValue: number }
+    | { source: typeof DataTypes.STEP; id: string; measuredAt: number; stepCount: number };
 
 export const DashboardPage = () => {
     const navigate = useNavigate();
@@ -26,24 +29,28 @@ export const DashboardPage = () => {
 
     const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} = usePatientData(selectedPatient?.id ?? '', selectedStudy ?? '', startDate, endDate, ["all"]);
     const lastPatientData = useMemo((): UnifiedRow[] => {
-        if (!dataPatientData) return [];
-        const { glucose = [], step = [] } = dataPatientData.data;
-        return [
-        ...glucose.map((g) => ({
-            source: DataTypes.GLUCOSE,
-            id: g.id,
-            measuredAt: g.measuredAt,
-            glucoseValue: g.glucoseValue,
-        })), 
-        ...step.map((s) => ({
-            source: DataTypes.STEP,
-            id: s.id,
-            measuredAt: s.measuredAt,
-            stepCount: s.stepCount,
-        })),
-        ]
-            .sort((a, b) => b.measuredAt - a.measuredAt)
-            .slice(0, 10);
+        if (!dataPatientData?.length) return [];
+        const rows: UnifiedRow[] = [];
+        for (const p of dataPatientData) {
+            if (p.data_type === "glucose" || p.data_type === "glucose_rounded") {
+                const measuredAt =
+                    p.data_type === "glucose_rounded" ? p.measured_at_rounded : p.measured_at;
+                rows.push({
+                    source: DataTypes.GLUCOSE,
+                    id: p.id,
+                    measuredAt,
+                    glucoseValue: p.glucose_value,
+                });
+            } else if (p.data_type === "step") {
+                rows.push({
+                    source: DataTypes.STEP,
+                    id: p.id,
+                    measuredAt: p.measured_at,
+                    stepCount: p.step_count,
+                });
+            }
+        }
+        return rows.sort((a, b) => b.measuredAt - a.measuredAt).slice(0, 10);
     }, [dataPatientData]);
     const uniquePatients = dataPatients ? [...new Map(dataPatients.map(ps => [ps.patient.id, ps])).values()] : [];
     
@@ -152,7 +159,7 @@ export const DashboardPage = () => {
                                 </div>
                             )}</div>
                         )}
-                        {selectedPatient && selectedStudy && dataPatientData && lastPatientData?.length === 0 && <div className="text-gray-500">No hay datos de glucosa en el período seleccionado</div>}
+                        {selectedPatient && selectedStudy && dataPatientData && lastPatientData?.length === 0 && <div className="text-gray-500">No hay datos en el período seleccionado</div>}
                     </div>
                 </div>
             </div>
