@@ -9,10 +9,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
-import com.gluconext.data_api_composer.infrastructure.dto.GlucoseProcessorRequest;
-import com.gluconext.data_api_composer.infrastructure.mapper.GlucoseProcessorRequestMapper;
+import com.gluconext.data_api_composer.infrastructure.dto.DataProcessorRequest;
+import com.gluconext.data_api_composer.infrastructure.mapper.DataProcessorRequestMapper;
 
-class GlucoseProcessorRequestMapperTest {
+class DataProcessorRequestMapperTest {
 
     @Test
     @DisplayName("fromCriteria mapea todos los campos del criteria al request")
@@ -29,7 +29,7 @@ class GlucoseProcessorRequestMapperTest {
         );
 
         // Act
-        GlucoseProcessorRequest request = GlucoseProcessorRequestMapper.fromCriteria(criteria);
+        DataProcessorRequest request = DataProcessorRequestMapper.fromCriteria(criteria);
 
         // Assert
         assertThat(request.patientId()).isEqualTo("123");
@@ -52,7 +52,7 @@ class GlucoseProcessorRequestMapperTest {
         );
 
         // Act
-        GlucoseProcessorRequest request = GlucoseProcessorRequestMapper.fromCriteria(criteria);
+        DataProcessorRequest request = DataProcessorRequestMapper.fromCriteria(criteria);
 
         // Assert
         assertThat(request.patientId()).isEqualTo("123");
