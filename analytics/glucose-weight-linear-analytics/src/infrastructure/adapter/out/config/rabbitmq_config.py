@@ -9,4 +9,4 @@ class RabbitMQConfig(BaseSettings):
     exchange_name: str = "gluconext.events"
     queue_name: str = "analytics_queue"
     routing_key_incoming: str = "com.gluconext.glucose_rounded.processed"
-    routing_key_outgoing: str = "com.gluconext.analytics"
+    routing_key_outgoing: str = "com.gluconext.prediction_analytics"

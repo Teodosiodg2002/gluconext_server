@@ -44,7 +44,7 @@ Microservicio de analitica que **consume glucosa procesada/redondeada**, obtiene
 | `EXCHANGE_NAME` | Exchange topic (default: `gluconext.events`) |
 | `QUEUE_NAME` | Cola de consumo (default: `analytics_glucose_mean_queue`) |
 | `ROUTING_KEY_INCOMING` | Routing key de entrada (default: `com.gluconext.glucose_rounded.processed`) |
-| `ROUTING_KEY_OUTGOING` | Routing key de salida (default: `com.gluconext.analytics`) |
+| `ROUTING_KEY_OUTGOING` | Routing key de salida (default: `com.gluconext.prediction_analytics`) |
 
 ### Data API Composer
 
@@ -100,9 +100,9 @@ docker run --rm \
 
 ### Mensaje publicado
 
-- JSON con: `analytic_id`, `study_id`, `patient_id`, `predicted_value`, `predicted_at`.
+- JSON con: `analytic_id`, `study_id`, `patient_id`, `predicted_value`, `predicted_at`, `analytics_type`.
 - Exchange: `gluconext.events`.
-- Routing key: `com.gluconext.analytics`.
+- Routing key: `com.gluconext.prediction_analytics`.
 
 ## Estructura del codigo (hexagonal)
 

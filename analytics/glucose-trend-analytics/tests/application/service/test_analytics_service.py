@@ -1,0 +1,132 @@
+from datetime import datetime
+from unittest.mock import Mock
+from uuid import UUID
+
+from application.service.analytics_service import AnalyticsService
+from domain.model.analytic_record import AnalyticRecord
+from domain.model.criteria import Criteria
+from infrastructure.adapter.out.dto.data_search_response import ComposedDataResponse
+from domain.model.glucose_record import GlucoseRecord
+
+
+def test_get_analytics_data():
+    mock_analytics_repo = Mock()
+    mock_data_source = Mock()
+    mock_publisher = Mock()
+    criteria = Criteria(patient_id="123", study_id="456")
+    expected = [AnalyticRecord("456", "123", "stable", datetime.now())]
+    mock_analytics_repo.fetch.return_value = expected
+
+    service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    result = service.get_analytics_data(criteria)
+
+    assert result == expected
+    mock_analytics_repo.fetch.assert_called_once_with(criteria)
+
+
+def test_get_analytics_data_uses_analytics_repository():
+    mock_analytics_repo = Mock()
+    mock_data_source = Mock()
+    mock_publisher = Mock()
+    criteria = Criteria(patient_id="123", study_id="456")
+    mock_analytics_repo.fetch.return_value = []
+
+    service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    service.get_analytics_data(criteria)
+
+    mock_analytics_repo.fetch.assert_called_once_with(criteria)
+
+
+def test_predict_value_returns_none_when_less_than_8_records():
+    mock_data_source = Mock()
+    mock_analytics_repo = Mock()
+    mock_publisher = Mock()
+    data = ComposedDataResponse(glucose_data=[
+        GlucoseRecord(glucose_value=100.0),
+        GlucoseRecord(glucose_value=110.0),
+        GlucoseRecord(glucose_value=120.0),
+        GlucoseRecord(glucose_value=130.0),
+        GlucoseRecord(glucose_value=140.0),
+        GlucoseRecord(glucose_value=150.0),
+        GlucoseRecord(glucose_value=160.0),
+    ])
+    mock_data_source.search_data.return_value = data
+
+    service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    result = service.predict_value(
+        "456", "123",
+        datetime(2025, 1, 1),
+        datetime(2025, 3, 14),
+    )
+
+    assert result is None
+    mock_analytics_repo.save.assert_not_called()
+    mock_publisher.publish.assert_not_called()
+
+
+def test_predict_value_calculates_average_saves_and_publishes():
+    mock_data_source = Mock()
+    mock_analytics_repo = Mock()
+    mock_publisher = Mock()
+    data = ComposedDataResponse(glucose_data=[
+        GlucoseRecord(glucose_value=100.0),
+        GlucoseRecord(glucose_value=110.0),
+        GlucoseRecord(glucose_value=120.0),
+        GlucoseRecord(glucose_value=130.0),
+        GlucoseRecord(glucose_value=140.0),
+        GlucoseRecord(glucose_value=150.0),
+        GlucoseRecord(glucose_value=160.0),
+        GlucoseRecord(glucose_value=170.0),
+    ])
+    mock_data_source.search_data.return_value = data
+    saved_record = AnalyticRecord(
+        "456",
+        "123",
+        "stable",
+        datetime.now(),
+        id=UUID("550e8400-e29b-41d4-a716-446655440003"),
+    )
+    mock_analytics_repo.save.return_value = saved_record
+
+    service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    result = service.predict_value(
+        "456", "123",
+        datetime(2025, 1, 1),
+        datetime(2025, 3, 14),
+    )
+
+    assert result == saved_record
+    assert result.trend == "stable"
+    mock_analytics_repo.save.assert_called_once()
+    mock_publisher.publish.assert_called_once_with(saved_record)
+
+
+def test_predict_value_does_not_publish_when_save_returns_none():
+    mock_data_source = Mock()
+    mock_analytics_repo = Mock()
+    mock_publisher = Mock()
+    data = ComposedDataResponse(glucose_data=[
+        GlucoseRecord(glucose_value=100.0),
+    ] * 8)
+    mock_data_source.search_data.return_value = data
+    mock_analytics_repo.save.return_value = None
+
+    service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    result = service.predict_value("456", "123", datetime(2025, 1, 1), datetime(2025, 3, 14))
+
+    assert result is None
+    mock_publisher.publish.assert_not_called()
+
+
+def test_save_analytic():
+    mock_data_source = Mock()
+    mock_analytics_repo = Mock()
+    mock_publisher = Mock()
+    record = AnalyticRecord("456", "123", "stable", datetime.now())
+    mock_analytics_repo.save.return_value = record
+
+    service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    result = service.save_analytic(record)
+
+    assert result == record
+    mock_analytics_repo.save.assert_called_once_with(record)
