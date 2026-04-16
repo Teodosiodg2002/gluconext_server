@@ -3,11 +3,13 @@ package com.gluconext.analytics_api_composer.application.dto.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.gluconext.analytics_api_composer.application.dto.AnalyticsSearchRequest;
+import com.gluconext.analytics_api_composer.application.mapper.AnalyticsSearchMapper;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 
 class AnalyticsSearchMapperTest {
@@ -22,7 +24,8 @@ class AnalyticsSearchMapperTest {
 			"123",
 			"456",
 			start,
-			end
+			end,
+			List.of("glucose_mean", "glucose_weight_linear")
 		);
 
 		// Act
@@ -33,6 +36,7 @@ class AnalyticsSearchMapperTest {
 		assertThat(criteria.studyId()).isEqualTo("456");
 		assertThat(criteria.startDate()).isEqualTo(start);
 		assertThat(criteria.endDate()).isEqualTo(end);
+		assertThat(criteria.analyticsTypes()).containsExactly("glucose_mean", "glucose_weight_linear");
 	}
 
 	@Test
@@ -44,7 +48,8 @@ class AnalyticsSearchMapperTest {
 			"123",
 			"456",
 			instant,
-			instant
+			instant,
+			List.of("all")
 		);
 
 		// Act
@@ -55,5 +60,6 @@ class AnalyticsSearchMapperTest {
 		assertThat(criteria.studyId()).isEqualTo("456");
 		assertThat(criteria.startDate()).isEqualTo(instant);
 		assertThat(criteria.endDate()).isEqualTo(instant);
+		assertThat(criteria.analyticsTypes()).containsExactly("all");
 	}
 }
