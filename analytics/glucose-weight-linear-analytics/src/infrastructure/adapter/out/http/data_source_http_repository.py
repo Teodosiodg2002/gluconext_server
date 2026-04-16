@@ -4,7 +4,7 @@ from typing import Any
 
 import httpx
 
-from infrastructure.adapter.out.dto.data_search_response import ComposedDataResponse
+from infrastructure.adapter.out.dto.data_search_response import DataSearchResponse
 from infrastructure.adapter.out.dto.data_search_request import DataSearchRequest
 from domain.repository.data_source_repository import IDataSourceRepository
 from infrastructure.adapter.out.config.http_config import HttpApiConfig
@@ -25,12 +25,13 @@ class DataSourceHttpRepository(IDataSourceRepository):
             )
         return self._client
 
-    def search_data(self, study_id: str, pacient_id: str, start_date: datetime.datetime, end_date: datetime.datetime) -> ComposedDataResponse:
+    def search_data(self, study_id: str, pacient_id: str, start_date: datetime.datetime, end_date: datetime.datetime) -> DataSearchResponse:
         request = DataSearchRequest(
             patient_id=pacient_id,
             study_id=study_id,
             start_date=start_date,
             end_date=end_date,
+            data_types=["glucose_rounded"]
         )
         try:
             response = self._get_client().post(
@@ -38,7 +39,7 @@ class DataSourceHttpRepository(IDataSourceRepository):
                 json=request.to_api_payload(),
             )
             response.raise_for_status()
-            return ComposedDataResponse.from_api_response(response.json())
+            return DataSearchResponse.from_response(response.json())
         except httpx.HTTPStatusError as e:
             logger.error("HTTP error while searching data: %s - %s", e.response.status_code, e.response.text)
             raise

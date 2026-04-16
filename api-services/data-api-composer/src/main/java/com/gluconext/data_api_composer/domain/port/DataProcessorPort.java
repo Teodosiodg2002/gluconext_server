@@ -1,9 +1,10 @@
 package com.gluconext.data_api_composer.domain.port;
 
 import java.util.List;
+import java.util.Map;
 
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 
-public interface DataProcessorPort<T>{
-    List<T> getData(DataSearchCriteria criteria);
+public interface DataProcessorPort{
+    List<Map<String, Object>> getData(DataSearchCriteria criteria);
 }

@@ -2,12 +2,11 @@ import datetime
 import logging
 
 from application.dto.processed_glucose_message_dto import ProcessedGlucoseMessageDto
-from application.service.analytic_event_publisher_service import (
-    IAnalyticEventPublisherService,
-)
+from application.service.analytic_event_publisher_service import IAnalyticEventPublisherService
+from application.service.linear_glucose_model import predict_linear_glucose
+
 from domain.model.criteria import Criteria
 from domain.model.analytic_record import AnalyticRecord
-from domain.model.linear_glucose_model import predict_linear_glucose
 from domain.repository.analytics_repository import IAnalyticsRepository
 from domain.repository.data_source_repository import IDataSourceRepository
 
@@ -39,7 +38,7 @@ class AnalyticsService:
             current_date,
         )
 
-        num_records = len(data.glucose_data)
+        num_records = len(data.data)
         if num_records < 8:
             logger.debug(
                 "Weight-linear: not published (requires 8 readings in a 2h window; got %s). "
@@ -50,9 +49,9 @@ class AnalyticsService:
             )
             return None
 
-        data.glucose_data.sort(key=lambda x: x.measured_at_rounded)
-        data.glucose_data = data.glucose_data[-8:]
-        readings = [record.glucose_value for record in data.glucose_data]
+        data.data.sort(key=lambda x: x.measured_at_rounded)
+        data.data = data.data[-8:]
+        readings = [record.glucose_value for record in data.data]
 
         value = predict_linear_glucose(readings)
 
