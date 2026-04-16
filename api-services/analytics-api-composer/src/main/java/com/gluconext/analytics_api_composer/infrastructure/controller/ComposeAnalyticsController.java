@@ -7,8 +7,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.gluconext.analytics_api_composer.application.dto.ComposedAnalyticsResponse;
+import com.gluconext.analytics_api_composer.application.mapper.AnalyticsSearchMapper;
 import com.gluconext.analytics_api_composer.application.dto.AnalyticsSearchRequest;
-import com.gluconext.analytics_api_composer.application.dto.mapper.AnalyticsSearchMapper;
 import com.gluconext.analytics_api_composer.application.usecase.GetAnalyticsUseCase;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 

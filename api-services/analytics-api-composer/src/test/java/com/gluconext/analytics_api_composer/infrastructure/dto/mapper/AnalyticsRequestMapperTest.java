@@ -3,6 +3,7 @@ package com.gluconext.analytics_api_composer.infrastructure.dto.mapper;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,8 @@ class AnalyticsRequestMapperTest {
             "123",
             "456",
             start,
-            end
+            end,
+            List.of("glucose_mean")
         );
 
         // Act
@@ -44,7 +46,8 @@ class AnalyticsRequestMapperTest {
             "123",
             "456",
             instant,
-            instant
+            instant,
+            List.of("glucose_mean")
         );
 
         // Act

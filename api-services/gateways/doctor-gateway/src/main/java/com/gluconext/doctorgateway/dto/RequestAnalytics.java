@@ -1,8 +1,11 @@
 package com.gluconext.doctorgateway.dto;
 
+import java.util.List;
+
 public record RequestAnalytics(
     String patientId,
     String studyId,
     String startDate,
-    String endDate
+    String endDate,
+    List<String> analyticsTypes
 ) { }

@@ -1,14 +1,32 @@
 import { z } from "zod";
 
 export const AnalyticsDataSchema = z.object({
-    studyId: z.string(),
-    patientId: z.string(),
-    predictedValue: z.number(),
-    predictedAt: z.number(),
+    id: z.uuid(),
+    study_id: z.uuid(),
+    patient_id: z.uuid(),
+    predicted_value: z.number(),
+    predicted_at: z.number(),
 });
 
-export const AnalyticsComposedDataSchema = z.object({
-    analyticsData: z.array(AnalyticsDataSchema).default([]),
+export const GlucoseMeanAnalyticsDataSchema = AnalyticsDataSchema.extend({
+    analytics_type: z.literal("glucose_mean"),
 });
 
-export type AnalyticsComposedData = z.infer<typeof AnalyticsComposedDataSchema>;
+export const GlucoseWeightLinearAnalyticsDataSchema = AnalyticsDataSchema.extend({
+    analytics_type: z.literal("glucose_weight_linear"),
+});
+
+export const AnalyticsPointSchema = z.discriminatedUnion(
+    "analytics_type",
+    [
+        GlucoseMeanAnalyticsDataSchema,
+        GlucoseWeightLinearAnalyticsDataSchema,
+    ]
+);
+
+export const AnalyticsArraySchema = z.array(AnalyticsPointSchema);
+
+export type AnalyticsData = z.infer<typeof AnalyticsDataSchema>;
+export type GlucoseMeanAnalyticsData = z.infer<typeof GlucoseMeanAnalyticsDataSchema>;
+export type GlucoseWeightLinearAnalyticsData = z.infer<typeof GlucoseWeightLinearAnalyticsDataSchema>;
+export type AnalyticsArray = z.infer<typeof AnalyticsArraySchema>;
