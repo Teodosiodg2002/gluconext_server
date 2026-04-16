@@ -8,4 +8,4 @@ class AnalyticsResponse(BaseModel):
     patient_id: str
     predicted_value: float
     predicted_at: int
-    data_type: str
+    analytics_type: str
