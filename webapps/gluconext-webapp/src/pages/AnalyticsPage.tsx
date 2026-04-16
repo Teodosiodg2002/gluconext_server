@@ -18,8 +18,8 @@ export const AnalyticsPage = () => {
 
     const [{ startDate, endDate }, setDateRange] = useState(initialRangeISO);
 
-    const {data: analyticsComposedData, isLoading: isLoadingAnalyticsData, isError: isErrorAnalyticsData} 
-        = useAnalytics(patient ?? '', study ?? '', startDate, endDate);
+    const {data: analytics, isLoading: isLoadingAnalyticsData, isError: isErrorAnalyticsData} 
+        = useAnalytics(patient ?? '', study ?? '', startDate, endDate, ['glucose_weight_linear']);
     
     function toDatetimeLocalValue(d: Date) {
         const y = d.getFullYear();
@@ -74,22 +74,22 @@ export const AnalyticsPage = () => {
                         {(!patient || !study) && <div className="text-gray-500">Selecciona un paciente y un estudio para ver los datos</div>}
                         {isLoadingAnalyticsData && <div>Cargando...</div>}
                         {isErrorAnalyticsData && <div>Error al cargar los datos</div>}
-                        {analyticsComposedData && analyticsComposedData.analyticsData.length > 0 && (
-                            <div>{analyticsComposedData.analyticsData.map((data) => 
-                                <div key={String(data.predictedAt)}>
-                                    <i className="bi bi-bar-chart"/> {data.predictedValue} - {formatDate(data.predictedAt)}
+                        {analytics && analytics.length > 0 && (
+                            <div>{analytics.map((data) => 
+                                <div key={String(data.predicted_at)}>
+                                    <i className="bi bi-bar-chart"/> {data.predicted_value} - {formatDate(data.predicted_at)}
                                 </div>
                             )}</div>
                         )}
-                        {patient && study && analyticsComposedData && analyticsComposedData.analyticsData?.length === 0 && <div className="text-gray-500">No hay datos de analytics en el período seleccionado</div>}
+                        {patient && study && analytics && analytics.length === 0 && <div className="text-gray-500">No hay datos de analytics en el período seleccionado</div>}
                     </div>
                 </div>
             </div>
 
-            {analyticsComposedData && analyticsComposedData.analyticsData && (
+            {analytics && analytics && (
                 <div className="flex flex-col items-center">
                 <LineChart
-                    xAxis={[{tickLabelInterval: () => true, tickLabelStyle: { angle: -45 }, label: "Fecha", position: "bottom", data: analyticsComposedData.analyticsData.sort((a, b) => a.predictedAt - b.predictedAt).map((data) => data.predictedAt), height: 100, valueFormatter: (value: number, context: any) => {
+                    xAxis={[{tickLabelInterval: () => true, tickLabelStyle: { angle: -45 }, label: "Fecha", position: "bottom", data: analytics.sort((a, b) => a.predicted_at - b.predicted_at).map((data) => data.predicted_at), height: 100, valueFormatter: (value: number, context: any) => {
                         const date = new Date(value as number);
                         if (context?.location === 'tick') {
                         return date.toLocaleTimeString('es-ES', {
@@ -108,7 +108,7 @@ export const AnalyticsPage = () => {
                     },  }]}
                     series={[
                         {
-                        data: analyticsComposedData.analyticsData.sort((a, b) => a.predictedAt - b.predictedAt).map((data) => data.predictedValue),
+                        data: analytics.sort((a, b) => a.predicted_at - b.predicted_at).map((data) => data.predicted_value),
                         },
                     ]}
                     
