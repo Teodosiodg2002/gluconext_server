@@ -74,7 +74,8 @@ public class ApiController {
                 patientId,
                 requestData.studyId(),
                 requestData.startDate(),
-                requestData.endDate()
+                requestData.endDate(),
+                requestData.analyticsTypes()
         );
         return webClient.post()
                 .uri(analyticsApiComposerUrl + "/api/analytics-queries")
