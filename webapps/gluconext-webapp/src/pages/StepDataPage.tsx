@@ -1,9 +1,13 @@
 import usePatientData from "@/hooks/usePatientData";
-import type { StepData } from "@/types/Data";
+import type { DataPoint, StepData } from "@/types/Data";
 import { useMemo, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import { LineChart } from "@mui/x-charts";
 import { toast } from "react-toastify";
+
+function isStepPoint(p: DataPoint): p is StepData {
+    return p.data_type === "step";
+}
 
 function initialRangeISO(): { startDate: string; endDate: string } {
     const end = new Date();
@@ -24,13 +28,14 @@ export const StepDataPage = () => {
 
     const lastPatientData = useMemo((): StepData[] => {
         if (!dataPatientData) return [];
-        const step = dataPatientData.data.step;
-        return step;
+        return dataPatientData.filter(isStepPoint);
     }, [dataPatientData]);
 
     const last10PatientData = useMemo((): StepData[] => {
-        if (!lastPatientData) return [];
-        return lastPatientData.sort((a, b) => b.measuredAt - a.measuredAt).slice(0, 10);
+        if (!lastPatientData.length) return [];
+        return [...lastPatientData]
+            .sort((a, b) => b.measured_at - a.measured_at)
+            .slice(0, 10);
     }, [lastPatientData]);
     
     function toDatetimeLocalValue(d: Date) {
@@ -87,7 +92,7 @@ export const StepDataPage = () => {
                         {last10PatientData && last10PatientData.length > 0 && (
                             <div>{last10PatientData.map((data) => 
                                 <div key={data.id}>
-                                    <i className="bi bi-person-walking"/> {data.stepCount} pasos - {formatDate(data.measuredAt)}
+                                    <i className="bi bi-person-walking"/> {data.step_count} pasos - {formatDate(data.measured_at)}
                                 </div>
                             )}</div>
                         )}
@@ -98,7 +103,7 @@ export const StepDataPage = () => {
         
             <div className="flex flex-col items-center">
             <LineChart
-                xAxis={[{tickLabelInterval: () => true, tickLabelStyle: { angle: -45 }, label: "Fecha", position: "bottom", data: lastPatientData.sort((a, b) => a.measuredAt - b.measuredAt).map((data) => data.measuredAt), height: 100, valueFormatter: (value: number, context: any) => {
+                xAxis={[{tickLabelInterval: () => true, tickLabelStyle: { angle: -45 }, label: "Fecha", position: "bottom", data: [...lastPatientData].sort((a, b) => a.measured_at - b.measured_at).map((data) => data.measured_at), height: 100, valueFormatter: (value: number, context: any) => {
                     const date = new Date(value as number);
                     if (context?.location === 'tick') {
                       return date.toLocaleTimeString('es-ES', {
@@ -117,7 +122,7 @@ export const StepDataPage = () => {
                   },  }]}
                 series={[
                     {
-                    data: lastPatientData.sort((a, b) => a.measuredAt - b.measuredAt).map((data) => data.stepCount),
+                    data: [...lastPatientData].sort((a, b) => a.measured_at - b.measured_at).map((data) => data.step_count),
                     },
                 ]}
                 
