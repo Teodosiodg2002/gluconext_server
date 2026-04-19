@@ -483,6 +483,24 @@ services:
       - local
       - production
       
+  timescaledb-glucose-trend-analytics:
+    <<: *carp-base-config
+    container_name: "gluconext-timescaledb-glucose-trend-analytics-${PROFILE}"
+    hostname: "gluconext-timescaledb-glucose-trend-analytics-${PROFILE}"
+    image: timescale/timescaledb:2.26.2-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=analytics
+    ports:
+      - "5440:5432"
+    volumes:
+      - timescaledb-glucose-trend-analytics:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-trend-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
+    profiles:
+      - local
+      - production
+
   glucose-mean-analytics:
     <<: *carp-base-config
     build:
@@ -542,7 +560,36 @@ services:
     profiles:
       - local
       - production
-      
+
+  glucose-trend-analytics:
+    <<: *carp-base-config
+    build:
+      context: ../analytics/glucose-trend-analytics
+      dockerfile: Dockerfile
+    container_name: "gluconext-glucose-trend-analytics-${PROFILE}"
+    image: "gluconext-glucose-trend-analytics:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DATA_API_COMPOSER_HOST=data-api-composer
+      - DATA_API_COMPOSER_PORT=5120
+      - DB_HOST=timescaledb-glucose-trend-analytics
+      - DB_PORT=5432
+      - DB_NAME=analytics
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=rabbitmq
+      - RABBIT_PORT=5672
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    depends_on:
+      timescaledb-glucose-trend-analytics:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+    profiles:
+      - local
+      - production
+
   analytics-api-composer:
     <<: *carp-base-config
     build:
@@ -730,6 +777,9 @@ volumes:
     external: true
   timescaledb-glucose-mean-analytics:
     name: "timescaledb-glucose-mean-analytics-${PROFILE}"
+    external: true
+  timescaledb-glucose-trend-analytics:
+    name: "timescaledb-glucose-trend-analytics-${PROFILE}"
     external: true
   timescaledb-glucose-weight-linear-analytics:
     name: "timescaledb-glucose-weight-linear-analytics-${PROFILE}"

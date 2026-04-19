@@ -8,7 +8,7 @@ Microservicio de analitica que **consume glucosa procesada/redondeada**, consult
 2. Consulta al Data API Composer los datos de glucosa de las ultimas 2 horas para `study_id` y `patient_id`.
 3. Si hay al menos 8 lecturas, toma las 8 mas recientes y ejecuta `predict_linear_glucose`, un modelo lineal ponderado entrenado con datos de glucosa.
 4. Persiste el analitico con `predicted_at = now + 30 minutos`.
-5. Publica evento analitico en RabbitMQ con routing key `com.gluconext.analytics`.
+5. Publica evento analitico en RabbitMQ con routing key `com.gluconext.prediction_analytics`.
 
 ## Conexiones y stack
 
@@ -44,7 +44,7 @@ Microservicio de analitica que **consume glucosa procesada/redondeada**, consult
 | `EXCHANGE_NAME` | Exchange topic (default: `gluconext.events`) |
 | `QUEUE_NAME` | Cola de consumo (default: `analytics_queue`) |
 | `ROUTING_KEY_INCOMING` | Routing key de entrada (default: `com.gluconext.glucose_rounded.processed`) |
-| `ROUTING_KEY_OUTGOING` | Routing key de salida (default: `com.gluconext.analytics`) |
+| `ROUTING_KEY_OUTGOING` | Routing key de salida (default: `com.gluconext.prediction_analytics`) |
 
 ### Data API Composer
 
@@ -101,9 +101,9 @@ docker run --rm \
 
 ### Mensaje publicado
 
-- JSON con: `analytic_id`, `study_id`, `patient_id`, `predicted_value`, `predicted_at`.
+- JSON con: `analytic_id`, `study_id`, `patient_id`, `predicted_value`, `predicted_at`, `analytics_type`.
 - Exchange: `gluconext.events`.
-- Routing key: `com.gluconext.analytics`.
+- Routing key: `com.gluconext.prediction_analytics`.
 
 ## Estructura del codigo (hexagonal)
 
