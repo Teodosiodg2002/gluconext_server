@@ -346,16 +346,16 @@ services:
 
 
   ################################
-  # Gateways Microservices       #
+  # BFFs (mobile / web)          #
   ################################
 
-  doctor-gateway:
+  doctor-web-app-bff:
     <<: *carp-base-config
     build:
-      context: ../api-services/gateways/doctor-gateway
+      context: ../api-services/gateways/doctor-web-app-bff
       dockerfile: Dockerfile
-    container_name: "gluconext-doctor-gateway"
-    image: "gluconext-doctor-gateway:${PROFILE}"
+    container_name: "gluconext-doctor-web-app-bff"
+    image: "gluconext-doctor-web-app-bff:${PROFILE}"
     ports:
       - "9090:9090"
     environment:
@@ -371,13 +371,13 @@ services:
        - local
        - production
 
-  patient-gateway:
+  patient-mobile-app-bff:
     <<: *carp-base-config
     build:
-      context: ../api-services/gateways/patient-gateway
+      context: ../api-services/gateways/patient-mobile-app-bff
       dockerfile: Dockerfile
-    container_name: "gluconext-patient-gateway"
-    image: "gluconext-patient-gateway:${PROFILE}"
+    container_name: "gluconext-patient-mobile-app-bff"
+    image: "gluconext-patient-mobile-app-bff:${PROFILE}"
     ports:
       - "9091:9091"
     environment:
