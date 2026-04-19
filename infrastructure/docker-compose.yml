@@ -329,7 +329,7 @@ services:
   data-api-composer:
     <<: *carp-base-config
     build:
-      context: ../api-services/data-api-composer
+      context: ../api-services/api-composers/data-api-composer
       dockerfile: Dockerfile
     image: "gluconext-data-api-composer:${PROFILE}"
     container_name: "gluconext-data-api-composer-${PROFILE}"
@@ -352,7 +352,7 @@ services:
   doctor-web-app-bff:
     <<: *carp-base-config
     build:
-      context: ../api-services/gateways/doctor-web-app-bff
+      context: ../api-services/backends-for-frontend/doctor-web-app-bff
       dockerfile: Dockerfile
     container_name: "gluconext-doctor-web-app-bff"
     image: "gluconext-doctor-web-app-bff:${PROFILE}"
@@ -374,7 +374,7 @@ services:
   patient-mobile-app-bff:
     <<: *carp-base-config
     build:
-      context: ../api-services/gateways/patient-mobile-app-bff
+      context: ../api-services/backends-for-frontend/patient-mobile-app-bff
       dockerfile: Dockerfile
     container_name: "gluconext-patient-mobile-app-bff"
     image: "gluconext-patient-mobile-app-bff:${PROFILE}"
@@ -546,7 +546,7 @@ services:
   analytics-api-composer:
     <<: *carp-base-config
     build:
-      context: ../api-services/analytics-api-composer
+      context: ../api-services/api-composers/analytics-api-composer
       dockerfile: Dockerfile
     container_name: "gluconext-analytics-api-composer-${PROFILE}"
     image: "gluconext-analytics-api-composer:${PROFILE}"
