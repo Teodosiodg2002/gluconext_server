@@ -53,7 +53,7 @@ class AnalyticsService:
         response.data = response.data[-2:]
         
 
-        difference = response.data[0].glucose_value - response.data[1].glucose_value
+        difference = response.data[1].glucose_value - response.data[0].glucose_value
 
         if difference > 35:
             trend = "big_up"
