@@ -1,3 +1,4 @@
+import { type User } from '@/types/User';
 import Keycloak from 'keycloak-js';
 
 let keycloak: Keycloak | null = null;
@@ -41,6 +42,29 @@ export async function logout(): Promise<void> {
 
 export function getToken(): string | undefined {
   return keycloak?.token;
+}
+
+export function getUser(): User | undefined {
+  const profile = keycloak?.profile;
+  const token = keycloak?.tokenParsed as
+    | { sub?: string; given_name?: string; family_name?: string; name?: string; email?: string; preferred_username?: string }
+    | undefined;
+
+  const name =
+    profile?.firstName ??
+    token?.given_name ??
+    token?.name ??
+    token?.preferred_username ??
+    '';
+
+  const surname = profile?.lastName ?? token?.family_name ?? '';
+
+  return {
+    id: profile?.id ?? token?.sub ?? '',
+    name,
+    surname,
+    email: profile?.email ?? token?.email ?? '',
+  };
 }
 
 function setupTokenRefresh(): void {

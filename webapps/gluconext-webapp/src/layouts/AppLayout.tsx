@@ -6,7 +6,8 @@ import { ToastContainer } from "react-toastify";
 
 
 export  const AppLayout = () => {
-    const { isAuthenticated, isLoading } = useAuth();
+    const { isAuthenticated, isLoading, getUser } = useAuth();
+    const user = getUser();
 
     if (isLoading)
         return (
@@ -26,9 +27,9 @@ export  const AppLayout = () => {
                     <Logo/>
                 </div>
                 <NavMenu
-                  name={"Sergio"}
-                  surname={"Hervás"}
-                  email={"sergio.hervas@example.com"}
+                  name={user?.name ?? ''}
+                  surname={user?.surname ?? ''}
+                  email={user?.email ?? ''}
                 />
             </div>
             </header>

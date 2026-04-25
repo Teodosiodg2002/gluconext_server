@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import * as AuthService from '@/services/AuthService';
+import type { User } from '@/types/User';
 
 interface AuthContextValue {
   isAuthenticated: boolean;
@@ -7,6 +8,7 @@ interface AuthContextValue {
   login: () => Promise<void>;
   logout: () => Promise<void>;
   getToken: () => string | undefined;
+  getUser: () => User | undefined;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -38,12 +40,15 @@ function AuthProvider({ config, children }: AuthProviderProps) {
 
   const getToken = () => AuthService.getToken();
 
+  const getUser = () => AuthService.getUser();
+
   const value: AuthContextValue = {
     isAuthenticated,
     isLoading,
     login,
     logout,
     getToken,
+    getUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
