@@ -36,14 +36,14 @@ export default function NavMenu ({name, surname, email} : NavMenuProps) {
             <p className='text-center text-gray-600 text-xs'>{email}</p>
             <Link
               to='/profile'
-              className='block p-2 hover:text-purple-950'
+              className='block p-2 hover:text-teal-950'
             >Mi Perfil</Link>
             <Link
               to='/'
-              className='block p-2 hover:text-purple-950'
+              className='block p-2 hover:text-teal-950'
             >Mis Pacientes</Link>
             <button
-              className='block p-2 hover:text-purple-950'
+              className='block p-2 hover:text-teal-950'
               type='button'
               onClick={logout}
             >
