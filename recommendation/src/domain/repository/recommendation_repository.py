@@ -10,7 +10,7 @@ class IRecommendationRepository(ABC):
         pass  # pragma: no cover
 
     @abstractmethod
-    def find_latest(self, study_id: str, patient_id: str) -> RecommendationRecord | None:
+    def find_latest(self, criteria: Criteria) -> RecommendationRecord | None:
         pass  # pragma: no cover
 
     @abstractmethod

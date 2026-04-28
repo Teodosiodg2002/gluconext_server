@@ -31,16 +31,23 @@ class RecommendationSqlAlchemyRepository(IRecommendationRepository):
                 "Error persisting recommendation"
             ) from exc
 
-    def find_latest(self, study_id: str, patient_id: str) -> RecommendationRecord | None:
+    def find_latest(self, criteria: Criteria) -> RecommendationRecord | None:
+
         try:
             with Session(engine) as session:
-                stmt = (
-                    select(RecommendationEntity)
-                    .where(RecommendationEntity.study_id == study_id)
-                    .where(RecommendationEntity.patient_id == patient_id)
-                    .order_by(desc(RecommendationEntity.created_at))
-                    .limit(1)
-                )
+                stmt = select(RecommendationEntity)
+
+                if criteria.patient_id:
+                    stmt = stmt.where(RecommendationEntity.patient_id == criteria.patient_id)
+                if criteria.study_id:
+                    stmt = stmt.where(RecommendationEntity.study_id == criteria.study_id)
+                if criteria.start_date:
+                    stmt = stmt.where(RecommendationEntity.created_at >= criteria.start_date)
+                if criteria.end_date:
+                    stmt = stmt.where(RecommendationEntity.created_at <= criteria.end_date)
+
+                stmt = stmt.order_by(desc(RecommendationEntity.created_at)).limit(1)
+                
                 entity = session.scalars(stmt).first()
                 return RecommendationEntityMapper().to_model(entity) if entity else None
         except SQLAlchemyError as exc:

@@ -39,7 +39,7 @@ class RecommendationService:
         self.recommendation_repository.save(record)
 
     def get_latest_recommendation(self, criteria: Criteria) -> RecommendationRecord | None:
-        return self.recommendation_repository.find_latest(criteria.study_id, criteria.patient_id)
+        return self.recommendation_repository.find_latest(criteria)
 
     def get_recommendations(self, criteria: Criteria) -> list[RecommendationRecord]:
         return self.recommendation_repository.fetch(criteria)
