@@ -8,10 +8,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.gluconext.patientmobileappbff.dto.PatientDashboardQuery;
 import com.gluconext.patientmobileappbff.dto.RequestAnalytics;
 import com.gluconext.patientmobileappbff.dto.RequestData;
+import com.gluconext.patientmobileappbff.dto.RequestRecommendation;
 
 import org.springframework.web.reactive.function.client.ExchangeStrategies;
 
@@ -19,9 +21,10 @@ import reactor.core.publisher.Mono;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
@@ -56,6 +59,10 @@ public class ApiController {
             @AuthenticationPrincipal JwtAuthenticationToken jwtToken) {
         String patientId = jwtToken.getToken().getSubject();
 
+        if (Objects.isNull(query.studyId()) || Objects.isNull(query.startDate()) || Objects.isNull(query.endDate()) || Objects.isNull(query.dataTypes()) || Objects.isNull(query.analyticsTypes())) {
+            return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request"));
+        }
+
         RequestData dataRequest = new RequestData(
                 patientId,
                 query.studyId(),
@@ -71,34 +78,34 @@ public class ApiController {
                 query.analyticsTypes()
         );
 
+        RequestRecommendation latestRecommendationRequest = new RequestRecommendation(
+                patientId,
+                query.studyId(),
+                query.startDate(),
+                query.endDate()
+        );
+
         Mono<Map<String, Object>> dataMono = webClient.post()
                 .uri(dataApiComposerUrl + "/api/data-queries")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .bodyValue(dataRequest)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
 
         Mono<Map<String, Object>> analyticsMono = webClient.post()
                 .uri(analyticsApiComposerUrl + "/api/analytics-queries")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .bodyValue(analyticsRequest)
                 .retrieve()
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
 
-        Mono<Object> latestRecommendationMono = webClient.post()
+        Mono<Map<String, Object>> latestRecommendationMono = webClient.post()
                 .uri(recommendationMicroserviceUrl + "/api/recommendations-queries/latest")
-                .contentType(MediaType.APPLICATION_JSON)
-                .bodyValue(Map.of("studyId", query.studyId(), "patientId", patientId))
-                .exchangeToMono(response -> {
-                    HttpStatusCode status = response.statusCode();
-                    if (status.equals(HttpStatus.NOT_FOUND)) {
-                        return response.releaseBody().then(Mono.just((Object) null));
-                    }
-                    if (status.is2xxSuccessful()) {
-                        return response.bodyToMono(Object.class);
-                    }
-                    return response.createException().flatMap(Mono::error);
-                });
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .bodyValue(latestRecommendationRequest)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
+
 
         return Mono.zip(dataMono, analyticsMono, latestRecommendationMono)
                 .map(t -> {
