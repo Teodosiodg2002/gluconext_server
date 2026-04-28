@@ -14,7 +14,7 @@ def create_router(service: AnalyticsService) -> APIRouter:
         criteria = AnalyticsSearchMapper().to_model(request)
         records = service.get_analytics_data(criteria)
         if not records:
-            raise HTTPException(status_code=404, detail="Analytics data not found")
+            return []
         return [AnalyticsResponseMapper().to_response(record) for record in records]
 
     return router
