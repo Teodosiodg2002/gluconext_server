@@ -62,7 +62,7 @@ def test_post_analytics(api_client):
     assert data[0]["predicted_value"] == 120.0
 
 
-def test_post_analytics_returns_404_when_not_found(api_client, mock_analytics_repo):
+def test_post_analytics_returns_empty_list_when_not_found(api_client, mock_analytics_repo):
     mock_analytics_repo.fetch.return_value = []
 
     response = api_client.post(
@@ -75,5 +75,5 @@ def test_post_analytics_returns_404_when_not_found(api_client, mock_analytics_re
         },
     )
 
-    assert response.status_code == 404
-    assert "detail" in response.json()
+    assert response.status_code == 200
+    assert response.json() == []
