@@ -106,6 +106,7 @@ spring:
 
   flyway:
     enabled: true
+    locations: classpath:db/migration,classpath:db/migration-local
 
   jackson:
     default-property-inclusion: NON_NULL
