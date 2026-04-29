@@ -22,14 +22,9 @@ spring:
   output:
     ansi:
       enabled: always
-  devtools:
-    restart:
-      enabled: true
-    livereload:
-      enabled: true
 
   datasource:
-    name: carp_local
+    name: "carp_${PROFILE}"
     url: "jdbc:postgresql://${PG_HOST}:${PG_PORT}/carp?serverTimezone=UTC&characterEncoding=utf-8"
     username: "${ADMIN_USER}"
     password: "${ADMIN_PASSWORD}"
@@ -81,14 +76,14 @@ spring:
   mail:
     host: "${MAIL_HOST}"
     port: "${MAIL_PORT}"
-    address: "${MAIL_USERNAME}"
+    username: "${MAIL_USERNAME}"
     password: "${MAIL_PASSWORD}"
-    from: "${MAIL_FROM} <${spring.mail.address}>"
+    from: "${MAIL_FROM} <${MAIL_FROM_ADDRESS}>"
     properties:
-      mail.smtp.starttls.enable: true
-      mail.smtp.starttls.required: true
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS_ENABLE:true}
+      mail.smtp.starttls.required: ${MAIL_SMTP_STARTTLS_REQUIRED:true}
       mail.transport.protocol: smtp
-      mail.smtp.auth: true
       mail.smtp.connectiontimeout: 60000
       mail.smtp.timeout: 60000
       mail.smtp.writetimeout: 60000
@@ -111,6 +106,7 @@ spring:
 
   flyway:
     enabled: true
+    locations: classpath:db/migration,classpath:db/migration-local
 
   jackson:
     default-property-inclusion: NON_NULL
@@ -160,6 +156,14 @@ springdoc:
   swagger-ui:
     path: /doc/
     default-model-rendering: model
+    oauth:
+      client-id: "${KC_CLIENT_ID}"
+      client-secret: "${KC_CLIENT_SECRET}"
+      scopes: openid profile email carp
+      realm: ${keycloak.realm}
+  # TODO: Kotlin support is broken due to incompability between springdoc-openapi, spring-boot 3.5.x and kotlin 1.9.x,
+  # enable kotlin support once kotlin 2 is used
+  enable-kotlin: false
 
 rabbit:
   data-point:
@@ -240,14 +244,13 @@ management:
 
 logging:
   level:
-    org.hibernate.sql: DEBUG
-    com.zaxxer.hikari.HikariConfig: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: DEBUG
-    org.keycloak: DEBUG
-    org.springframework.web: DEBUG
-    org.springframework.security: DEBUG
-    dk.cachet.carp.webservices: DEBUG
-    
+    org.hibernate.sql: INFO
+    com.zaxxer.hikari.HikariConfig: INFO
+    org.hibernate.type.descriptor.sql.BasicBinder: INFO
+    org.keycloak: INFO
+    org.springframework.web: INFO
+    org.springframework.security: INFO
+
 teams:
   webhook:
     server: "${TEAMS_SERVER_WEBHOOK_URL}"
@@ -269,6 +272,8 @@ cleanup:
 environment:
   url: "${CAWS_URL}"
   portalUrl: "${CAWS_PORTAL_URL}"
+  keycloak-url: "${KC_URL}"
+  keycloak-realm: "${keycloak.realm}"
 
 alert:
   # The email address to send alerts to

@@ -6,8 +6,11 @@ import dk.cachet.carp.data.infrastructure.DataStreamServiceDecorator
 import dk.cachet.carp.deployments.application.users.Participation
 import dk.cachet.carp.deployments.domain.users.AccountParticipation
 import dk.cachet.carp.deployments.domain.users.ParticipantGroup
+import dk.cachet.carp.protocols.application.StudyProtocolSnapshot
+import dk.cachet.carp.studies.application.StudyDetails
 import dk.cachet.carp.studies.domain.users.ParticipantRepository
 import dk.cachet.carp.studies.domain.users.Recruitment
+import dk.cachet.carp.studies.infrastructure.StudyServiceDecorator
 import dk.cachet.carp.webservices.common.services.CoreServiceContainer
 import dk.cachet.carp.webservices.datastream.domain.DataStreamId
 import dk.cachet.carp.webservices.datastream.domain.DateTaskQuantityTriple
@@ -20,6 +23,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -46,12 +50,14 @@ import kotlin.test.assertTrue
 class DataStreamServiceTest {
     private val dataStreamIdRepository = mockk<DataStreamIdRepository>()
     private val dataStreamSequenceRepository = mockk<DataStreamSequenceRepository>()
-    private val objectMapper = mockk<ObjectMapper>()
+    private val objectMapper = ObjectMapper()
     private val participantRepository = mockk<ParticipantRepository>()
     private val participationService = mockk<ParticipationService>()
+    private val studyService = mockk<StudyServiceDecorator>()
     val services: CoreServiceContainer =
         mockk<CoreServiceContainer> {
             every { dataStreamService } returns mockk<DataStreamServiceDecorator>()
+            every { studyService } returns this@DataStreamServiceTest.studyService
         }
 
     @Nested
@@ -184,6 +190,25 @@ class DataStreamServiceTest {
                 services,
             )
 
+        @BeforeEach
+        fun setup() {
+            stubProtocolApiLevel("1.0.0")
+        }
+
+        private fun stubProtocolApiLevel(level: String?) {
+            val mockedProtocolSnapshot =
+                level?.let {
+                    mockk<StudyProtocolSnapshot> {
+                        every { applicationData } returns """{"protocolApiLevel":"$it"}"""
+                    }
+                }
+            val studyDetails =
+                mockk<StudyDetails> {
+                    every { protocolSnapshot } returns mockedProtocolSnapshot
+                }
+            coEvery { studyService.getStudyDetails(any()) } returns studyDetails
+        }
+
         @Test
         fun `throws exception if type is invalid`() {
             runTest {
@@ -216,7 +241,7 @@ class DataStreamServiceTest {
                             scope = "invalidType",
                             type = "survey",
                             from = Instant.fromEpochMilliseconds(0),
-                            to = Instant.fromEpochMilliseconds(0),
+                            to = Instant.fromEpochMilliseconds(1),
                         )
                     }
 
@@ -236,7 +261,7 @@ class DataStreamServiceTest {
                             scope = "deployment",
                             type = "survey",
                             from = Instant.fromEpochMilliseconds(0),
-                            to = Instant.fromEpochMilliseconds(0),
+                            to = Instant.fromEpochMilliseconds(1),
                         )
                     }
 
@@ -293,7 +318,6 @@ class DataStreamServiceTest {
                         dataStreamIds = mockListOfDataStreamIds.map { it.id },
                         from = from.toJavaInstant(),
                         to = to.toJavaInstant(),
-                        studyId = studyId.toString(),
                         taskType = taskType,
                     )
                 } returns mockListOfDateTaskQuantityTripleDbs
@@ -317,6 +341,84 @@ class DataStreamServiceTest {
                 assertEquals(result.type, taskType)
                 assertEquals(result.from, from)
                 assertEquals(result.to, to)
+            }
+        }
+
+        @Suppress("LongMethod")
+        @Test
+        fun `should return the data stream summary for deployment scope when protocol api level is v2`() {
+            runTest {
+                stubProtocolApiLevel("2.0.0")
+
+                val deploymentId = UUID.randomUUID()
+                val from = Instant.fromEpochMilliseconds(0)
+                val to = Instant.fromEpochMilliseconds(1000)
+                val studyId = UUID.randomUUID()
+                val taskType = "survey"
+
+                val mockListOfDateTaskQuantityTripleDbs =
+                    listOf(
+                        DateTaskQuantityTripleDb(
+                            date = Timestamp(1000L),
+                            "survey",
+                            2,
+                        ),
+                    )
+
+                val mockedListOfDateTaskQuantityTriples =
+                    mockListOfDateTaskQuantityTripleDbs.map {
+                        DateTaskQuantityTriple(
+                            date = Instant.fromEpochMilliseconds(it.date.time),
+                            task = it.task,
+                            quantity = it.quantity,
+                        )
+                    }
+
+                every {
+                    dataStreamIdRepository.getAllIdsByDeploymentIdAndNameSpaceAndName(
+                        deploymentId.toString(),
+                        "dk.cachet.carp.completedapptask",
+                        taskType,
+                    )
+                } returns listOf(1, 2)
+
+                every {
+                    dataStreamSequenceRepository.getDayKeyQuantityListByDataStreamIdsAndOtherParametersV2(
+                        dataStreamIds = listOf(1, 2),
+                        from = from.toJavaInstant(),
+                        to = to.toJavaInstant(),
+                        completedAppTaskType = "dk.cachet.carp.completedapptask.$taskType",
+                    )
+                } returns mockListOfDateTaskQuantityTripleDbs
+
+                val result =
+                    sut.getDataStreamsSummary(
+                        studyId = studyId,
+                        deploymentId = deploymentId,
+                        participantId = null,
+                        scope = "deployment",
+                        type = taskType,
+                        from = from,
+                        to = to,
+                    )
+
+                assertEquals(result.data, mockedListOfDateTaskQuantityTriples)
+                verify(exactly = 1) {
+                    dataStreamSequenceRepository.getDayKeyQuantityListByDataStreamIdsAndOtherParametersV2(
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                    )
+                }
+                verify(exactly = 0) {
+                    dataStreamSequenceRepository.getDayKeyQuantityListByDataStreamIdsAndOtherParameters(
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                    )
+                }
             }
         }
 
@@ -378,7 +480,6 @@ class DataStreamServiceTest {
                         dataStreamIds = listOf(1, 2, 3),
                         from = from.toJavaInstant(),
                         to = to.toJavaInstant(),
-                        studyId = studyId.toString(),
                         taskType = taskType,
                     )
                 } returns mockListOfDateTaskQuantityTripleDbs
@@ -417,7 +518,7 @@ class DataStreamServiceTest {
                             scope = "participant",
                             type = "survey",
                             from = Instant.fromEpochMilliseconds(0),
-                            to = Instant.fromEpochMilliseconds(0),
+                            to = Instant.fromEpochMilliseconds(1),
                         )
                     }
 
@@ -439,12 +540,70 @@ class DataStreamServiceTest {
                             scope = "participant",
                             type = "survey",
                             from = Instant.fromEpochMilliseconds(0),
-                            to = Instant.fromEpochMilliseconds(0),
+                            to = Instant.fromEpochMilliseconds(1),
                         )
                     }
 
                 assertTrue {
                     e.message?.contains("Deployment ID must be provided when scope is 'participant'") == true
+                }
+            }
+        }
+
+        @Test
+        fun `throws if from is not before to`() {
+            runTest {
+                val e =
+                    assertThrows<IllegalArgumentException> {
+                        sut.getDataStreamsSummary(
+                            studyId = UUID.randomUUID(),
+                            deploymentId = UUID.randomUUID(),
+                            participantId = null,
+                            scope = "deployment",
+                            type = "survey",
+                            from = Instant.fromEpochMilliseconds(1000),
+                            to = Instant.fromEpochMilliseconds(0),
+                        )
+                    }
+
+                assertTrue { e.message?.contains("'from' must be before 'to'.") == true }
+            }
+        }
+
+        @Test
+        fun `returns empty summary when no data streams exist`() {
+            runTest {
+                val deploymentId = UUID.randomUUID()
+                val studyId = UUID.randomUUID()
+                val from = Instant.fromEpochMilliseconds(0)
+                val to = Instant.fromEpochMilliseconds(1000)
+                val taskType = "survey"
+
+                every {
+                    dataStreamIdRepository.getAllByDeploymentId(
+                        deploymentId.toString(),
+                    )
+                } returns emptyList()
+
+                val result =
+                    sut.getDataStreamsSummary(
+                        studyId = studyId,
+                        deploymentId = deploymentId,
+                        participantId = null,
+                        scope = "deployment",
+                        type = taskType,
+                        from = from,
+                        to = to,
+                    )
+
+                assertTrue(result.data.isEmpty())
+                verify(exactly = 0) {
+                    dataStreamSequenceRepository.getDayKeyQuantityListByDataStreamIdsAndOtherParameters(
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                    )
                 }
             }
         }
@@ -521,7 +680,6 @@ class DataStreamServiceTest {
                         dataStreamIds = mockListOfDataStreamIds.map { it.id },
                         from = from.toJavaInstant(),
                         to = to.toJavaInstant(),
-                        studyId = studyId.toString(),
                         taskType = taskType,
                     )
                 } returns mockListOfDateTaskQuantityTripleDbs

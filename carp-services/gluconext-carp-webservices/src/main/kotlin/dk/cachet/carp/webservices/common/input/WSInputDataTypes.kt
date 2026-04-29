@@ -6,6 +6,7 @@ import dk.cachet.carp.common.application.data.input.Sex
 import dk.cachet.carp.common.application.data.input.elements.SelectOne
 import dk.cachet.carp.common.application.data.input.elements.Text
 import dk.cachet.carp.webservices.common.input.domain.*
+import kotlinx.datetime.LocalDate
 
 object WSInputDataTypes : InputDataTypeList() {
     /**
@@ -41,6 +42,14 @@ object WSInputDataTypes : InputDataTypeList() {
     internal const val FULL_NAME_TYPE_NAME = "$WS_NAMESPACE.full_name"
     internal const val ADDRESS_TYPE_NAME = "$WS_NAMESPACE.address"
     internal const val DIAGNOSIS_TYPE_NAME = "$WS_NAMESPACE.diagnosis"
+    internal const val HANDED_OUT_DEVICE_TYPE_NAME = "$WS_NAMESPACE.handed_out_device"
+    internal const val NOTE_TYPE_NAME = "$WS_NAMESPACE.note"
+    internal const val EDUCATIONAL_DEGREE_TYPE_NAME = "$WS_NAMESPACE.educational_degree"
+    internal const val ONBOARDING_RESEARCHER_TYPE_NAME = "$WS_NAMESPACE.onboarding_researcher"
+    internal const val LANGUAGE_TYPE_NAME = "$WS_NAMESPACE.language"
+    internal const val OCCUPATION_TYPE_NAME = "$WS_NAMESPACE.occupation"
+    internal const val AGE_TYPE_NAME = "$WS_NAMESPACE.age"
+    internal const val DATE_OF_BIRTH_TYPE_NAME = "$WS_NAMESPACE.date_of_birth"
 
     /**
      * Phone name of a participant.
@@ -112,5 +121,101 @@ object WSInputDataTypes : InputDataTypeList() {
             dataClass = Diagnosis::class,
             inputToData = { WS_JSON.decodeFromString(Diagnosis.serializer(), it) },
             dataToInput = { WS_JSON.encodeToString(Diagnosis.serializer(), it) },
+        )
+
+    /**
+     * Device handed out to a participant.
+     */
+    val HANDED_OUT_DEVICE =
+        add(
+            inputDataType = InputDataType.fromString(HANDED_OUT_DEVICE_TYPE_NAME),
+            inputElement = Text("Handed Out Device"),
+            dataClass = HandedOutDevice::class,
+            inputToData = { WS_JSON.decodeFromString(HandedOutDevice.serializer(), it) },
+            dataToInput = { WS_JSON.encodeToString(HandedOutDevice.serializer(), it) },
+        )
+
+    /**
+     * General participant note.
+     */
+    val NOTE =
+        add(
+            inputDataType = InputDataType.fromString(NOTE_TYPE_NAME),
+            inputElement = Text("Note"),
+            dataClass = ParticipantNote::class,
+            inputToData = { WS_JSON.decodeFromString(ParticipantNote.serializer(), it) },
+            dataToInput = { WS_JSON.encodeToString(ParticipantNote.serializer(), it) },
+        )
+
+    /**
+     * Highest educational degree based on ISCED.
+     */
+    val EDUCATIONAL_DEGREE =
+        add(
+            inputDataType = InputDataType.fromString(EDUCATIONAL_DEGREE_TYPE_NAME),
+            inputElement = Text("Educational Degree"),
+            dataClass = EducationalDegree::class,
+            inputToData = { WS_JSON.decodeFromString(EducationalDegree.serializer(), it) },
+            dataToInput = { WS_JSON.encodeToString(EducationalDegree.serializer(), it) },
+        )
+
+    /**
+     * Onboarding researcher details.
+     */
+    val ONBOARDING_RESEARCHER =
+        add(
+            inputDataType = InputDataType.fromString(ONBOARDING_RESEARCHER_TYPE_NAME),
+            inputElement = Text("Onboarding Researcher"),
+            dataClass = OnboardingResearcher::class,
+            inputToData = { WS_JSON.decodeFromString(OnboardingResearcher.serializer(), it) },
+            dataToInput = { WS_JSON.encodeToString(OnboardingResearcher.serializer(), it) },
+        )
+
+    /**
+     * Preferred language of the participant.
+     */
+    val LANGUAGE =
+        add(
+            inputDataType = InputDataType.fromString(LANGUAGE_TYPE_NAME),
+            inputElement = Text("Language"),
+            dataClass = PreferredLanguage::class,
+            inputToData = { WS_JSON.decodeFromString(PreferredLanguage.serializer(), it) },
+            dataToInput = { WS_JSON.encodeToString(PreferredLanguage.serializer(), it) },
+        )
+
+    /**
+     * Participant occupation (multiple choice friendly).
+     */
+    val OCCUPATION =
+        add(
+            inputDataType = InputDataType.fromString(OCCUPATION_TYPE_NAME),
+            inputElement = Text("Occupation"),
+            dataClass = Occupation::class,
+            inputToData = { WS_JSON.decodeFromString(Occupation.serializer(), it) },
+            dataToInput = { WS_JSON.encodeToString(Occupation.serializer(), it) },
+        )
+
+    /**
+     * Age in completed years.
+     */
+    val AGE =
+        add(
+            inputDataType = InputDataType.fromString(AGE_TYPE_NAME),
+            inputElement = Text("Age"),
+            dataClass = Age::class,
+            inputToData = { Age(it.trim().toInt()) },
+            dataToInput = { it.years.toString() },
+        )
+
+    /**
+     * Date of birth in ISO 8601 format (`YYYY-MM-DD`).
+     */
+    val DATE_OF_BIRTH =
+        add(
+            inputDataType = InputDataType.fromString(DATE_OF_BIRTH_TYPE_NAME),
+            inputElement = Text("Date of Birth"),
+            dataClass = DateOfBirth::class,
+            inputToData = { DateOfBirth(LocalDate.parse(it.trim())) },
+            dataToInput = { it.date.toString() },
         )
 }

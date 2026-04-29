@@ -134,8 +134,8 @@ cmake-build-*/
 # File-based project format
 *.iws
 
-# IntelliJ (solo raíz del módulo; no ocultar rutas tipo **/adapter/out/ en otros árboles)
-/out/
+# IntelliJ
+out/
 
 # mpeltonen/sbt-idea plugin
 .idea_modules/
@@ -431,7 +431,7 @@ web_modules/
 .yarn-integrity
 
 # dotenv environment variable files
-.env
+stack.env
 .env.development.local
 .env.test.local
 .env.production.local

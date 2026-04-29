@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import dk.cachet.carp.common.application.UUID
 import dk.cachet.carp.common.application.users.EmailAccountIdentity
 import dk.cachet.carp.deployments.application.StudyDeploymentStatus
+import dk.cachet.carp.deployments.infrastructure.DeploymentServiceDecorator
 import dk.cachet.carp.studies.application.users.Participant
 import dk.cachet.carp.studies.application.users.ParticipantGroupStatus
 import dk.cachet.carp.studies.infrastructure.RecruitmentServiceDecorator
@@ -14,6 +15,8 @@ import dk.cachet.carp.webservices.datastream.service.DataStreamService
 import dk.cachet.carp.webservices.security.authentication.domain.Account
 import dk.cachet.carp.webservices.security.authorization.Claim
 import dk.cachet.carp.webservices.security.authorization.Role
+import dk.cachet.carp.webservices.study.dto.ParticipantAccountsRequestDto
+import dk.cachet.carp.webservices.study.repository.ParticipantAccountQueryRow
 import dk.cachet.carp.webservices.study.repository.RecruitmentRepository
 import io.mockk.*
 import kotlinx.coroutines.test.runTest
@@ -27,10 +30,22 @@ class RecruitmentServiceWrapperTest {
     private val dataStreamService: DataStreamService = mockk()
     private val objectMapper: ObjectMapper = mockk()
     private val recruitmentRepository: RecruitmentRepository = mockk()
+    private val coreRecruitmentService: RecruitmentServiceDecorator = mockk()
+    private val coreDeploymentService: DeploymentServiceDecorator = mockk()
     val services: CoreServiceContainer =
         mockk<CoreServiceContainer> {
-            every { recruitmentService } returns mockk<RecruitmentServiceDecorator>()
+            every { recruitmentService } returns coreRecruitmentService
+            every { deploymentService } returns coreDeploymentService
         }
+
+    private fun createSut(): RecruitmentServiceWrapper =
+        RecruitmentServiceWrapper(
+            accountService,
+            dataStreamService,
+            recruitmentRepository,
+            objectMapper,
+            services,
+        )
 
     @Nested
     inner class InviteResearcher {
@@ -250,7 +265,7 @@ class RecruitmentServiceWrapperTest {
                         mockStudyId.stringRepresentation,
                         null,
                         null,
-                        null, null,
+                        null, null, null,
                     )
                 } returns serializedMockParticipants
                 coEvery {
@@ -301,7 +316,7 @@ class RecruitmentServiceWrapperTest {
                 coEvery {
                     recruitmentRepository.findRecruitmentParticipantsByStudyIdAndSearchAndLimitAndOffset(
                         mockStudyId.stringRepresentation,
-                        null, null, null, null,
+                        null, null, null, null, null,
                     )
                 } returns serializedMockParticipants
                 coEvery {
@@ -360,6 +375,170 @@ class RecruitmentServiceWrapperTest {
 
                 assertEquals(mockCount, result)
             }
+        }
+    }
+
+    @Nested
+    inner class QueryParticipantAccounts {
+        @Test
+        @Suppress("LongMethod")
+        fun `maps deployed state and carp user flag in response content`() {
+            runTest {
+                val mockStudyId = UUID.randomUUID()
+                val request = ParticipantAccountsRequestDto(page = 0, size = 2)
+
+                val ai1 = EmailAccountIdentity("alpha@example.com")
+                val ai2 = EmailAccountIdentity("bravo@example.com")
+                val p1 = Participant(ai1)
+                val p2 = Participant(ai2)
+                val invitedOn = Instant.parse("2024-10-23T08:41:07.850883Z")
+
+                val account1 =
+                    Account(
+                        firstName = "Alice",
+                        lastName = "A",
+                        email = ai1.emailAddress.address,
+                    )
+
+                val participantRows =
+                    listOf(
+                        ParticipantAccountQueryRow("""{"stub":1}""", true, "11111111-1111-1111-1111-111111111111"),
+                        ParticipantAccountQueryRow("""{"stub":2}""", false, null),
+                    )
+
+                stubQueryParticipantAccounts(
+                    studyId = mockStudyId,
+                    offset = 0,
+                    size = 2,
+                    isDeployed = null,
+                    participantRows = participantRows,
+                    total = 7,
+                )
+                coEvery {
+                    objectMapper.readValue(
+                        participantRows[0].participantJson,
+                        Participant::class.java,
+                    )
+                } returns p1
+                coEvery {
+                    objectMapper.readValue(
+                        participantRows[1].participantJson,
+                        Participant::class.java,
+                    )
+                } returns p2
+                coEvery { accountService.findByAccountIdentity(ai1) } returns account1
+                coEvery { accountService.findByAccountIdentity(ai2) } returns null
+                val deploymentId = UUID.parse("11111111-1111-1111-1111-111111111111")
+                coEvery { coreDeploymentService.getStudyDeploymentStatusList(setOf(deploymentId)) } returns
+                    listOf(
+                        mockk<StudyDeploymentStatus.Invited>().apply {
+                            every { studyDeploymentId } returns deploymentId
+                            every { createdOn } returns invitedOn
+                        },
+                    )
+
+                val sut = createSut()
+
+                val result = sut.queryParticipantAccounts(mockStudyId, request)
+
+                assertEquals(7, result.total)
+                assertEquals(2, result.content.size)
+                assertEquals(p1.id.stringRepresentation, result.content[0].participantId)
+                assertEquals("Alice", result.content[0].firstName)
+                assertEquals(ai1.emailAddress.address, result.content[0].accountIdentity)
+                assertTrue(result.content[0].isDeployed)
+                assertEquals(invitedOn, result.content[0].invitedOn)
+                assertTrue(result.content[0].carpUser)
+                assertEquals(p2.id.stringRepresentation, result.content[1].participantId)
+                assertEquals(ai2.emailAddress.address, result.content[1].accountIdentity)
+                assertFalse(result.content[1].isDeployed)
+                assertEquals(null, result.content[1].invitedOn)
+                assertFalse(result.content[1].carpUser)
+            }
+        }
+
+        @Test
+        fun `uses filtered count for deployed query`() {
+            runTest {
+                val mockStudyId = UUID.randomUUID()
+                val request = ParticipantAccountsRequestDto(page = 1, size = 1, isDeployed = true)
+                val participantRows =
+                    listOf(
+                        ParticipantAccountQueryRow("""{"stub":1}""", true, "11111111-1111-1111-1111-111111111111"),
+                    )
+
+                val ai1 = EmailAccountIdentity("deployed@example.com")
+                val participant = Participant(ai1)
+                val invitedOn = Instant.parse("2024-10-23T08:41:07.850883Z")
+
+                stubQueryParticipantAccounts(
+                    studyId = mockStudyId,
+                    offset = 1,
+                    size = 1,
+                    isDeployed = true,
+                    participantRows = participantRows,
+                    total = 1,
+                )
+                coEvery {
+                    objectMapper.readValue(
+                        participantRows[0].participantJson,
+                        Participant::class.java,
+                    )
+                } returns participant
+                coEvery { accountService.findByAccountIdentity(ai1) } returns
+                    Account(email = ai1.emailAddress.address)
+                val deploymentId = UUID.parse("11111111-1111-1111-1111-111111111111")
+                coEvery { coreDeploymentService.getStudyDeploymentStatusList(setOf(deploymentId)) } returns
+                    listOf(
+                        mockk<StudyDeploymentStatus.Invited>().apply {
+                            every { studyDeploymentId } returns deploymentId
+                            every { createdOn } returns invitedOn
+                        },
+                    )
+
+                val sut = createSut()
+
+                val result = sut.queryParticipantAccounts(mockStudyId, request)
+
+                assertEquals(1, result.total)
+                assertEquals(invitedOn, result.content.single().invitedOn)
+                coVerify(exactly = 1) {
+                    recruitmentRepository.countQueryParticipantAccounts(
+                        mockStudyId.stringRepresentation,
+                        null,
+                        true,
+                    )
+                }
+            }
+        }
+
+        @Suppress("LongParameterList")
+        private fun stubQueryParticipantAccounts(
+            studyId: UUID,
+            offset: Int,
+            size: Int,
+            isDeployed: Boolean?,
+            participantRows: List<ParticipantAccountQueryRow>,
+            total: Int,
+        ) {
+            coEvery {
+                recruitmentRepository.queryParticipantAccounts(
+                    studyId.stringRepresentation,
+                    offset,
+                    size,
+                    null,
+                    isDeployed,
+                    null,
+                    null,
+                )
+            } returns participantRows
+            coEvery {
+                recruitmentRepository.countQueryParticipantAccounts(
+                    studyId.stringRepresentation,
+                    null,
+                    isDeployed,
+                )
+            } returns total
         }
     }
 
@@ -681,7 +860,7 @@ class RecruitmentServiceWrapperTest {
                 coEvery {
                     recruitmentRepository.findRecruitmentParticipantsByStudyIdAndSearchAndLimitAndOffset(
                         mockStudyId.stringRepresentation,
-                        any(), any(), any(), any(),
+                        any(), any(), any(), any(), any(),
                     )
                 } returns serializedMockParticipants
                 coEvery { accountService.findByAccountIdentity(ai1) } returns a1
@@ -726,7 +905,7 @@ class RecruitmentServiceWrapperTest {
                 coEvery {
                     recruitmentRepository.findRecruitmentParticipantsByStudyIdAndSearchAndLimitAndOffset(
                         mockStudyId.stringRepresentation,
-                        any(), any(), any(), any(),
+                        any(), any(), any(), any(), any(),
                     )
                 } returns serializedMockParticipants
                 coEvery { accountService.findByAccountIdentity(ai1) } returns a1
@@ -792,6 +971,50 @@ class RecruitmentServiceWrapperTest {
                 assertEquals(result.groups.get(0).participants.get(0).email, eai1.emailAddress.address)
                 assertEquals(result.groups.get(0).participantGroupId, pgs1.id)
                 assertEquals(result.groups.get(0).deploymentStatus, pgs1.studyDeploymentStatus)
+            }
+        }
+
+        @Test
+        fun `getParticipantGroupsStatuses fetches last upload once per deployment`() {
+            runTest {
+                val mockStudyId = UUID.randomUUID()
+                val mockDeploymentId = UUID.randomUUID()
+
+                val eai1 = EmailAccountIdentity("1@gmail.com")
+                val eai2 = EmailAccountIdentity("2@gmail.com")
+                val p1 = Participant(eai1)
+                val p2 = Participant(eai2)
+                val pgs1 =
+                    ParticipantGroupStatus.InDeployment.fromDeploymentStatus(
+                        setOf(p1, p2),
+                        mockk<StudyDeploymentStatus.Invited>().apply {
+                            every { studyDeploymentId } returns mockDeploymentId
+                            every { createdOn } returns Instant.fromEpochSeconds(0)
+                            every { startedOn } returns Instant.fromEpochSeconds(0)
+                        },
+                    )
+
+                coEvery { accountService.findByAccountIdentity(eai1) } returns
+                    Account(email = eai1.emailAddress.address)
+                coEvery { accountService.findByAccountIdentity(eai2) } returns
+                    Account(email = eai2.emailAddress.address)
+                coEvery {
+                    services.recruitmentService.getParticipantGroupStatusList(mockStudyId)
+                } returns listOf(pgs1)
+                coEvery { dataStreamService.getLatestUpdatedAt(mockDeploymentId) } returns Instant.fromEpochSeconds(0)
+
+                val sut =
+                    RecruitmentServiceWrapper(
+                        accountService,
+                        dataStreamService,
+                        recruitmentRepository,
+                        objectMapper,
+                        services,
+                    )
+
+                sut.getParticipantGroupsStatus(mockStudyId)
+
+                coVerify(exactly = 1) { dataStreamService.getLatestUpdatedAt(mockDeploymentId) }
             }
         }
 
