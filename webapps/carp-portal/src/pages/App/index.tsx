@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Account from '../Account';
 import Deployment from '../Deployment';
 import Deployments from '../Deployments';
+import DoctorAssignments from '../DoctorAssignments';
 import Export from '../Export';
 import Participant from '../Participant';
 import Participants from '../Participants';
@@ -120,6 +121,14 @@ const App = () => {
           element={
             <ProtectedRoute>
               <StudyAnnouncementEdit />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/studies/:id/doctor-assignments"
+          element={
+            <ProtectedRoute>
+              <DoctorAssignments />
             </ProtectedRoute>
           }
         />
