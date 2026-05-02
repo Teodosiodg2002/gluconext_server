@@ -8,10 +8,14 @@ import { StepDataPage } from "./pages/StepDataPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { RecommendationsPage } from "./pages/RecommendationsPage";
 
+const routerBasename =
+  import.meta.env.BASE_URL === '/'
+    ? undefined
+    : import.meta.env.BASE_URL.replace(/\/$/, '') || undefined
 
 export default function Router() {
     return (
-        <BrowserRouter>
+        <BrowserRouter basename={routerBasename}>
             <Routes>
                 <Route element={<AppLayout/>}>
                     <Route element={<DashboardPage/>} index/>
