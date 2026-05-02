@@ -1,194 +1,108 @@
-# CARP Infrastructure
+# Infraestructura (Docker Compose)
 
-Docker Compose orchestration for the CARP (Continuous Activity Recognition and Personalization) project.
+Orquestación del ecosistema GlucoNext/CARP del monorepo: servicios Spring, Python, TimescaleDB, RabbitMQ, Keycloak, BFFs, webapps y monitorización.
 
-## Overview
-
-This repository manages the complete infrastructure for the CARP ecosystem, including:
-
-- **carp-webservices-spring**: Main backend service (Spring/Kotlin)
-- **carp-mirroring-service**: Data mirroring microservice (Python)
-- **carp-glucose-processor**: Glucose data processing microservice (Python)
-- **Supporting services**: PostgreSQL, RabbitMQ, Keycloak, Prometheus, Grafana, Mailhog
-
-## Project Structure
+## Estructura (relativa a `infrastructure/`)
 
 ```
-carp-infrastructure/
-├── docker-compose.yml        # Docker Compose configuration
-├── deployment.sh             # Deployment script
-├── .env.example             # Environment variables template
-├── deployment/              # Configuration files
-│   ├── postgres/           # PostgreSQL init scripts
-│   ├── rabbitmq/           # RabbitMQ configuration
-│   ├── keycloak/           # Keycloak realm and themes
-│   └── monitoring/         # Prometheus and Grafana configs
+infrastructure/
+├── docker-compose.yml   # Servicios y perfiles Compose
+├── deployment.sh        # Crea red/volúmenes, opcional -r, y hace `docker compose up`
+├── .env                  # Variables (no commitear; copiar desde .env.example)
+├── .env.example          # Plantilla de variables
+├── deployment/           # init SQL, RabbitMQ, Keycloak import, Prometheus/Grafana
 └── README.md
 ```
 
-## Prerequisites
+**Contextos de build** (rutas en `docker-compose.yml`): `../carp-services/`, `../api-services/`, `../processors/`, `../analytics/`, `../recommendation/`, `../webapps/`, etc. El repositorio debe cloning el monorepo completo o alinear esas carpetas con el `context` de cada servicio.
 
-- Docker and Docker Compose
-- Docker socket access (`/var/run/docker.sock`)
-- All three CARP service repositories cloned in the parent directory:
-  - `../carp-webservices-spring/`
-  - `../carp-mirroring-service/`
-  - `../carp-glucose-processor/`
+## Requisitos
 
-## Setup
+- Docker y plugin Compose v2
+- Red y volúmenes: el script `deployment.sh` crea la red `carp-${PROFILE}` y volúmenes externos con sufijo `-${PROFILE}` (ver sección *Perfil*).
+- Fichero `.env` en este directorio (ver `.env.example`).
 
-### 1. Clone all repositories
+## Puesta en marcha
 
 ```bash
-cd ~/proyectos
-git clone <webservices-repo> carp-webservices-spring
-git clone <mirroring-repo> carp-mirroring-service
-git clone <glucose-repo> carp-glucose-processor
-git clone <infrastructure-repo> carp-infrastructure
-```
-
-### 2. Configure environment
-
-```bash
-cd carp-infrastructure
+cd infrastructure
 cp .env.example .env
-# Edit .env with your configuration
-```
-
-### 3. Deploy
-
-```bash
+# Editar .env: KC_URL, credenciales, host/puertos según tu máquina
 ./deployment.sh
 ```
 
-## Configuration
-
-Edit `.env` to configure:
-
-```env
-PROFILE=local              # Environment: local, development, staging, production
-ADMIN_USER=admin          # Admin username
-ADMIN_PASSWORD=changeme   # Admin password
-CAWS_PORT=8080           # CARP WebServices port
-KC_PORT=8080             # Keycloak port
-PROMETHEUS_PORT=9090     # Prometheus port
-GRAFANA_PORT=3000        # Grafana port
-```
-
-## Available Profiles
-
-- **local**: Development environment with all services (includes mirroring-test and glucose-processor)
-- **development**: Development environment with full stack
-- **staging**: Staging environment
-- **production**: Production environment
-
-## Usage
-
-### Deploy with profile
-
-```bash
-PROFILE=local ./deployment.sh
-```
-
-### Force rebuild (remove and restart)
+Reconstruir imágenes y levantar de cero (también elimina contenedores/imágenes listados en el script si usas `-r`):
 
 ```bash
 ./deployment.sh -r
+./deployment.sh
 ```
 
-### Access Services
+## Perfil `PROFILE` (en `.env`)
 
-- **CARP WebServices**: http://localhost:8080
-- **Keycloak**: http://localhost:8080/auth
-- **Mailhog**: http://localhost:8025 (SMTP testing)
-- **Prometheus**: http://localhost:9090
-- **Grafana**: http://localhost:3000
-- **RabbitMQ Management**: http://localhost:15672
-- **PostgreSQL**: localhost:5432
+- **`deployment.sh` hace `source .env` y exige `PROFILE`**: se usa para nombres de **red** (`carp-${PROFILE}`), **volúmenes** (`postgres-${PROFILE}`, `rabbitmq-${PROFILE}`, …) y **proyecto** de Compose (`-p gluconext-${PROFILE}`).
+- **Perfiles de servicios** de Compose (no confundir con la variable): en el YAML, servicios usan `profiles: [local, production]` o `base` (Keycloak). El comando del script es `docker compose --profile "${PROFILE}"`, así que **`PROFILE` en `.env` debe ser un perfil que exista en el compose** (p. ej. `local` o `production`).
 
-## Database Access
+Recomendación: `PROFILE=local` en desarrollo; en otro entorno, otro valor **solo si** has creado la red/volúmenes y usas el mismo `PROFILE` al desplegar.
 
-- **Host**: localhost (from host machine)
-- **Port**: 5432
-- **User**: admin (default)
-- **Password**: From `.env` ADMIN_PASSWORD
-- **Databases**:
-  - `carp`: Main application database
-  - `keycloak`: Identity management
-  - `carp_predictions`: Glucose predictions
+## Variables importantes (`.env`)
 
-## Volumes
+| Grupo | Ejemplos | Uso |
+|--------|----------|-----|
+| Identidad / admin | `ADMIN_USER`, `ADMIN_PASSWORD` | Postgres, Rabbit, Grafana, etc. |
+| Keycloak / JWT | `KC_URL`, `KC_PORT`, `KC_REALM`, `KEYCLOAK_ADMIN_*` | Issuer de los BFF, admin API en patient-doctor |
+| RabbitMQ | `RABBIT_HOST`, `RABBIT_PORT` | Encajan con `docker-compose` (`rabbitmq` / `5672` en red Docker) |
+| Compositores | `DATA_API_COMPOSER_HOST`, `DATA_API_COMPOSER_PORT`, `ANALYTICS_API_COMPOSER_*` | URLs que montan los BFF (`http://host:puerto`) |
+| Microservicios | `RECOMMENDATION_HOST`, `RECOMMENDATION_PORT`, `PATIENT_DOCTOR_*` | BFF doctor/patient y compose |
+| CORS | `CORS_ALLOWED_ORIGIN_PATTERNS` | patient-doctor (lista separada por comas) |
+| Puertos **host** | `CAWS_PORT`, `DOCTOR_WEB_APP_BFF_PORT`, `PORTAL_PORT`, `MAILHOG_*`, … | Publicación `host:contenedor` |
 
-Named Docker volumes are created for persistent data:
+Lista orientativa completa: copia `.env.example` y ajusta; no dupliques secretos en documentación.
 
-- `rabbitmq-<PROFILE>`
-- `postgres-<PROFILE>`
-- `keycloak-<PROFILE>`
-- `prometheus-<PROFILE>`
+## Acceso rápido (puertos por defecto en `.env.example`)
 
-## Troubleshooting
+Los valores reales dependen de tu `.env`:
 
-### Docker socket not found
+- **CARP WebServices**: `CAWS_URL` / puerto `CAWS_PORT` (p. ej. 8087).
+- **Keycloak**: URL pública `KC_URL` (debe coincidir con el **issuer** que ven los clientes y los JWT).
+- **Mailhog UI**: `MAILHOG_UI_PORT` (p. ej. 8025).
+- **RabbitMQ management**: `RABBIT_MANAGEMENT_PORT` (p. ej. 15672).
+- **Postgres CARP (host)**: `CARP_POSTGRES_PUBLIC_PORT` → contenedor escucha en `POSTGRES_PORT` (5432).
+- **Doctor BFF**: `DOCTOR_WEB_APP_BFF_PORT` → contenedor `9090`.
+- **Portal**: `PORTAL_PORT` → suele mapear al 3000 del contenedor.
 
-Ensure Docker socket is mounted when running in container:
+Prometheus/Grafana están en el perfil `production` del compose.
 
-```bash
-docker run -v /var/run/docker.sock:/var/run/docker.sock ...
-```
+## Red y volúmenes
 
-### Services not communicating
+- Red externa: `name: carp-${PROFILE}` (la crea `deployment.sh` si no existe).
+- Volúmenes externos con nombre `*-{PROFILE}`: creados en bucle en `deployment.sh` antes del `up`.
 
-Check that the Docker network `carp-<PROFILE>` exists:
+Para inspeccionar:
 
 ```bash
 docker network ls | grep carp
+docker volume ls | grep -E 'postgres-|rabbitmq-'
 ```
 
-### Database initialization issues
+## Logs y depuración
 
-If PostgreSQL init fails, reset with:
+Proyecto Compose usado por el script: `-p gluconext-${PROFILE}`.
 
 ```bash
-docker volume rm postgres-<PROFILE>
-./deployment.sh -r
+docker compose -p "gluconext-${PROFILE}" logs -f <servicio>
 ```
 
-## Development Workflow
+Sustituye `<servicio>` por el nombre del servicio en `docker-compose.yml` (p. ej. `doctor-web-app-bff`, `data-api-composer`).
 
-### Local development with hot reload
+## Base de datos (referencia)
 
-```bash
-PROFILE=local ./deployment.sh
-```
+- Usuario/contraseña: los definidos en `.env` (`ADMIN_USER` / `ADMIN_PASSWORD`) salvo init scripts específicos.
+- Bases creadas por scripts en `deployment/postgres/` (carp, keycloak, patientsdoctor, recommendation, mirroring, etc.).
+- Desde el host, el puerto de Postgres CARP es el **mapeado** (`CARP_POSTGRES_PUBLIC_PORT`), no siempre 5432.
 
-The `mirroring-test` and `glucose-processor` services will mount source code volumes for live development.
+## Documentación por componente
 
-### View logs
-
-```bash
-docker compose -p "carp-webservices-<PROFILE>" logs -f <service-name>
-```
-
-### Access database
-
-```bash
-docker exec -it carp-postgres-<PROFILE> psql -U admin -d carp
-```
-
-## Next Steps
-
-1. Create repositories for the Python microservices:
-   - `carp-mirroring-service`
-   - `carp-glucose-processor`
-
-2. Update `docker-compose.yml` service build contexts once repositories are set up
-
-3. Configure environment-specific `.env` files for each profile
-
-## License
-
-See LICENSE file in the root directory
-
-## Support
-
-For issues and questions, refer to the individual service repositories
+- BFF doctor: `api-services/backends-for-frontend/doctor-web-app-bff/README.md`
+- BFF paciente móvil: `api-services/backends-for-frontend/patient-mobile-app-bff/README.md`
+- Compositores: `api-services/api-composers/*/README.md`
