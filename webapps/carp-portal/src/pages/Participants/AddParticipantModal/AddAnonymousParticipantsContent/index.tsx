@@ -28,7 +28,6 @@ import {
   SecondaryCellText,
   Spinner,
 } from '../styles';
-import { useDoctors } from '@Utils/queries/doctors';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from '@Utils/snackbar';
 
@@ -49,7 +48,6 @@ function parseUsernameColumnFromCsv(csvText: string): string[] {
 type Props = {
   open: boolean;
   onClose: () => void;
-  onParticipantIdsGenerated?: (participantIds: string[], doctorId: string) => void | Promise<void>;
 };
 
 const validationSchema = yup.object({
@@ -78,10 +76,9 @@ const validationSchema = yup.object({
     })
     .required('Redirect URI is required'),
   clientId: yup.string().required('Application Type is required'),
-  doctor: yup.string().required('Doctor is required'),
 });
 
-const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenerated }: Props) => {
+const AddAnonymousParticipantsContent = ({ open, onClose }: Props) => {
   const { id: studyId } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -92,7 +89,6 @@ const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenera
   const { data: redirectURIs, isLoading: isRedirectURIsLoading } =
     useRedirectURIs();
   const generateAnonymousAccounts = useGenerateAnonymousAccounts(studyId);
-  const { data: doctors, isLoading: isDoctorsLoading } = useDoctors();
   const { data: exports = [], refetch: refetchExports } = useExports(studyId);
 
   const [exportIdToTrack, setExportIdToTrack] = useState<string | null>(null);
@@ -109,7 +105,6 @@ const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenera
       role: '',
       redirectUri: '',
       clientId: '',
-      doctor: '',
     },
     validationSchema,
     onSubmit: async (values) => {
@@ -201,12 +196,7 @@ const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenera
   }, [open]);
 
   const finishWithParticipantIds = useCallback(
-    async (participantIds: string[], doctorId: string) => {
-      if (onParticipantIdsGenerated) {
-        await Promise.resolve(
-          onParticipantIdsGenerated(participantIds, doctorId),
-        );
-      }
+    async () => {
       setExportIdToTrack(null);
       if (pollingRef.current) {
         clearInterval(pollingRef.current);
@@ -215,13 +205,11 @@ const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenera
       onClose();
       navigate(`/studies/${studyId}/export`);
     },
-    [onParticipantIdsGenerated, onClose, navigate, studyId],
+    [onClose, navigate, studyId],
   );
 
   useEffect(() => {
     if (!exportIdToTrack || !studyId) return;
-
-    const doctorId = addAnonymousParticipantFormik.values.doctor;
 
     const checkExportStatus = async () => {
       await refetchExports();
@@ -253,7 +241,12 @@ const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenera
           );
           const participantIds = parseUsernameColumnFromCsv(csvText);
           if (isMountedRef.current) {
-            await finishWithParticipantIds(participantIds, doctorId);
+            if (participantIds.length === 0) {
+              setSnackbarError('No participant IDs found in export.');
+              setExportIdToTrack(null);
+              return;
+            }
+            await finishWithParticipantIds();
           }
         } catch (err) {
           if (isMountedRef.current) {
@@ -314,8 +307,6 @@ const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenera
   }, [redirectURIs]);
 
   if (isStudyDetailsLoading || isRedirectURIsLoading) return null;
-
-  if (isDoctorsLoading) return null;
   
   if (!studyDetails.protocolSnapshot) {
     return (
@@ -491,34 +482,6 @@ const AddAnonymousParticipantsContent = ({ open, onClose, onParticipantIdsGenera
                 }
                 onBlur={addAnonymousParticipantFormik.handleBlur}
               />
-            </Grid>
-            <Grid
-              size={{
-                xs: 12,
-              }}
-            >
-              <FormLabel required>Doctor</FormLabel>
-              <Select
-                sx={{ width: '100%' }}
-                error={!!addAnonymousParticipantFormik.errors.doctor}
-                variant="outlined"
-                name="doctor"
-                onChange={addAnonymousParticipantFormik.handleChange}
-                onBlur={addAnonymousParticipantFormik.handleBlur}
-                value={addAnonymousParticipantFormik.values.doctor}
-              >
-                {doctors.map((doctor) => (
-                  <MenuItem key={doctor.id} value={doctor.id}>
-                    {doctor.name}
-                  </MenuItem>
-                ))}
-                {addAnonymousParticipantFormik.touched.doctor &&
-                  addAnonymousParticipantFormik.errors.doctor && (
-                    <FormHelperText error>
-                      {addAnonymousParticipantFormik.errors.doctor}
-                    </FormHelperText>
-                  )}
-              </Select>
             </Grid>
           </Grid>
         </form>

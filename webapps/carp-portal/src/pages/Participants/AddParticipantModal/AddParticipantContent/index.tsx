@@ -1,5 +1,5 @@
 import { useAddParticipantByEmail } from '@Utils/queries/participants';
-import { FormHelperText, FormLabel, MenuItem, Select, TextField } from '@mui/material';
+import { FormLabel, TextField } from '@mui/material';
 import { useFormik } from 'formik';
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
@@ -11,38 +11,29 @@ import {
   ModalContent,
   ModalDescription,
   ModalTitle,
-  Spinner,
 } from '../styles';
-import { useDoctors } from '@Utils/queries/doctors';
 
 type Props = {
   open: boolean;
   onClose: () => void;
-  /** Un participante «normal»: un único elemento, el email (el backend lo resuelve en Keycloak). */
-  onParticipantsIdsGenerated?: (participantIds: string[], doctorId: string) => void | Promise<void>;
 };
 
 const validationSchema = yup.object({
   email: yup.string().required('Email is required'),
 });
 
-const AddParticipantContent = ({ open, onClose, onParticipantsIdsGenerated }: Props) => {
+const AddParticipantContent = ({ open, onClose }: Props) => {
   const { id: studyId } = useParams();
-  const { data: doctors, isLoading: isDoctorsLoading } = useDoctors();
 
   const addParticipant = useAddParticipantByEmail(studyId);
 
   const addParticipantFormik = useFormik({
     initialValues: {
       email: '',
-      doctor: '',
     },
     validationSchema,
     onSubmit: async (values) => {
       await addParticipant.mutateAsync(values.email);
-      if (onParticipantsIdsGenerated) {
-        onParticipantsIdsGenerated([values.email.trim()], values.doctor);
-      }
     },
   });
 
@@ -62,10 +53,6 @@ const AddParticipantContent = ({ open, onClose, onParticipantsIdsGenerated }: Pr
       onClose();
     }
   }, [addParticipant.isSuccess]);
-
-  if (isDoctorsLoading) {
-    return <Spinner />;
-  }
 
   return (
     <>
@@ -93,29 +80,6 @@ const AddParticipantContent = ({ open, onClose, onParticipantsIdsGenerated }: Pr
             }
             onBlur={addParticipantFormik.handleBlur}
           />
-
-          <FormLabel required>Doctor</FormLabel>
-          <Select
-            sx={{ width: '100%' }}
-            error={!!addParticipantFormik.errors.doctor}
-            variant="outlined"
-            name="doctor"
-            onChange={addParticipantFormik.handleChange}
-            onBlur={addParticipantFormik.handleBlur}
-            value={addParticipantFormik.values.doctor}
-          >
-            {doctors.map((doctor) => (
-              <MenuItem key={doctor.id} value={doctor.id}>
-                {doctor.name}
-              </MenuItem>
-            ))}
-            {addParticipantFormik.touched.doctor &&
-              addParticipantFormik.errors.doctor && (
-                <FormHelperText error>
-                  {addParticipantFormik.errors.doctor}
-                </FormHelperText>
-              )}
-          </Select>
         </form>
       </ModalContent>
       <ModalActions>

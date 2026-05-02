@@ -10,7 +10,7 @@ interface DoctorError {
   message: string;
 }
 
-/** Identificadores enviados al backend: emails (reclutamiento por correo) o usernames/ids de Keycloak (anónimos desde el CSV). */
+/** UUID de usuario Keycloak (paciente en path, doctor en body). */
 export interface AssignPatientDoctorPayload {
   patientIds: string[];
   doctorId: string;
