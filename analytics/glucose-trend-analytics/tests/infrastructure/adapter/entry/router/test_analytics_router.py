@@ -1,4 +1,3 @@
-from datetime import datetime
 from unittest.mock import Mock
 from uuid import UUID
 
@@ -24,7 +23,6 @@ def mock_analytics_repo():
             "456",
             "123",
             "stable",
-            datetime(2025, 3, 14, 10, 0, 0),
             id=UUID("550e8400-e29b-41d4-a716-446655440002"),
         ),
     ]

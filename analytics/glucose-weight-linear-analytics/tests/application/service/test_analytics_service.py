@@ -6,8 +6,8 @@ from application.dto.processed_glucose_message_dto import ProcessedGlucoseMessag
 from application.service.analytics_service import AnalyticsService
 from domain.model.analytic_record import AnalyticRecord
 from domain.model.criteria import Criteria
-from infrastructure.adapter.out.dto.data_search_response import ComposedDataResponse
 from domain.model.glucose_record import GlucoseRecord
+from infrastructure.adapter.out.dto.data_search_response import DataSearchResponse
 
 
 def test_get_analytics_data():
@@ -29,15 +29,13 @@ def test_predict_value_returns_none_when_less_than_8_records():
     mock_data_source = Mock()
     mock_analytics_repo = Mock()
     mock_publisher = Mock()
-    data = ComposedDataResponse(glucose_data=[
-        GlucoseRecord(glucose_value=100.0),
-        GlucoseRecord(glucose_value=110.0),
-        GlucoseRecord(glucose_value=120.0),
-        GlucoseRecord(glucose_value=130.0),
-        GlucoseRecord(glucose_value=140.0),
-        GlucoseRecord(glucose_value=150.0),
-        GlucoseRecord(glucose_value=160.0),
-    ])
+    ts = datetime(2025, 1, 1, 12, 0, 0)
+    data = DataSearchResponse(
+        data=[
+            GlucoseRecord(glucose_value=100.0, measured_at_rounded=ts),
+        ]
+        * 7,
+    )
     mock_data_source.search_data.return_value = data
     msg = ProcessedGlucoseMessageDto(patient_id="123", study_id="456")
 
@@ -53,16 +51,13 @@ def test_predict_value_linear_model_saves_and_publishes():
     mock_data_source = Mock()
     mock_analytics_repo = Mock()
     mock_publisher = Mock()
-    data = ComposedDataResponse(glucose_data=[
-        GlucoseRecord(glucose_value=100.0),
-        GlucoseRecord(glucose_value=110.0),
-        GlucoseRecord(glucose_value=120.0),
-        GlucoseRecord(glucose_value=130.0),
-        GlucoseRecord(glucose_value=140.0),
-        GlucoseRecord(glucose_value=150.0),
-        GlucoseRecord(glucose_value=160.0),
-        GlucoseRecord(glucose_value=170.0),
-    ])
+    ts = datetime(2025, 1, 1, 12, 0, 0)
+    data = DataSearchResponse(
+        data=[
+            GlucoseRecord(glucose_value=float(v), measured_at_rounded=ts)
+            for v in (100, 110, 120, 130, 140, 150, 160, 170)
+        ],
+    )
     mock_data_source.search_data.return_value = data
     saved_record = AnalyticRecord(
         "456",
@@ -89,9 +84,13 @@ def test_predict_value_does_not_publish_when_save_returns_none():
     mock_data_source = Mock()
     mock_analytics_repo = Mock()
     mock_publisher = Mock()
-    data = ComposedDataResponse(glucose_data=[
-        GlucoseRecord(glucose_value=100.0),
-    ] * 8)
+    ts = datetime(2025, 1, 1, 12, 0, 0)
+    data = DataSearchResponse(
+        data=[
+            GlucoseRecord(glucose_value=100.0, measured_at_rounded=ts),
+        ]
+        * 8,
+    )
     mock_data_source.search_data.return_value = data
     mock_analytics_repo.save.return_value = None
     msg = ProcessedGlucoseMessageDto(patient_id="123", study_id="456")

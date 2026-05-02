@@ -20,7 +20,7 @@ def test_get_step_data():
     ]
     mock_repo.fetch.return_value = expected
 
-    service = StepService(mock_repo)
+    service = StepService(mock_repo, Mock())
     result = service.get_step_data(criteria)
 
     assert result == expected
@@ -37,9 +37,11 @@ def test_save_step_data():
         measured_at=datetime.now(),
     )
     mock_repo.save.return_value = record
+    mock_pub = Mock()
 
-    service = StepService(mock_repo)
+    service = StepService(mock_repo, mock_pub)
     result = service.save_step_data(record)
 
     assert result == record
     mock_repo.save.assert_called_once_with(record)
+    mock_pub.publish.assert_called_once_with(record)

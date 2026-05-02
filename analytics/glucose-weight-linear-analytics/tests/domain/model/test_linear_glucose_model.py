@@ -1,6 +1,6 @@
 import pytest
 
-from domain.model.linear_glucose_model import (
+from application.service.linear_glucose_model import (
     LINEAR_BIAS,
     LINEAR_WEIGHTS,
     predict_linear_glucose,
@@ -18,5 +18,5 @@ def test_predict_linear_glucose_example_ramp():
 
 
 def test_predict_linear_glucose_wrong_length():
-    with pytest.raises(ValueError, match="exactamente 8"):
+    with pytest.raises(ValueError, match="Expected exactly 8"):
         predict_linear_glucose([100.0, 110.0])
