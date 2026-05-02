@@ -29,52 +29,52 @@ class PostPatientDoctorControllerTest {
 	@Test
 	@DisplayName("POST /api/patients/{id}/doctors con body válido devuelve 200 y delega en el use case")
 	void postPatientDoctor_withValidBody_returns200AndDelegates() throws Exception {
-		// Arrange
+		String patientUuid = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+		String doctorUuid = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 		String body = """
 			{
-				"doctorId": "123",
+				"doctorId": "%s",
 				"studyId": "456",
 				"studyName": "Study 1"
 			}
-			""";
+			""".formatted(doctorUuid);
 
-		// Act & Assert
-		mockMvc.perform(post("/api/patients/{patientId}/doctors", "101")
+		mockMvc.perform(post("/api/patients/{patientId}/doctors", patientUuid)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk());
 
 		verify(assignPatientsToDoctorStudyUseCase).assign(
-			eq("123"),
+			eq(doctorUuid),
 			eq("456"),
 			eq("Study 1"),
-			eq(List.of("101"))
+			eq(List.of(patientUuid))
 		);
 	}
 
 	@Test
 	@DisplayName("POST /api/patients/{id}/doctors usa el id de path como único paciente")
 	void postPatientDoctor_pathPatientIdIsPassedToUsecase() throws Exception {
-		// Arrange
+		String patientUuid = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+		String doctorUuid = "dddddddd-dddd-dddd-dddd-dddddddddddd";
 		String body = """
 			{
-				"doctorId": "doc-1",
+				"doctorId": "%s",
 				"studyId": "study-1",
 				"studyName": "Other"
 			}
-			""";
+			""".formatted(doctorUuid);
 
-		// Act & Assert
-		mockMvc.perform(post("/api/patients/{patientId}/doctors", "202")
+		mockMvc.perform(post("/api/patients/{patientId}/doctors", patientUuid)
 				.contentType(MediaType.APPLICATION_JSON)
 				.content(body))
 			.andExpect(status().isOk());
 
 		verify(assignPatientsToDoctorStudyUseCase).assign(
-			eq("doc-1"),
+			eq(doctorUuid),
 			eq("study-1"),
 			eq("Other"),
-			eq(List.of("202"))
+			eq(List.of(patientUuid))
 		);
 	}
 }
