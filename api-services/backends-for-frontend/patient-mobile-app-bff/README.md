@@ -1,105 +1,83 @@
 # patient-mobile-app-bff
 
-Backend for Frontend (BFF) para la **app movil del paciente**. Expone un endpoint agregado que combina en paralelo datos de glucosa, analiticas y la ultima recomendacion, usando el `sub` del JWT como `patientId`. Autenticacion OAuth2 (Keycloak) con roles de realm.
+Backend for Frontend (BFF) para la **app movil del paciente**. Expone `POST /api/patient-dashboard` que combina en paralelo datos, analiticas y ultima recomendacion usando el `sub` del JWT como `patientId`. Autenticacion OAuth2 (Keycloak).
 
 ## Que hace
 
-1. Valida JWT Bearer (resource server OAuth2) contra el realm configurado.
-2. Expone `POST /api/patient-dashboard`: en paralelo llama a Data API Composer (`/api/data-queries`), Analytics API Composer (`/api/analytics-queries`) y al microservicio de recomendaciones (`/api/recommendations-queries/latest`).
-3. Construye la respuesta con claves `data`, `analytics` y `latestRecommendation`. Si no hay recomendacion (HTTP 404 en el servicio), `latestRecommendation` es `null`.
-4. El `patientId` enviado a los backends se toma del **subject** del token (`sub`), no del cuerpo de la peticion.
+1. Valida JWT Bearer (resource server OAuth2).
+2. `POST /api/patient-dashboard`: llama en paralelo a Data API Composer, Analytics API Composer y al microservicio de recomendaciones.
+3. Respuesta con claves `data`, `analytics`, `latestRecommendation` (puede ser `null` si no hay recomendacion).
 
-## Conexiones y stack
+## Conexiones
 
-| Componente | Uso |
-|------------|-----|
-| Data API Composer (HTTP) | Consulta de datos de glucosa agregados. |
-| Analytics API Composer (HTTP) | Consulta de analiticas. |
-| Microservicio de recomendaciones (HTTP) | Ultima recomendacion por estudio/paciente. |
-| Keycloak | Emision de JWT; validacion issuer/JWK. |
-| Spring Boot 3 WebFlux | API reactiva (`Mono`), `WebClient`. |
-| Spring Security OAuth2 Resource Server | JWT y roles desde `realm_access.roles`. |
+| Componente | Variables tipicas |
+|-------------|-------------------|
+| Data API Composer | `DATA_API_COMPOSER_HOST`, `DATA_API_COMPOSER_PORT` |
+| Analytics API Composer | `ANALYTICS_API_COMPOSER_HOST`, `ANALYTICS_API_COMPOSER_PORT` |
+| Recomendaciones | `RECOMMENDATION_HOST`, `RECOMMENDATION_PORT` |
+| Keycloak | `KEYCLOAK_URL`, `KEYCLOAK_REALM` |
 
-## Variables de entorno y propiedades
+Las URLs base se construyen en `application.properties` como `http://host:puerto`.
 
-Los valores por defecto estan en `src/main/resources/application.properties`. Se pueden sobrescribir con variables de entorno (binding relajado de Spring Boot).
+## Variables de entorno
 
-### Servidor
+| Variable | Descripcion |
+|----------|-------------|
+| `SERVER_PORT` | Puerto del BFF (default `9090` en `application.properties`). |
+| `DATA_API_COMPOSER_HOST`, `DATA_API_COMPOSER_PORT` | Compositor de datos. |
+| `ANALYTICS_API_COMPOSER_HOST`, `ANALYTICS_API_COMPOSER_PORT` | Compositor de analiticas. |
+| `RECOMMENDATION_HOST`, `RECOMMENDATION_PORT` | Servicio de recomendaciones (Python, puerto interno habitual `6011`). |
+| `KEYCLOAK_URL` | URL base del servidor Keycloak para issuer y JWK. |
+| `KEYCLOAK_REALM` | Realm OIDC (p. ej. `Carp`). |
 
-| Variable / propiedad | Descripcion |
-|---------------------|-------------|
-| `SERVER_PORT` | Puerto HTTP (default: `9091`). |
-
-### Backends HTTP
-
-| Variable / propiedad | Descripcion |
-|---------------------|-------------|
-| `DATA_API_COMPOSER_URL` / `data.api.composer.url` | URL base del Data API Composer. |
-| `ANALYTICS_API_COMPOSER_URL` / `analytics.api.composer.url` | URL base del Analytics API Composer. |
-| `RECOMMENDATION_MICROSERVICE_URL` / `recommendation.microservice.url` | URL base del microservicio de recomendaciones. |
-
-### Keycloak (JWT)
-
-| Variable / propiedad | Descripcion |
-|---------------------|-------------|
-| `KEYCLOAK_HOST` | Host del issuer (default: `keycloak-dev`). |
-| `KEYCLOAK_PORT` | Puerto del issuer (default: `8080`). |
-| `KEYCLOAK_JWK_HOST` | Host del JWK set (default: `keycloak-dev`). |
-| `KEYCLOAK_JWK_PORT` | Puerto del JWK set (default: `8080`). |
-
-Issuer y JWK por defecto apuntan al realm `Carp` (rutas `/realms/Carp` y `/realms/Carp/protocol/openid-connect/certs`).
+Propiedades Spring equivalentes: `data.api.composer.url`, `analytics.api.composer.url`, `recommendation.microservice.url`, y las dos propiedades OAuth2 resource server para JWT.
 
 ## Ejecucion local
 
-Requisitos: JDK 17 y Maven (o `./mvnw`).
-
 ```bash
 cd api-services/backends-for-frontend/patient-mobile-app-bff
 
-export DATA_API_COMPOSER_URL=http://localhost:5120
-export ANALYTICS_API_COMPOSER_URL=http://localhost:6010
-export RECOMMENDATION_MICROSERVICE_URL=http://localhost:6011
-export KEYCLOAK_HOST=localhost KEYCLOAK_PORT=8080
+export DATA_API_COMPOSER_HOST=localhost DATA_API_COMPOSER_PORT=6010
+export ANALYTICS_API_COMPOSER_HOST=localhost ANALYTICS_API_COMPOSER_PORT=6020
+export RECOMMENDATION_HOST=localhost RECOMMENDATION_PORT=6011
+export KEYCLOAK_URL=http://localhost:8080
+export KEYCLOAK_REALM=Carp
 
-./mvnw spring-boot:run
+mvn spring-boot:run
 ```
 
-Servidor HTTP por defecto: `http://localhost:9091`.
+Por defecto el BFF escucha en **9090** (`server.port`).
 
-## Docker
+## Docker (manual)
 
 ```bash
-cd api-services/backends-for-frontend/patient-mobile-app-bff
 docker build -t patient-mobile-app-bff .
-docker run --rm -p 9091:9091 \
-  -e DATA_API_COMPOSER_URL=http://data-api-composer:5120 \
-  -e ANALYTICS_API_COMPOSER_URL=http://analytics-api-composer:6010 \
-  -e RECOMMENDATION_MICROSERVICE_URL=http://recommendation:6011 \
-  -e KEYCLOAK_HOST=keycloak-dev -e KEYCLOAK_PORT=8080 \
+docker run --rm -p 9090:9090 \
+  -e DATA_API_COMPOSER_HOST=data-api-composer \
+  -e DATA_API_COMPOSER_PORT=6010 \
+  -e ANALYTICS_API_COMPOSER_HOST=analytics-api-composer \
+  -e ANALYTICS_API_COMPOSER_PORT=6020 \
+  -e RECOMMENDATION_HOST=recommendation \
+  -e RECOMMENDATION_PORT=6011 \
+  -e KEYCLOAK_URL=http://TU_HOST_KEYCLOAK:8080 \
+  -e KEYCLOAK_REALM=Carp \
   patient-mobile-app-bff
 ```
 
-## API HTTP
+En el monorepo suele usarse el servicio definido en `infrastructure/docker-compose.yml`, que ya pasa estas variables desde el `.env`.
 
-- `POST /api/patient-dashboard`: cuerpo JSON segun `PatientDashboardQuery` (`studyId`, `startDate`, `endDate`, `dataTypes`, `analyticsTypes`). Cabecera `Authorization: Bearer <JWT>`. Respuesta: objeto con `data`, `analytics`, `latestRecommendation`.
+## API
 
-## Cuerpo de ejemplo (`/api/patient-dashboard`)
+- `POST /api/patient-dashboard`: cabecera `Authorization: Bearer <JWT>`.
+
+Ejemplo de cuerpo:
 
 ```json
 {
-  "studyId": "...",
-  "startDate": "...",
-  "endDate": "...",
+  "studyId": "study-001",
+  "startDate": "2026-04-01T00:00:00",
+  "endDate": "2026-04-02T00:00:00",
   "dataTypes": ["glucose"],
-  "analyticsTypes": ["trend"]
+  "analyticsTypes": ["glucose_mean"]
 }
 ```
-
-## Estructura del codigo
-
-| Paquete / ubicacion | Contenido |
-|---------------------|-----------|
-| `.../controller` | Endpoints REST reactivos (`ApiController`). |
-| `.../dto` | Records de peticion (`PatientDashboardQuery`, `RequestData`, `RequestAnalytics`). |
-| `.../config` | Seguridad WebFlux, OAuth2 JWT, CORS. |
-| `src/main/resources/application.properties` | Puertos, URLs de backends, Keycloak. |

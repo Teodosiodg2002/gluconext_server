@@ -1,5 +1,7 @@
 # Environment variables (NEVER commit these)
 .env
+.env_*
+.env.*
 .local.env
 *.env.local
 .env.*.local

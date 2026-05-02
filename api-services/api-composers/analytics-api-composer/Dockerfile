@@ -7,5 +7,5 @@ RUN mvn clean package -DskipTests
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
-EXPOSE 6010
+EXPOSE 6020
 ENTRYPOINT ["java", "-jar", "app.jar"]

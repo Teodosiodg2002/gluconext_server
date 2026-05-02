@@ -12,7 +12,7 @@ Servicio Spring Boot que agrega datos provenientes de distintos processors y res
 
 - Metodo: `POST`
 - Path: `/api/data-queries`
-- Puerto local por defecto: `5120`
+- Puerto HTTP: variable de entorno **`DATA_API_COMPOSER_PORT`** (Spring `server.port=${DATA_API_COMPOSER_PORT}`). En el stack del monorepo suele ser **6010**; al ejecutar en local exporta el puerto que uses.
 
 ### Request
 
@@ -81,6 +81,7 @@ apidata.processors[0].datapath=/api/data
 ## Ejecucion local
 
 ```bash
+export DATA_API_COMPOSER_PORT=6010
 ./mvnw spring-boot:run
 ```
 
@@ -92,8 +93,17 @@ apidata.processors[0].datapath=/api/data
 
 ## Uso con Docker Compose del monorepo
 
-Desde `infrastructure/`:
+El proyecto Compose usa perfil de proyecto y perfil de servicios definidos en tu `.env`. Lo habitual es usar el script que crea red y volúmenes:
 
 ```bash
-docker compose --profile local up -d data-api-composer
+cd infrastructure
+./deployment.sh
 ```
+
+O, si ya tienes red `carp-${PROFILE}` y variables cargadas:
+
+```bash
+docker compose --profile "${PROFILE}" -p "gluconext-${PROFILE}" up -d data-api-composer
+```
+
+El servicio recibe `DATA_API_COMPOSER_PORT` desde el compose (ver `infrastructure/docker-compose.yml`).

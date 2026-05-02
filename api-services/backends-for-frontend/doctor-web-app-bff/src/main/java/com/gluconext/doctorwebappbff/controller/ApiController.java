@@ -35,10 +35,10 @@ public class ApiController {
     @Value("${analytics.api.composer.url}")
     private String analyticsApiComposerUrl;
     
-    @Value("${patient.doctor.url}")
+    @Value("${patient.doctor.microservice.url}")
     private String patientDoctorUrl;
 
-    @Value("${recommendation.api.composer.url}")
+    @Value("${recommendation.microservice.url}")
     private String recommendationApiComposerUrl;
 
     public ApiController() {
