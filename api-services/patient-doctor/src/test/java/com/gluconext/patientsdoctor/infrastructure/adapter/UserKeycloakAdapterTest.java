@@ -2,7 +2,6 @@ package com.gluconext.patientsdoctor.infrastructure.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
@@ -59,7 +58,7 @@ class UserKeycloakAdapterTest {
 		lenient().when(userResource.roles()).thenReturn(roleMappingResource);
 		lenient().when(roleMappingResource.realmLevel()).thenReturn(roleScopeResource);
 		lenient().when(roleScopeResource.listEffective()).thenReturn(List.of());
-		adapter = new UserKeycloakAdapter(keycloak, REALM, 2);
+		adapter = new UserKeycloakAdapter(keycloak, REALM);
 	}
 
 	@Nested
@@ -174,76 +173,6 @@ class UserKeycloakAdapterTest {
 
 			// Act & Assert
 			assertThat(adapter.findUserIdByUsername("unknown")).isNull();
-		}
-	}
-
-	@Nested
-	@DisplayName("resolveToUserIds")
-	class ResolveToUserIds {
-
-		@Test
-		@DisplayName("devuelve lista vacía cuando patientUsernames es null")
-		void returnsEmptyWhenNull() {
-			// Act & Assert
-			assertThat(adapter.resolveToUserIds(null)).isEmpty();
-		}
-
-		@Test
-		@DisplayName("devuelve lista vacía cuando patientUsernames está vacío")
-		void returnsEmptyWhenEmpty() {
-			// Act & Assert
-			assertThat(adapter.resolveToUserIds(List.of())).isEmpty();
-		}
-
-		@Test
-		@DisplayName("resuelve usernames a ids cuando no hay usuario con ese id en Keycloak")
-		void resolvesUsernamesToIds() {
-			// Arrange: resolve intenta primero GET por id; "u1"/"u2" no son ids válidos
-			lenient().when(usersResource.get(anyString())).thenReturn(userResource);
-			lenient().when(userResource.toRepresentation()).thenThrow(new NotFoundException("Not found"));
-			UserRepresentation u1 = new UserRepresentation();
-			u1.setId("1");
-			UserRepresentation u2 = new UserRepresentation();
-			u2.setId("2");
-			when(usersResource.searchByUsername("u1", true)).thenReturn(List.of(u1));
-			when(usersResource.searchByUsername("u2", true)).thenReturn(List.of(u2));
-
-			// Act
-			List<String> result = adapter.resolveToUserIds(List.of("u1", "u2"));
-
-			// Assert
-			assertThat(result).containsExactly("1", "2");
-		}
-
-		@Test
-		@DisplayName("resuelve por id de Keycloak sin usar búsqueda por username")
-		void resolvesByKeycloakUserId() {
-			UserRepresentation userRep = new UserRepresentation();
-			userRep.setId("keycloak-uuid-1");
-			userRep.setUsername("invited_user");
-			userRep.setEmail("x@test.com");
-			when(usersResource.get(eq("keycloak-uuid-1"))).thenReturn(userResource);
-			when(userResource.toRepresentation()).thenReturn(userRep);
-			lenient().when(usersResource.searchByUsername("keycloak-uuid-1", true)).thenReturn(List.of());
-
-			List<String> result = adapter.resolveToUserIds(List.of("keycloak-uuid-1"));
-
-			assertThat(result).containsExactly("keycloak-uuid-1");
-		}
-
-		@Test
-		@DisplayName("resuelve por email cuando no coincide id ni username")
-		void resolvesByEmail() {
-			UserRepresentation userRep = new UserRepresentation();
-			userRep.setId("kc-email-1");
-			when(usersResource.get("invited@test.com")).thenReturn(userResource);
-			when(userResource.toRepresentation()).thenThrow(new NotFoundException("Not found"));
-			when(usersResource.searchByUsername("invited@test.com", true)).thenReturn(List.of());
-			when(usersResource.searchByEmail("invited@test.com", true)).thenReturn(List.of(userRep));
-
-			List<String> result = adapter.resolveToUserIds(List.of("invited@test.com"));
-
-			assertThat(result).containsExactly("kc-email-1");
 		}
 	}
 }
