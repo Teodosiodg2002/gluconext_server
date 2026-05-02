@@ -32,7 +32,7 @@ def mock_repo():
 @pytest.fixture
 def api_client(mock_repo):
     app = FastAPI()
-    service = StepService(mock_repo)
+    service = StepService(mock_repo, Mock())
     app.include_router(create_router(service), prefix="/api")
     return TestClient(app)
 
