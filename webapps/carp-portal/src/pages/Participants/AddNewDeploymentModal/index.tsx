@@ -51,7 +51,11 @@ type Props = {
   participantsToAdd: ParticipantAccount[];
 };
 
-const AddNewDeploymentModal = ({ open, onClose, participantsToAdd }: Props) => {
+const AddNewDeploymentModal = ({
+  open,
+  onClose,
+  participantsToAdd,
+}: Props) => {
   const { id: studyId } = useParams();
   const inviteParticipants = useInviteParticipants(studyId);
   const { data: participants, isLoading: isParticipantsLoading } =
@@ -70,8 +74,12 @@ const AddNewDeploymentModal = ({ open, onClose, participantsToAdd }: Props) => {
   };
 
   useEffect(() => {
+    if (!inviteParticipants.isSuccess) return;
     onClose();
-  }, [inviteParticipants.isSuccess]);
+  }, [
+    inviteParticipants.isSuccess,
+    onClose,
+  ]);
 
   useEffect(() => {
     setParticipantDeviceRoleNames({});

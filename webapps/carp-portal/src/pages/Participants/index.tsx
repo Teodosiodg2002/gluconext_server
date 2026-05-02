@@ -46,6 +46,7 @@ const Participants = () => {
   const handleSetParticipantsToAdd = (newParticipantsToAdd: []) => {
     setParticipantsToAdd(newParticipantsToAdd);
   };
+
   return (
     <StudyPageLayout>
       <StudyHeader path={[sectionName]} description={description} />
