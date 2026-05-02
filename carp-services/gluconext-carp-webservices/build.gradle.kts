@@ -43,15 +43,11 @@ configurations {
     compileOnly {
         extendsFrom(configurations.annotationProcessor.get())
     }
-    developmentOnly
-    runtimeClasspath {
-        extendsFrom(configurations.developmentOnly.get())
-    }    
 }
 
 allprojects {
     group = "dk.cachet"
-    version = "1.2.0"
+    version = "2.3.1"
 }
 
 kotlin {
@@ -62,7 +58,6 @@ java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
 }
-
 
 dependencies {
     // BOM
@@ -103,7 +98,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
     implementation("org.springframework.boot:spring-boot-starter-freemarker")
     implementation("org.springframework.boot:spring-boot-configuration-processor")
-    developmentOnly("org.springframework.boot:spring-boot-devtools")
+    implementation("org.springframework.boot:spring-boot-devtools")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
 
     // SECURITY

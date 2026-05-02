@@ -1,7 +1,13 @@
+from uuid import UUID
+
+from application.dto.recommendation_message_dto import RecommendationMessageDto
+from domain.model.criteria import Criteria
 from domain.model.recommendation_record import RecommendationRecord
 from domain.repository.recommendation_repository import IRecommendationRepository
-from domain.model.criteria import Criteria
-from application.dto.recommendation_message_dto import RecommendationMessageDto
+
+
+def _to_uuid(value: str | UUID) -> UUID:
+    return value if isinstance(value, UUID) else UUID(value)
 
 THRESHOLD_LOW = 70
 THRESHOLD_HIGH = 180
@@ -29,17 +35,17 @@ class RecommendationService:
         recommendation_text = _recommendation_from_value(message.predicted_value)
 
         record = RecommendationRecord(
-            study_id=message.study_id,
-            patient_id=message.patient_id,
-            analytic_id=message.analytic_id,
+            study_id=_to_uuid(message.study_id),
+            patient_id=_to_uuid(message.patient_id),
+            analytic_id=_to_uuid(message.analytic_id),
             predicted_value=message.predicted_value,
-            recommendation_text=recommendation_text
+            recommendation_text=recommendation_text,
         )
         
         self.recommendation_repository.save(record)
 
     def get_latest_recommendation(self, criteria: Criteria) -> RecommendationRecord | None:
-        return self.recommendation_repository.find_latest(criteria.study_id, criteria.patient_id)
+        return self.recommendation_repository.find_latest(criteria)
 
     def get_recommendations(self, criteria: Criteria) -> list[RecommendationRecord]:
         return self.recommendation_repository.fetch(criteria)

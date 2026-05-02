@@ -7,15 +7,18 @@ import dk.cachet.carp.common.application.users.UsernameAccountIdentity
 import dk.cachet.carp.webservices.account.service.AccountService
 import dk.cachet.carp.webservices.security.authentication.domain.Account
 import dk.cachet.carp.webservices.security.authentication.oauth2.IssuerFacade
+import dk.cachet.carp.webservices.security.authentication.oauth2.issuers.keycloak.domain.MagicLinkResponse
 import dk.cachet.carp.webservices.security.authentication.oauth2.issuers.keycloak.domain.RequiredActions
 import dk.cachet.carp.webservices.security.authorization.Claim
 import dk.cachet.carp.webservices.security.authorization.Role
+import kotlinx.coroutines.flow.Flow
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 import org.springframework.stereotype.Service
 import org.springframework.web.reactive.function.client.WebClientResponseException
 
 @Service
+@Suppress("TooManyFunctions")
 class AccountServiceImpl(
     private val issuerFacade: IssuerFacade,
 ) : AccountService {
@@ -108,6 +111,8 @@ class AccountServiceImpl(
         issuerFacade.addRole(account, role)
     }
 
+    override suspend fun getCountByRole(role: Role): Long = issuerFacade.getCountForRole(role)
+
     override suspend fun grant(
         identity: AccountIdentity,
         claims: Set<Claim>,
@@ -142,23 +147,47 @@ class AccountServiceImpl(
         return issuerFacade.updateAccount(account)
     }
 
+    override suspend fun generateAnonymousAccountBulk(
+        expirationSeconds: Long?,
+        clientId: String,
+        redirectUri: String?,
+        subdomain: String?,
+        numberOfAccounts: Int,
+        studyId: String?,
+    ): Flow<MagicLinkResponse> =
+        issuerFacade.createAnonymousAccountsBulk(
+            numberOfAccounts,
+            expirationSeconds,
+            clientId,
+            redirectUri,
+            subdomain,
+            studyId,
+        )
+
     override suspend fun generateAnonymousAccount(
         expirationSeconds: Long?,
         clientId: String,
         redirectUri: String?,
+        subdomain: String?,
     ): Pair<UsernameAccountIdentity, String> {
         val username = UUID.randomUUID()
         val identity = UsernameAccountIdentity(username.toString())
         val account = issuerFacade.createAccount(Account.fromAccountIdentity(identity))
+        val uri = issuerFacade.recoverAccount(
+            account,
+            clientId,
+            redirectUri,
+            expirationSeconds,
+        ).let {
+            if (subdomain != null) {
+                it.replace("://", "://$subdomain.")
+            }
+            it
+        }
 
         return Pair(
             identity,
-            issuerFacade.recoverAccount(
-                account,
-                clientId,
-                redirectUri,
-                expirationSeconds,
-            ),
+            uri,
         )
     }
 

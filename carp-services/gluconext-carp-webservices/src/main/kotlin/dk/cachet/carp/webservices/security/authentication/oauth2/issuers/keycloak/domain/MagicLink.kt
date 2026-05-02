@@ -12,8 +12,8 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class MagicLinkResponse(
     @JsonProperty("user_id")
-    val userId: String,
-    val link: String,
+    val userId: String?,
+    val link: String?,
 )
 
 /**

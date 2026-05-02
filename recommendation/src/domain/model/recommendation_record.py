@@ -5,8 +5,8 @@ from uuid import UUID
 class RecommendationRecord:
     def __init__(
         self,
-        study_id: str,
-        patient_id: str,
+        study_id: UUID,
+        patient_id: UUID,
         analytic_id: UUID | None,
         predicted_value: float,
         recommendation_text: str,

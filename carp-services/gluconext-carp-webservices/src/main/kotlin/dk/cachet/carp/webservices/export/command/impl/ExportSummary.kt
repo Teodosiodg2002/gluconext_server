@@ -17,6 +17,7 @@ class ExportSummary(
     private val deploymentIds: Set<UUID>?,
     private val resourceExporter: ResourceExporterService,
     private val fileUtil: FileUtil,
+    private val activeDeploymentsOnly: Boolean?,
 ) : ExportCommand(entry) {
     companion object {
         private val LOGGER = LogManager.getLogger()
@@ -26,14 +27,14 @@ class ExportSummary(
 
     @OptIn(ExperimentalPathApi::class)
     override suspend fun execute() {
-        val workingDir = createTempDirectory()
         val zipPath =
             fileUtil.resolveFileStoragePathForFilenameAndRelativePath(
                 entry.fileName,
                 Path.of(entry.relativePath),
             )
+        val workingDir = createTempDirectory(zipPath.parent, "temp-")
 
-        resourceExporter.exportStudyData(UUID(entry.studyId), deploymentIds, workingDir, logger)
+        resourceExporter.exportStudyData(UUID(entry.studyId), deploymentIds, workingDir, logger, activeDeploymentsOnly)
 
         try {
             fileUtil.zipDirectory(workingDir, zipPath)

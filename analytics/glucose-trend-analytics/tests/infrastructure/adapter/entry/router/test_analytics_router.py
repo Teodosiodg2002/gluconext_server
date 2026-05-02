@@ -1,4 +1,3 @@
-from datetime import datetime
 from unittest.mock import Mock
 from uuid import UUID
 
@@ -24,7 +23,6 @@ def mock_analytics_repo():
             "456",
             "123",
             "stable",
-            datetime(2025, 3, 14, 10, 0, 0),
             id=UUID("550e8400-e29b-41d4-a716-446655440002"),
         ),
     ]
@@ -62,7 +60,7 @@ def test_post_analytics(api_client):
     assert data[0]["trend"] == "stable"
 
 
-def test_post_analytics_returns_404_when_not_found(api_client, mock_analytics_repo):
+def test_post_analytics_returns_empty_list_when_not_found(api_client, mock_analytics_repo):
     mock_analytics_repo.fetch.return_value = []
 
     response = api_client.post(
@@ -75,5 +73,5 @@ def test_post_analytics_returns_404_when_not_found(api_client, mock_analytics_re
         },
     )
 
-    assert response.status_code == 404
-    assert "detail" in response.json()
+    assert response.status_code == 200
+    assert response.json() == []

@@ -6,6 +6,7 @@ import DeploymentsIcon from '@mui/icons-material/Groups';
 import InsertDriveFileIcon from '@mui/icons-material/InsertDriveFile';
 import KeyboardArrowLeftRoundedIcon from '@mui/icons-material/KeyboardArrowLeftRounded';
 import LanguageIcon from '@mui/icons-material/Language';
+import LocalHospitalRoundedIcon from '@mui/icons-material/LocalHospitalRounded';
 import ParticipantsIcon from '@mui/icons-material/Person';
 import SecurityIcon from '@mui/icons-material/Security';
 import SettingsIcon from '@mui/icons-material/Settings';
@@ -97,6 +98,12 @@ const NavigationBar = () => {
             path={`${studyPath}/participants`}
             exact
             icon={<ParticipantsIcon />}
+            showTooltip={!open}
+          />
+          <NavigationBarItem
+            text="Doctor Assignments"
+            path={`${studyPath}/doctor-assignments`}
+            icon={<LocalHospitalRoundedIcon />}
             showTooltip={!open}
           />
         </List>

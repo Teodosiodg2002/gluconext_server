@@ -13,6 +13,7 @@ import dk.cachet.carp.webservices.export.domain.ExportType
 import dk.cachet.carp.webservices.export.service.ResourceExporterService
 import dk.cachet.carp.webservices.file.util.FileUtil
 import dk.cachet.carp.webservices.study.domain.AnonymousParticipantRequest
+import dk.cachet.carp.webservices.study.service.AnonymousService
 import kotlinx.datetime.Clock
 import kotlinx.datetime.toJavaInstant
 import org.springframework.stereotype.Service
@@ -38,6 +39,7 @@ abstract class ExportCommand(
 class ExportCommandFactory(
     private val services: CoreServiceContainer,
     private val accountService: AccountService,
+    private val anonymousService: AnonymousService,
     private val resourceExporter: ResourceExporterService,
     private val fileUtil: FileUtil,
 ) {
@@ -48,8 +50,10 @@ class ExportCommandFactory(
     suspend fun createExportSummary(
         studyId: UUID,
         deploymentIds: Set<UUID>?,
+        activeDeploymentsOnly: Boolean?,
     ): ExportCommand {
-        // This hash will prohibit the creation of new exports for the same study and deployments within the same hour.
+        // This hash will prohibit the creation of new exports
+        // for the same study and deployments within the same second.
         // TODO: better rate limiting
         val id =
             createHash(
@@ -82,7 +86,7 @@ class ExportCommandFactory(
                 relativePath = relativePath.toString(),
             )
 
-        return ExportSummary(entry, deploymentIds, resourceExporter, fileUtil)
+        return ExportSummary(entry, deploymentIds, resourceExporter, fileUtil, activeDeploymentsOnly)
     }
 
     suspend fun createExportAnonymousParticipants(
@@ -111,6 +115,7 @@ class ExportCommandFactory(
             entry,
             payload,
             services,
+            anonymousService,
             accountService,
             resourceExporter,
             fileUtil,

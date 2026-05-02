@@ -7,8 +7,6 @@ import dk.cachet.carp.webservices.security.authentication.service.Authentication
 import dk.cachet.carp.webservices.security.authorization.Claim
 import dk.cachet.carp.webservices.security.authorization.Role
 import dk.cachet.carp.webservices.security.authorization.service.AuthorizationService
-import org.apache.logging.log4j.LogManager
-import org.apache.logging.log4j.Logger
 import org.springframework.stereotype.Service
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
@@ -19,8 +17,7 @@ class AuthorizationServiceImpl(
     private val accountService: AccountService,
 ) : AuthorizationService {
     companion object {
-        private val LOGGER: Logger = LogManager.getLogger()
-
+        // TODO: move to resources
         private const val PERMISSION_DENIED_MSG = "Permission denied or resource not found."
     }
 
@@ -32,8 +29,6 @@ class AuthorizationServiceImpl(
         vararg claims: Claim,
         crossinline lazyMessage: () -> Any = {},
     ) {
-        LOGGER.info("bbb")
-
         if (isAdmin()) return
 
         require(authenticationService.getClaims().containsAll(claims.toList()), lazyMessage)
@@ -41,18 +36,13 @@ class AuthorizationServiceImpl(
 
     override fun requireAnyClaim(claims: Set<Claim>) = requireAnyClaim(*claims.toTypedArray()) { PERMISSION_DENIED_MSG }
 
-
     private inline fun requireAnyClaim(
         vararg claims: Claim,
         crossinline lazyMessage: () -> Any = {},
     ) {
-        LOGGER.info("aaaaaaaa")
-
         if (isAdmin()) return
 
-
         val currentClaims = authenticationService.getClaims()
-        LOGGER.info("CurrentT claims: $currentClaims, required claims: ${claims.toSet()}")
         require(claims.any { currentClaims.contains(it) }, lazyMessage)
     }
 
@@ -62,8 +52,6 @@ class AuthorizationServiceImpl(
         role: Role,
         crossinline lazyMessage: () -> Any = {},
     ) {
-        LOGGER.info("ccccccccc")
-
         if (isAdmin()) return
 
         require(authenticationService.getRole() >= role, lazyMessage)
@@ -77,8 +65,6 @@ class AuthorizationServiceImpl(
         vararg roles: Role,
         crossinline lazyMessage: () -> Any = {},
     ) {
-        LOGGER.info("ddd")
-
         if (isAdmin()) return
 
         val currentRole = authenticationService.getRole()
@@ -91,8 +77,6 @@ class AuthorizationServiceImpl(
         ownerId: UUID,
         crossinline lazyMessage: () -> Any = {},
     ) {
-        LOGGER.info("eeee")
-
         if (isAdmin()) return
 
         require(authenticationService.getId() == ownerId, lazyMessage)
@@ -101,8 +85,6 @@ class AuthorizationServiceImpl(
     override suspend fun grantCurrentAuthentication(claim: Claim) = grantCurrentAuthentication(setOf(claim))
 
     override suspend fun grantCurrentAuthentication(claims: Set<Claim>) {
-        LOGGER.info("fff")
-
         accountService.grant(authenticationService.getCarpIdentity(), claims)
     }
 
@@ -123,12 +105,9 @@ class AuthorizationServiceImpl(
         value: Boolean,
         lazyMessage: () -> Any,
     ) {
-
         contract {
             returns() implies value
         }
-        LOGGER.info("ggg")
-
 
         if (!value) {
             val message = lazyMessage()

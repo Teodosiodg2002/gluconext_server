@@ -1,3 +1,4 @@
+import { type User } from '@/types/User';
 import Keycloak from 'keycloak-js';
 
 let keycloak: Keycloak | null = null;
@@ -17,7 +18,6 @@ export async function initAuth(config: AuthConfig): Promise<boolean> {
     keycloak = new Keycloak(config);
     const authenticated = await keycloak.init({
       onLoad: 'check-sso',
-      silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
       pkceMethod: 'S256',
     });
     if (authenticated) {
@@ -36,11 +36,35 @@ export async function login(): Promise<void> {
 
 export async function logout(): Promise<void> {
   if (!keycloak) throw new Error('Auth not initialized');
-  await keycloak.logout({ redirectUri: window.location.origin });
+  const appBaseUrl = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
+  await keycloak.logout({ redirectUri: appBaseUrl });
 }
 
 export function getToken(): string | undefined {
   return keycloak?.token;
+}
+
+export function getUser(): User | undefined {
+  const profile = keycloak?.profile;
+  const token = keycloak?.tokenParsed as
+    | { sub?: string; given_name?: string; family_name?: string; name?: string; email?: string; preferred_username?: string }
+    | undefined;
+
+  const name =
+    profile?.firstName ??
+    token?.given_name ??
+    token?.name ??
+    token?.preferred_username ??
+    '';
+
+  const surname = profile?.lastName ?? token?.family_name ?? '';
+
+  return {
+    id: profile?.id ?? token?.sub ?? '',
+    name,
+    surname,
+    email: profile?.email ?? token?.email ?? '',
+  };
 }
 
 function setupTokenRefresh(): void {

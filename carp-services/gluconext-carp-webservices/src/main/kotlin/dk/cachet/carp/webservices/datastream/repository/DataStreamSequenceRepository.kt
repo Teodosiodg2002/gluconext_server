@@ -1,7 +1,9 @@
 package dk.cachet.carp.webservices.datastream.repository
 
 import dk.cachet.carp.webservices.datastream.domain.DataStreamSequence
+import dk.cachet.carp.webservices.datastream.dto.DateQuantityPairDb
 import dk.cachet.carp.webservices.datastream.dto.DateTaskQuantityTripleDb
+import dk.cachet.carp.webservices.datastream.dto.LocationCoordinatesDb
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
@@ -71,35 +73,104 @@ interface DataStreamSequenceRepository : JpaRepository<DataStreamSequence, Int> 
         nativeQuery = true,
         value =
             """
-                select t1.day::timestamp as date, COALESCE(t2.task_title, t1.task_name), t1.cnt as quantity from (
-                       SELECT 
-                            (measurement->'data'->>'completedAt')::date AS day,
-                            measurement->'data'->>'taskName' AS task_name,
-                            COUNT(*) AS cnt
-                        FROM public.data_stream_sequence ds,
-                             LATERAL jsonb_array_elements(ds.snapshot->'measurements') AS measurement
-                        WHERE ds.data_stream_id IN (:dataStreamIds)
-                        AND measurement->'data'->>'__type' = 'dk.cachet.carp.completedapptask'
-                        AND measurement->'data'->>'taskType' = :taskType
-                        AND (measurement->'data'->>'completedAt')::timestamp > :from
-                        AND (measurement->'data'->>'completedAt')::timestamp < :to
-                        GROUP BY day, task_name
-                        ORDER BY day, cnt DESC
-                ) as t1 left join (
-                        SELECT 
-                            t->>'name' AS task_name,
-                            t->>'title' AS task_title
-                        FROM public.studies,
-                             LATERAL jsonb_array_elements(snapshot->'protocolSnapshot'->'tasks') AS t
-                        WHERE snapshot->>'id' = :studyId
-                )  as t2 on t1.task_name = t2.task_name
+                SELECT
+                    DATE(created_at AT TIME ZONE 'UTC') AS date,
+                    COUNT(*) AS quantity
+                FROM data_stream_sequence
+                WHERE created_at >= :from
+                GROUP BY DATE(created_at AT TIME ZONE 'UTC')
+                ORDER BY DATE(created_at AT TIME ZONE 'UTC')
+            """,
+    )
+    fun getDailyUploadCountsSince(
+        from: Instant,
+    ): List<DateQuantityPairDb>
+
+    @Query(
+        nativeQuery = true,
+        value =
+            """
+                SELECT
+                    (latest.measurement_data->>'latitude')::double precision AS latitude,
+                    (latest.measurement_data->>'longitude')::double precision AS longitude
+                FROM (
+                    SELECT DISTINCT ON (dss.data_stream_id)
+                        dss.id,
+                        dss.data_stream_id,
+                        dss.created_at,
+                        measurement.value->'data' AS measurement_data
+                    FROM data_stream_sequence dss
+                    JOIN data_stream_ids dsi ON dsi.id = dss.data_stream_id
+                    CROSS JOIN LATERAL (
+                        SELECT value
+                        FROM jsonb_array_elements(dss.snapshot->'measurements') WITH ORDINALITY AS measurement_item(value, ordinality)
+                        ORDER BY ordinality DESC
+                        LIMIT 1
+                    ) measurement
+                    WHERE dsi.name = :name
+                        AND dss.created_at >= :from
+                        AND jsonb_typeof(dss.snapshot->'measurements') = 'array'
+                        AND jsonb_array_length(dss.snapshot->'measurements') > 0
+                    ORDER BY dss.data_stream_id, dss.created_at DESC, dss.id DESC
+                ) latest
+                ORDER BY latest.created_at DESC, latest.id DESC
+                LIMIT :limit
+            """,
+    )
+    fun getLatestLocationCoordinatesByDataStreamName(
+        @Param("name") name: String,
+        @Param("from") from: Instant,
+        @Param("limit") limit: Int,
+    ): List<LocationCoordinatesDb>
+
+    @Query(
+        nativeQuery = true,
+        value =
+            """
+                SELECT 
+                    (measurement->'data'->>'completedAt')::timestamp AS date,
+                    measurement->'data'->>'taskName' AS task_name,
+                    COUNT(*) AS quantity
+                FROM public.data_stream_sequence ds,
+                     LATERAL jsonb_array_elements(ds.snapshot->'measurements') AS measurement
+                WHERE ds.data_stream_id IN (:dataStreamIds)
+                    AND measurement->'data'->>'__type' = 'dk.cachet.carp.completedapptask'
+                    AND measurement->'data'->>'taskType' = :taskType
+                    AND (measurement->'data'->>'completedAt')::timestamp > :from
+                    AND (measurement->'data'->>'completedAt')::timestamp < :to
+                GROUP BY date, task_name
+                ORDER BY date DESC 
             """,
     )
     fun getDayKeyQuantityListByDataStreamIdsAndOtherParameters(
         dataStreamIds: List<Int>,
         from: Instant,
         to: Instant,
-        studyId: String,
         taskType: String,
+    ): List<DateTaskQuantityTripleDb>
+
+    @Query(
+        nativeQuery = true,
+        value =
+            """
+                SELECT 
+                    (measurement->'data'->>'completedAt')::timestamp AS date,
+                    measurement->'data'->>'taskName' AS task_name,
+                    COUNT(*) AS quantity
+                FROM public.data_stream_sequence ds,
+                     LATERAL jsonb_array_elements(ds.snapshot->'measurements') AS measurement
+                WHERE ds.data_stream_id IN (:dataStreamIds)
+                    AND measurement->'data'->>'__type' = :completedAppTaskType
+                    AND (measurement->'data'->>'completedAt')::timestamp > :from
+                    AND (measurement->'data'->>'completedAt')::timestamp < :to
+                GROUP BY date, task_name
+                ORDER BY date DESC 
+            """,
+    )
+    fun getDayKeyQuantityListByDataStreamIdsAndOtherParametersV2(
+        dataStreamIds: List<Int>,
+        from: Instant,
+        to: Instant,
+        completedAppTaskType: String,
     ): List<DateTaskQuantityTripleDb>
 }

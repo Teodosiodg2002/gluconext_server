@@ -7,8 +7,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from application.service.recommendation_service import RecommendationService
+from domain.model.criteria import Criteria
 from domain.model.recommendation_record import RecommendationRecord
 from infrastructure.adapter.entry.router.recommendation_router import create_router
+
+_SID = UUID("550e8400-e29b-41d4-a716-446655440060")
+_PID = UUID("550e8400-e29b-41d4-a716-446655440061")
 
 
 @pytest.fixture
@@ -28,8 +32,8 @@ def test_post_recommendation_latest_returns_record(api_client, mock_repo):
     rid = UUID("550e8400-e29b-41d4-a716-446655440040")
     aid = UUID("550e8400-e29b-41d4-a716-446655440041")
     record = RecommendationRecord(
-        "456",
-        "123",
+        _SID,
+        _PID,
         aid,
         120.0,
         "Glucosa en rango objetivo. Mantener hábitos actuales.",
@@ -40,24 +44,31 @@ def test_post_recommendation_latest_returns_record(api_client, mock_repo):
 
     response = api_client.post(
         "/api/recommendations-queries/latest",
-        json={"studyId": "456", "patientId": "123"},
+        json={"studyId": str(_SID), "patientId": str(_PID)},
     )
 
     assert response.status_code == 200
     data = response.json()
-    assert data["patient_id"] == "123"
-    assert data["study_id"] == "456"
-    assert data["recommendation_text"] == "Glucosa en rango objetivo. Mantener hábitos actuales."
-    mock_repo.find_latest.assert_called_once_with("456", "123")
+    assert data["recommendations"][0]["patient_id"] == str(_PID)
+    assert data["recommendations"][0]["study_id"] == str(_SID)
+    assert (
+        data["recommendations"][0]["recommendation_text"]
+        == "Glucosa en rango objetivo. Mantener hábitos actuales."
+    )
+    mock_repo.find_latest.assert_called_once()
+    crit = mock_repo.find_latest.call_args[0][0]
+    assert isinstance(crit, Criteria)
+    assert crit.study_id == str(_SID)
+    assert crit.patient_id == str(_PID)
 
 
-def test_post_recommendation_latest_returns_404_when_not_found(api_client, mock_repo):
+def test_post_recommendation_latest_returns_empty_when_not_found(api_client, mock_repo):
     mock_repo.find_latest.return_value = None
 
     response = api_client.post(
         "/api/recommendations-queries/latest",
-        json={"studyId": "456", "patientId": "123"},
+        json={"studyId": str(_SID), "patientId": str(_PID)},
     )
 
-    assert response.status_code == 404
-    assert "detail" in response.json()
+    assert response.status_code == 200
+    assert response.json() == {"recommendations": []}
