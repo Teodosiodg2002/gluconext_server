@@ -17,12 +17,6 @@ Ambos servicios siguen un patron similar:
 4. Llaman por HTTP a cada processor solicitado.
 5. Unifican la respuesta en una lista de objetos JSON.
 
-## Relacion con infraestructura
-
-En `infrastructure/docker-compose.yml` se exponen por defecto:
-
-- `data-api-composer` en puerto `5120`
-- `analytics-api-composer` en puerto `6030` (internamente escucha en `6010`)
 
 ## Documentacion especifica
 

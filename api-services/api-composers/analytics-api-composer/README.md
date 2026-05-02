@@ -12,7 +12,7 @@ Servicio Spring Boot que agrega resultados de analytics provenientes de multiple
 
 - Metodo: `POST`
 - Path: `/api/analytics-queries`
-- Puerto local por defecto: `6010` (en Docker Compose se publica como `6030`)
+- Puerto HTTP: **`ANALYTICS_API_COMPOSER_PORT`** (`server.port=${ANALYTICS_API_COMPOSER_PORT}`). En el stack del monorepo suele ser **6020**.
 
 ### Request
 
@@ -83,6 +83,7 @@ apianalytics.processors[0].datapath=/api/analytics-queries
 ## Ejecucion local
 
 ```bash
+export ANALYTICS_API_COMPOSER_PORT=6020
 ./mvnw spring-boot:run
 ```
 
@@ -94,8 +95,4 @@ apianalytics.processors[0].datapath=/api/analytics-queries
 
 ## Uso con Docker Compose del monorepo
 
-Desde `infrastructure/`:
-
-```bash
-docker compose --profile local up -d analytics-api-composer
-```
+Ver `data-api-composer`: usar `./deployment.sh` desde `infrastructure/` o el mismo patrón `docker compose --profile "${PROFILE}" -p "gluconext-${PROFILE}" up -d analytics-api-composer`. El servicio recibe `ANALYTICS_API_COMPOSER_PORT` desde el compose.

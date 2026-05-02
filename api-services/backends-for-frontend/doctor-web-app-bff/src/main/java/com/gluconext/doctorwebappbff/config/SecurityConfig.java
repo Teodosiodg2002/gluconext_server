@@ -75,9 +75,11 @@ public class SecurityConfig {
         config.addAllowedOrigin("http://localhost:5173");
         config.addAllowedOrigin("http://localhost");
         config.addAllowedOrigin("http://localhost:80");
-        config.addAllowedOrigin("http://192.168.1.141:5173");
+        config.addAllowedOrigin("http://192.168.1.142:5173");
+        config.addAllowedOrigin("http://localhost:82"); 
+        config.addAllowedOrigin("http://192.168.1.142:82");
         config.addAllowedOrigin("http://localhost:3000");
-        config.addAllowedOrigin("http://192.168.1.141:3000");
+        config.addAllowedOrigin("http://192.168.1.142:3000");
         config.addAllowedMethod("*");
         config.addAllowedHeader("Authorization");
         config.addAllowedHeader("Content-Type");
