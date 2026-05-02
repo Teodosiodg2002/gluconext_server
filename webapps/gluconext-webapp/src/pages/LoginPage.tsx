@@ -1,33 +1,15 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useAuth } from "@/provider/AuthProvider";
 import { useNavigate } from "react-router-dom";
 
 export const LoginPage = () => {
-  const { isAuthenticated, isLoading, login, logout, getToken } = useAuth();
+  const { isAuthenticated, isLoading, login } = useAuth();
   const navigate = useNavigate();
-
-  const [apiResponse, setApiResponse] = useState<string | null>(null);
-
-  const testApigateway = async () => {
-    try {
-      const response = await fetch('http://192.168.1.141:9090/api/data-queries', {
-        headers: {
-          Authorization: `Bearer ${getToken()}`,
-        },
-      });
-      const data = await response.json();
-      setApiResponse(data.message);
-    } catch (error) {
-      alert(`Error connecting to API Gateway: ${error}`);
-      
-      setApiResponse('Error connecting to API Gateway');
-    }
-  }
 
   useEffect(() => {
     if (!isLoading) {
       if (isAuthenticated) {
-        navigate("/", { replace: true }); // Cambia la ruta según tu app
+        navigate("/", { replace: true });
       }
     }
   }, [isAuthenticated, isLoading, navigate]);
@@ -43,7 +25,11 @@ export const LoginPage = () => {
   if (!isAuthenticated) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4">
-        <img src="/gluconext-logo2.png" alt="GlucoNext Logo" className="h-64 w-64" />
+        <img
+          src={import.meta.env.BASE_URL + 'gluconext-logo2.png'}
+          alt="GlucoNext Logo"
+          className="h-64 w-64"
+        />
         <div className="w-full max-w-xs"> 
           <button
             onClick={login}
@@ -55,28 +41,4 @@ export const LoginPage = () => {
       </div>
     );
   }
-
-  return (
-    <div className="flex h-screen flex-col items-center justify-center gap-4">
-      <img src="/gluconext-logo2.png" alt="GlucoNext Logo" className="h-64 w-64"/>
-      <div className="w-full max-w-xs space-y-2"> 
-        <button
-          onClick={logout}
-          className="rounded-lg w-full bg-red-600 px-6 py-2 text-white hover:bg-red-700"
-        >
-          Cerrar sesión
-        </button>
-        <button
-          onClick={testApigateway}
-          className="rounded-lg w-full bg-gray-600 px-6 py-2 text-white hover:bg-gray-700">
-          Probar API Gateway
-        </button>
-      </div>
-      {apiResponse && (
-        <div className="mt-4 rounded-lg bg-gray-100 p-4">
-          <p className="text-gray-800">{apiResponse}</p>
-        </div>
-      )}
-    </div>
-  );
 }

@@ -18,7 +18,6 @@ export async function initAuth(config: AuthConfig): Promise<boolean> {
     keycloak = new Keycloak(config);
     const authenticated = await keycloak.init({
       onLoad: 'check-sso',
-      silentCheckSsoRedirectUri: window.location.origin + '/silent-check-sso.html',
       pkceMethod: 'S256',
     });
     if (authenticated) {
@@ -37,7 +36,8 @@ export async function login(): Promise<void> {
 
 export async function logout(): Promise<void> {
   if (!keycloak) throw new Error('Auth not initialized');
-  await keycloak.logout({ redirectUri: window.location.origin });
+  const appBaseUrl = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
+  await keycloak.logout({ redirectUri: appBaseUrl });
 }
 
 export function getToken(): string | undefined {
