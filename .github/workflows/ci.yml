@@ -1,0 +1,220 @@
+# CI/CD en un solo workflow: primero todo el CI; si va bien y el evento es push a main,
+# el job "deploy" despliega (p. ej. por SSH). Las PRs ejecutan solo CI.
+
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "17"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  maven-api-services:
+    name: Maven (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - api-services/patient-doctor
+          - api-services/backends-for-frontend/doctor-web-app-bff
+          - api-services/backends-for-frontend/patient-mobile-app-bff
+          - api-services/api-composers/analytics-api-composer
+          - api-services/api-composers/data-api-composer
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Verify (tests + package)
+        run: chmod +x mvnw && ./mvnw -B verify
+
+  carp-webservices:
+    name: Gradle (gluconext-carp-webservices)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: carp-services/gluconext-carp-webservices
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: gradle/actions/wrapper-validation@v4
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build and test
+        run: chmod +x gradlew && ./gradlew build
+
+  python-services:
+    name: Python (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - processors/glucose-processor
+          - processors/glucose-rounded-processor
+          - processors/step-processor
+          - analytics/glucose-mean-analytics
+          - analytics/glucose-trend-analytics
+          - analytics/glucose-weight-linear-analytics
+          - recommendation
+          - carp-services/carp-mirroring
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ matrix.package }}/requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -U pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Pytest
+        run: |
+          set +e
+          pytest
+          exit_code=$?
+          set -e
+          # 5 = no tests collected (p. ej. carp-mirroring sin suite aún)
+          if [ "$exit_code" -eq 5 ]; then
+            echo "Pytest: sin tests en este paquete (código 5). OK."
+            exit 0
+          fi
+          exit "$exit_code"
+
+  web-carp-portal:
+    name: Web (carp-portal)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webapps/carp-portal
+    env:
+      # Evita base indefinida en vite.config (usa VITE_BASE_NAME)
+      VITE_BASE_NAME: /
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      # Si prefieres builds reproducibles: ejecuta `bun install` en local, commitea bun.lockb y usa --frozen-lockfile aquí.
+      - name: Install
+        run: bun install
+
+      - name: Lint
+        continue-on-error: true
+        run: bun run lint
+
+      - name: Build
+        run: bun run build
+
+  web-gluconext:
+    name: Web (gluconext-webapp)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: webapps/gluconext-webapp
+    env:
+      VITE_BASE_URL: /
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: webapps/gluconext-webapp/package.json
+
+      - name: Install
+        run: npm install
+
+      - name: Lint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+  docker-compose-validate:
+    name: Docker Compose (validate)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate compose syntax
+        run: |
+          docker compose -f infrastructure/docker-compose.yml \
+            --env-file infrastructure/.env.example config >/dev/null
+          echo "docker compose config: OK"
+
+  # --- CD: solo tras CI verde en push a main (merge de PR o push directo a main) ---
+  deploy:
+    name: Deploy (production)
+    runs-on: ubuntu-latest
+    needs:
+      - maven-api-services
+      - carp-webservices
+      - python-services
+      - web-carp-portal
+      - web-gluconext
+      - docker-compose-validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment:
+      name: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Despliegue por SSH
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -euo pipefail
+            echo "SHA desplegado: ${{ github.sha }}"
+
+            cd /opt/deploy-gluconext/gluconext-server || exit 1
+            git fetch origin main && git checkout main && git pull --ff-only origin main
+            cd infrastructure && docker compose --profile production --env-file .env up -d --build
+            echo "Deployment of branch ${{ github.ref }}: OK"
