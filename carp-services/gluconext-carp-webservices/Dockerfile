@@ -4,7 +4,7 @@ USER root
 WORKDIR /src
 RUN gradle clean bootJar -x test
 
-FROM amazoncorretto:17-alpine
+FROM eclipse-temurin:17-alpine
 WORKDIR /app
 COPY --from=builder /src/build/libs/carp-platform.jar .
 
