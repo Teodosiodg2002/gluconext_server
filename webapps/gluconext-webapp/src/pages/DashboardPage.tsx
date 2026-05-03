@@ -1,11 +1,11 @@
+import { DashboardSelectionCard } from "@/components/DashboardSelectionCard";
 import useDoctorPatients from "@/hooks/useDoctorPatients";
 import usePatientData from "@/hooks/usePatientData";
-import { DataTypes } from "@/types/DataTypes";
 import { usePatientStore } from "@/stores/patientStore";
+import { DataTypes } from "@/types/DataTypes";
 import { useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
-import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { toast } from "react-toastify";
 import type { Study } from "@/types/StudyPatient";
 
 type UnifiedRow =
@@ -32,13 +32,11 @@ export const DashboardPage = () => {
         if (!dataPatientData?.length) return [];
         const rows: UnifiedRow[] = [];
         for (const p of dataPatientData) {
-            if (p.data_type === "glucose" || p.data_type === "glucose_rounded") {
-                const measuredAt =
-                    p.data_type === "glucose_rounded" ? p.measured_at_rounded : p.measured_at;
+            if (p.data_type === "glucose") {
                 rows.push({
                     source: DataTypes.GLUCOSE,
                     id: p.id,
-                    measuredAt,
+                    measuredAt: p.measured_at,
                     glucoseValue: p.glucose_value,
                 });
             } else if (p.data_type === "step") {
@@ -49,6 +47,7 @@ export const DashboardPage = () => {
                     stepCount: p.step_count,
                 });
             }
+            
         }
         return rows.sort((a, b) => b.measuredAt - a.measuredAt).slice(0, 10);
     }, [dataPatientData]);
@@ -76,10 +75,8 @@ export const DashboardPage = () => {
 
     const handleSelectStudy = (studyId: string) => {
         setStudy(studyId);
-    }
+    };
 
-    { isLoadingPatients && <div>Cargando...</div> }
-    { (isErrorPatients || !dataPatients)  && <Navigate to="/error" />}
 
     function checkSelectedPatientAndStudy(): boolean {
         if (!selectedPatient || !selectedStudy) {
@@ -114,35 +111,19 @@ export const DashboardPage = () => {
     }
 
     return (
-        
         <div className="p-4">
-            <div className="flex justify-end gap-4 mb-16">
-                <div className="bg-gray-100 p-2 rounded-lg shadow-lg">
-                    <select onChange={(e) => handleSelectPatient(e.target.value)}>
-                        <option value="">Selecciona un paciente</option>
-                        {uniquePatients.map((patientStudy) => {
-                            return (
-                                <option key={patientStudy.patient.id} value={patientStudy.patient.id}>
-                                    {patientStudy.patient.name ? `${patientStudy.patient.name} ${patientStudy.patient.lastName}` : patientStudy.patient.id}
-                                </option>
-                            )
-                        })}
-                    </select> 
-                </div>
-
-                <div className="bg-gray-100 p-2 rounded-lg shadow-lg">
-                    <select value={selectedStudy} onChange={(e) => handleSelectStudy(e.target.value)}>
-                        <option value="">Selecciona un estudio</option>
-                        {studies.map((study) => {
-                            return (
-                                <option key={study.id} value={study.id}>
-                                    {study.name}
-                                </option>
-                            )
-                        })}
-                    </select> 
-                </div>
-            </div>
+            {isLoadingPatients && <div>Cargando...</div>}
+            {isErrorPatients && <div>Error al cargar los datos</div>}
+            {dataPatients && (
+            <DashboardSelectionCard
+                uniquePatients={uniquePatients}
+                selectedPatient={selectedPatient}
+                onSelectPatient={handleSelectPatient}
+                studies={studies}
+                selectedStudy={selectedStudy}
+                onSelectStudy={handleSelectStudy}
+                />
+            )}
 
             <div className="flex flex-col items-center">
                 <h2 className="text-xl font-bold mb-4">Últimos datos</h2>
@@ -153,9 +134,14 @@ export const DashboardPage = () => {
                         {isErrorPatientData && <div>Error al cargar los datos</div>}
                         {lastPatientData && lastPatientData.length > 0 && (
                             <div>{lastPatientData.map((data) => 
-                                <div key={data.id}>
-                                    {data.source === DataTypes.GLUCOSE && (<><i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL - {formatDate(data.measuredAt)}</>)}
-                                    {data.source === DataTypes.STEP && (<><i className="bi bi-person-walking"/> {data.stepCount} pasos - {formatDate(data.measuredAt)}</>)}
+                                <div key={data.id} className="flex flex-row items-center gap-4">
+                                    <div className="text-sm text-gray-500">
+                                        {formatDate(data.measuredAt)}
+                                    </div>
+                                    <div className="text-sm text-gray-800">
+                                        {data.source === DataTypes.GLUCOSE && (<><i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL</>)}
+                                        {data.source === DataTypes.STEP && (<><i className="bi bi-person-walking"/> {data.stepCount} pasos</>)}
+                                    </div>
                                 </div>
                             )}</div>
                         )}

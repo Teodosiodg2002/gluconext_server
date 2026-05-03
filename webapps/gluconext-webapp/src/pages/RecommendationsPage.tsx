@@ -1,3 +1,6 @@
+import DateDataListCard from "@/components/DateDataListCard";
+import { DateRangeFilterCard } from "@/components/DateRangeFilterCard";
+import StudyPatientCard from "@/components/StudyPatientCard";
 import useRecommendations from "@/hooks/useRecommendations";
 import { useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
@@ -29,11 +32,6 @@ export const RecommendationsPage = () => {
         return `${y}-${m}-${day}T${h}:${min}`;
       }
 
-    const formatDate = (timestamp: number) => {
-        const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp);
-        return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-
     const handleStartDateChange = (e: ChangeEvent<HTMLInputElement>) => {
         if ( e.target.value === '') {
             setDateRange((r) => ({ ...r, startDate: initialRangeISO().startDate }));
@@ -60,25 +58,25 @@ export const RecommendationsPage = () => {
 
     return (
         <div className="p-4">
-            <div className="flex justify-end gap-4 mb-16"> 
-                <input type="datetime-local" value={toDatetimeLocalValue(new Date(startDate))} onChange={handleStartDateChange} />
-                <input type="datetime-local" value={toDatetimeLocalValue(new Date(endDate))} onChange={handleEndDateChange} />
-            </div>
+            <DateRangeFilterCard
+                idPrefix="recommendations"
+                ariaLabel="Filtros por rango de fechas — recomendaciones"
+                startValue={toDatetimeLocalValue(new Date(startDate))}
+                endValue={toDatetimeLocalValue(new Date(endDate))}
+                onStartChange={handleStartDateChange}
+                onEndChange={handleEndDateChange}
+            />
             <div className="flex flex-col items-center">
-                <h2 className="text-xl font-bold mb-4">Últimos datos</h2>
+                <h2 className="text-xl font-bold mb-4">Recomendaciones</h2>
+                <StudyPatientCard studyId={study} patientId={patient} />
                 <div className="w-3/5">
                     <div className="bg-gray-100 p-4 rounded-lg shadow-lg px-16 text-center">
                         {(!patient || !study) && <div className="text-gray-500">Selecciona un paciente y un estudio para ver los datos</div>}
                         {isLoadingRecommendationsData && <div>Cargando...</div>}
-                        {isErrorRecommendationsData && <div>Error al cargar los datos</div>}
-                        {recommendationsData && recommendationsData.sort((a, b) => b.created_at - a.created_at).slice(0, 10).length > 0 && (
-                            <div>{recommendationsData.map((data) => 
-                                <div key={data.id} className={`${data.recommendation_text.includes("alta") || data.recommendation_text.includes("baja") ? 'text-red-800' : 'text-green-800'}`}>
-                                    <i className="bi bi-lightbulb"/> {data.recommendation_text} - {formatDate(data.created_at)}
-                                </div>
-                            )}</div>
+                        {(isErrorRecommendationsData || !recommendationsData) && <div>Error al cargar los datos</div>}
+                        {recommendationsData && (
+                            <DateDataListCard dataItems={recommendationsData.map((data) => ({ id: data.id, date: data.created_at, data: data.recommendation_text }))} />
                         )}
-                        {patient && study && recommendationsData && recommendationsData?.length === 0 && <div className="text-gray-500">No hay datos de recomendaciones en el período seleccionado</div>}
                     </div>
                 </div>
             </div>
