@@ -1,23 +1,24 @@
 import api from "@/lib/axios";
-import { ListRecommendationSchema } from "@/types/Recommendation";
+import { RecommendationResponseSchema } from "@/types/Recommendation";
 
 export async function getRecommendations(token: string | undefined, patientId: string, studyId: string, startDate: string, endDate: string) {
+    api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    const body = {
+        patientId,
+        studyId,
+        startDate,
+        endDate,
+    };
+    let data: unknown;
     try {
-        api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        const body = {
-            patientId: patientId,
-            studyId: studyId,
-            startDate: startDate,
-            endDate: endDate,
-        }
-        const { data } = await api.post('recommendations-queries', body);
-        const result = ListRecommendationSchema.safeParse(data);
-        if(result.success) {
-            return result.data;
-        } else {
-            throw new Error("Failed to parse recommendations data");
-        }
-    } catch (error) {
+        ({ data } = await api.post("recommendations-queries", body));
+    } catch {
         throw new Error("Failed to fetch recommendations data");
     }
+    const result = RecommendationResponseSchema.safeParse(data);
+    if (!result.success) {
+        console.error("[recommendations-queries] Validación Zod:", result.error.flatten());
+        throw new Error("Failed to parse recommendations data");
+    }
+    return result.data.recommendations;
 }

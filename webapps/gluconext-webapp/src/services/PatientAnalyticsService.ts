@@ -1,10 +1,5 @@
 import api from "@/lib/axios";
-import { AnalyticsArraySchema } from "@/types/Analytics";
-import { z } from "zod";
-
-const ResponseSchema = z.object({
-    analytics: AnalyticsArraySchema
-});
+import { AnalyticsResponseSchema } from "@/types/Analytics";
 
 export async function getAnalytics(token: string | undefined, patientId: string, studyId: string, startDate: string, endDate: string, analyticsTypes: string[]) {
     try {
@@ -17,7 +12,7 @@ export async function getAnalytics(token: string | undefined, patientId: string,
             analyticsTypes: analyticsTypes,
         }
         const { data } = await api.post('analytics-queries', body);
-        const result = ResponseSchema.safeParse(data);
+        const result = AnalyticsResponseSchema.safeParse(data);
         if(!result.success) {
             throw new Error("Failed to parse patient analytics");
         }

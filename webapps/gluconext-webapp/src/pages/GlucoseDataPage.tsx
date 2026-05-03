@@ -1,9 +1,17 @@
+import {DateRangeFilterCard} from "@/components/DateRangeFilterCard";
+import {
+    GLUCOSE_DATA_FILTER_OPTIONS,
+    type GlucoseDataFilterCode,
+    resolveGlucoseDataTypesForRequest,
+} from "@/constants/glucoseDataTypes";
 import usePatientData from "@/hooks/usePatientData";
 import type { DataPoint, GlucoseData, GlucoseRoundedData } from "@/types/Data";
 import { useMemo, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import { LineChart } from "@mui/x-charts";
 import { toast } from "react-toastify";
+import DateDataListCard from "@/components/DateDataListCard";
+import StudyPatientCard from "@/components/StudyPatientCard";
 
 function isGlucoseSeriesPoint(p: DataPoint): p is GlucoseData | GlucoseRoundedData {
     return p.data_type === "glucose" || p.data_type === "glucose_rounded";
@@ -26,9 +34,13 @@ export const GlucoseDataPage = () => {
     const patient = useParams().patient;
 
     const [{ startDate, endDate }, setDateRange] = useState(initialRangeISO);
+    const [glucoseDataKind, setGlucoseDataKind] =
+        useState<GlucoseDataFilterCode>("all");
+
+    const dataTypesQuery = resolveGlucoseDataTypesForRequest(glucoseDataKind);
 
     const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} 
-        = usePatientData(patient ?? '', study ?? '', startDate, endDate, ["glucose"]);
+        = usePatientData(patient ?? '', study ?? '', startDate, endDate, dataTypesQuery);
 
     const lastPatientData = useMemo((): (GlucoseData | GlucoseRoundedData)[] => {
         if (!dataPatientData) return [];
@@ -50,11 +62,6 @@ export const GlucoseDataPage = () => {
         const min = String(d.getMinutes()).padStart(2, "0");
         return `${y}-${m}-${day}T${h}:${min}`;
       }
-
-    const formatDate = (timestamp: number) => {
-        const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp);
-        return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
 
     const handleStartDateChange = (e: ChangeEvent<HTMLInputElement>) => {
         if ( e.target.value === '') {
@@ -80,27 +87,49 @@ export const GlucoseDataPage = () => {
         setDateRange((r) => ({ ...r, endDate: new Date(e.target.value).toISOString() }));
     }
 
+    const handleGlucoseKindChange = (e: ChangeEvent<HTMLSelectElement>) => {
+        setGlucoseDataKind(e.target.value as GlucoseDataFilterCode);
+    };
+
     return (
         <div className="p-4">
-            <div className="flex justify-end gap-4 mb-16"> 
-                <input type="datetime-local" value={toDatetimeLocalValue(new Date(startDate))} onChange={handleStartDateChange} />
-                <input type="datetime-local" value={toDatetimeLocalValue(new Date(endDate))} onChange={handleEndDateChange} />
-            </div>
+            <DateRangeFilterCard
+                idPrefix="glucose-data"
+                ariaLabel="Filtros por rango de fechas — glucosa"
+                startValue={toDatetimeLocalValue(new Date(startDate))}
+                endValue={toDatetimeLocalValue(new Date(endDate))}
+                onStartChange={handleStartDateChange}
+                onEndChange={handleEndDateChange}
+                extraControls={
+                    <>
+                        <label htmlFor="glucose-data-type-select" className="block text-sm font-medium text-gray-700" >
+                            Tipo de glucosa
+                        </label>
+                        <select
+                            id="glucose-data-type-select"
+                            value={glucoseDataKind}
+                            onChange={handleGlucoseKindChange}
+                            className="mt-1.5 block w-full rounded-xl border border-gray-200 bg-gray-50/80 px-3 py-2.5 text-sm text-gray-900 shadow-inner transition focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20" >
+                            {GLUCOSE_DATA_FILTER_OPTIONS.map((opt) => (
+                                <option key={opt.code} value={opt.code}>
+                                    {opt.name}
+                                </option>
+                            ))}
+                        </select>
+                    </>
+                }
+            />
             <div className="flex flex-col items-center">
-                <h2 className="text-xl font-bold mb-4">Últimos datos</h2>
-                <div className="w-2/5">
-                    <div className="bg-gray-100 p-4 rounded-lg shadow-lg px-16">
+                <h2 className="text-xl font-bold mb-4">Datos de glucosa</h2>
+                <StudyPatientCard studyId={study} patientId={patient} />
+                <div className="w-1/4">
+                    <div className="bg-gray-100 p-4 rounded-lg shadow-lg px-16 text-center">
                         {(!patient || !study) && <div className="text-gray-500">Selecciona un paciente y un estudio para ver los datos</div>}
                         {isLoadingPatientData && <div>Cargando...</div>}
-                        {isErrorPatientData && <div>Error al cargar los datos</div>}
-                        {last10PatientData && last10PatientData.length > 0 && (
-                            <div>{last10PatientData.map((data) => 
-                                <div key={data.id}>
-                                    <i className="bi bi-droplet-fill"/> {data.glucose_value} mg/dL - {formatDate(glucosePointTime(data))}
-                                </div>
-                            )}</div>
+                        {(isErrorPatientData || !last10PatientData) && <div>Error al cargar los datos</div>}
+                        {last10PatientData && (
+                            <DateDataListCard dataItems={last10PatientData.map((data) => ({ id: data.id, date: glucosePointTime(data), data: data.glucose_value.toString().concat(" ").concat(data.unit) }))} />
                         )}
-                        {patient && study && dataPatientData && last10PatientData?.length === 0 && <div className="text-gray-500">No hay datos de glucosa en el período seleccionado</div>}
                     </div>
                 </div>
             </div>

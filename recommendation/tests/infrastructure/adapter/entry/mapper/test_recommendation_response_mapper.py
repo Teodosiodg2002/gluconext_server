@@ -34,4 +34,4 @@ def test_to_response():
     assert response.recommendation_text == (
         "Glucosa en rango objetivo. Mantener hábitos actuales."
     )
-    assert response.created_at == created_at
+    assert response.created_at == int(created_at.replace(tzinfo=timezone.utc).timestamp() * 1000)

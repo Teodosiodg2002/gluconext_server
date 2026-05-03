@@ -8,8 +8,9 @@ class RecommendationItemResponse(BaseModel):
     patient_id: UUID
     analytic_id: UUID | None
     predicted_value: float
+    predicted_at: int | None = None
     recommendation_text: str
-    created_at: datetime | None = None
+    created_at: int
     id: UUID | None = None
 
 class RecommendationResponse(BaseModel):
