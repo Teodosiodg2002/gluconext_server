@@ -25,8 +25,12 @@ export const AnalyticsPointSchema = z.discriminatedUnion(
 );
 
 export const AnalyticsArraySchema = z.array(AnalyticsPointSchema);
+export const AnalyticsResponseSchema = z.object({
+    analytics: AnalyticsArraySchema,
+});
 
 export type AnalyticsData = z.infer<typeof AnalyticsDataSchema>;
 export type GlucoseMeanAnalyticsData = z.infer<typeof GlucoseMeanAnalyticsDataSchema>;
 export type GlucoseWeightLinearAnalyticsData = z.infer<typeof GlucoseWeightLinearAnalyticsDataSchema>;
+export type AnalyticsPoint = z.infer<typeof AnalyticsPointSchema>;
 export type AnalyticsArray = z.infer<typeof AnalyticsArraySchema>;

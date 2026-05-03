@@ -7,7 +7,7 @@ const useAnalytics = (patientId: string, studyId: string, startDate: string, end
     const { getToken } = useAuth();
     
     return useQuery<AnalyticsArray, Error>({
-        queryKey: ['analytics', patientId, studyId, startDate, endDate],
+        queryKey: ['analytics', patientId, studyId, startDate, endDate, analyticsTypes],
         queryFn: () => getAnalytics(getToken(), patientId, studyId, startDate, endDate, analyticsTypes),
         enabled: !!patientId && !!studyId
     })

@@ -1,8 +1,16 @@
+import {DateRangeFilterCard} from "@/components/DateRangeFilterCard";
+import {
+    ANALYTICS_TYPES,
+    type AnalyticsTypeCode,
+    resolveAnalyticsTypesForRequest,
+} from "@/constants/analyticsTypes";
 import useAnalytics from "@/hooks/useAnalytics";
-import { useState, type ChangeEvent } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import { LineChart } from "@mui/x-charts";
 import { toast } from "react-toastify";
+import DateDataListCard from "@/components/DateDataListCard";
+import StudyPatientCard from "@/components/StudyPatientCard";
 
 function initialRangeISO(): { startDate: string; endDate: string } {
     const end = new Date();
@@ -16,11 +24,20 @@ export const AnalyticsPage = () => {
     const study = useParams().study;
     const patient = useParams().patient;
 
+
     const [{ startDate, endDate }, setDateRange] = useState(initialRangeISO);
+    const [analytic, setAnalytic] = useState<AnalyticsTypeCode>("all");
+
+    const analyticsTypesQuery = resolveAnalyticsTypesForRequest(analytic);
 
     const {data: analytics, isLoading: isLoadingAnalyticsData, isError: isErrorAnalyticsData} 
-        = useAnalytics(patient ?? '', study ?? '', startDate, endDate, ['glucose_weight_linear']);
-    
+        = useAnalytics(patient ?? '', study ?? '', startDate, endDate, analyticsTypesQuery);
+
+    const chartPoints = useMemo(() => {
+        if (!analytics?.length) return [];
+        return [...analytics].sort((a, b) => a.predicted_at - b.predicted_at);
+    }, [analytics]);
+
     function toDatetimeLocalValue(d: Date) {
         const y = d.getFullYear();
         const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -29,11 +46,6 @@ export const AnalyticsPage = () => {
         const min = String(d.getMinutes()).padStart(2, "0");
         return `${y}-${m}-${day}T${h}:${min}`;
       }
-
-    const formatDate = (timestamp: number) => {
-        const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp);
-        return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
 
     const handleStartDateChange = (e: ChangeEvent<HTMLInputElement>) => {
         if ( e.target.value === '') {
@@ -59,37 +71,58 @@ export const AnalyticsPage = () => {
         setDateRange((r) => ({ ...r, endDate: new Date(e.target.value).toISOString() }));
     }
 
-
+    const handleAnalyticChange = (e: ChangeEvent<HTMLSelectElement>) => {
+        setAnalytic(e.target.value as AnalyticsTypeCode);
+    };
 
     return (
         <div className="p-4">
-            <div className="flex justify-end gap-4 mb-16"> 
-                <input type="datetime-local" value={toDatetimeLocalValue(new Date(startDate))} onChange={handleStartDateChange} />
-                <input type="datetime-local" value={toDatetimeLocalValue(new Date(endDate))} onChange={handleEndDateChange} />
-            </div>
+            <DateRangeFilterCard
+                idPrefix="analytics"
+                ariaLabel="Filtros de analíticas"
+                startValue={toDatetimeLocalValue(new Date(startDate))}
+                endValue={toDatetimeLocalValue(new Date(endDate))}
+                onStartChange={handleStartDateChange}
+                onEndChange={handleEndDateChange}
+                extraControls={
+                    <>
+                        <label htmlFor="analytics-type-select" className="block text-sm font-medium text-gray-700">
+                            Tipo de analítica
+                        </label>
+                        <select
+                            id="analytics-type-select"
+                            value={analytic}
+                            onChange={handleAnalyticChange}
+                            className="mt-1.5 block w-full rounded-xl border border-gray-200 bg-gray-50/80 px-3 py-2.5 text-sm text-gray-900 shadow-inner transition focus:border-teal-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20" >
+                            {ANALYTICS_TYPES.map((type) => (
+                                <option key={type.code} value={type.code}>
+                                    {type.name}
+                                </option>
+                            ))}
+                        </select>
+                    </>
+                }
+            />
+
             <div className="flex flex-col items-center">
-                <h2 className="text-xl font-bold mb-4">Últimos datos</h2>
-                <div className="w-2/5">
-                    <div className="bg-gray-100 p-4 rounded-lg shadow-lg px-16">
+                <h2 className="text-xl font-bold mb-4">Analytics</h2>
+                <StudyPatientCard studyId={study} patientId={patient} />
+                <div className="w-1/4">
+                    <div className="rounded-lg bg-gray-100 p-4 px-6 text-center shadow-lg">
                         {(!patient || !study) && <div className="text-gray-500">Selecciona un paciente y un estudio para ver los datos</div>}
                         {isLoadingAnalyticsData && <div>Cargando...</div>}
-                        {isErrorAnalyticsData && <div>Error al cargar los datos</div>}
-                        {analytics && analytics.length > 0 && (
-                            <div>{analytics.map((data) => 
-                                <div key={String(data.predicted_at)}>
-                                    <i className="bi bi-bar-chart"/> {data.predicted_value} - {formatDate(data.predicted_at)}
-                                </div>
-                            )}</div>
+                        {(isErrorAnalyticsData || !analytics) && <div>Error al cargar los datos</div>}
+                        {analytics && (
+                            <DateDataListCard dataItems={analytics.map((data) => ({ id: data.id, date: data.predicted_at, data: data.predicted_value.toString() + "mg/dL" }))} />
                         )}
-                        {patient && study && analytics && analytics.length === 0 && <div className="text-gray-500">No hay datos de analytics en el período seleccionado</div>}
                     </div>
                 </div>
             </div>
 
-            {analytics && analytics && (
+            {chartPoints.length > 0 ? (
                 <div className="flex flex-col items-center">
                 <LineChart
-                    xAxis={[{tickLabelInterval: () => true, tickLabelStyle: { angle: -45 }, label: "Fecha", position: "bottom", data: analytics.sort((a, b) => a.predicted_at - b.predicted_at).map((data) => data.predicted_at), height: 100, valueFormatter: (value: number, context: any) => {
+                    xAxis={[{tickLabelInterval: () => true, tickLabelStyle: { angle: -45 }, label: "Fecha", position: "bottom", data: chartPoints.map((data) => data.predicted_at), height: 100, valueFormatter: (value: number, context: any) => {
                         const date = new Date(value as number);
                         if (context?.location === 'tick') {
                         return date.toLocaleTimeString('es-ES', {
@@ -108,7 +141,7 @@ export const AnalyticsPage = () => {
                     },  }]}
                     series={[
                         {
-                        data: analytics.sort((a, b) => a.predicted_at - b.predicted_at).map((data) => data.predicted_value),
+                        data: chartPoints.map((data) => data.predicted_value),
                         },
                     ]}
                     
@@ -120,9 +153,8 @@ export const AnalyticsPage = () => {
                     yAxis={[{ label: "Analíticas" }]}      
                             
                 />
-                </div>)
-                || <div>No hay datos de analytics en el período seleccionado</div>
-                }
+                </div>
+            ) : null}
 
         </div>
     )

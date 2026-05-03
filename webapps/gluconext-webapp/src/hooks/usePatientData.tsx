@@ -7,7 +7,7 @@ const usePatientData = (patientId: string, studyId: string, startDate: string, e
     const { getToken } = useAuth();
     
     return useQuery<DataArray, Error>({
-        queryKey: ['patient-data', patientId, studyId, startDate, endDate],
+        queryKey: ['patient-data', patientId, studyId, startDate, endDate, dataTypes],
         queryFn: () => getPatientData(getToken(), patientId, studyId, startDate, endDate, dataTypes),
         enabled: !!patientId && !!studyId
     })
