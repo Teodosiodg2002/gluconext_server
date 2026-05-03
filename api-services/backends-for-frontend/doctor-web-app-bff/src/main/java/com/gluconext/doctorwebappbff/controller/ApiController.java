@@ -19,6 +19,7 @@ import reactor.core.publisher.Mono;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.gluconext.doctorwebappbff.dto.RequestData;
 import com.gluconext.doctorwebappbff.dto.RequestRecommendation;
@@ -50,26 +51,30 @@ public class ApiController {
     }
 
     @PostMapping("/api/data-queries")
-    public Mono<Map<String, Object>> getData(@RequestBody RequestData requestData) {       
+    public Mono<Map<String, Object>> getData(@RequestBody RequestData requestData) {    
+        if (Objects.isNull(requestData) || Objects.isNull(requestData.patientId()) || Objects.isNull(requestData.studyId()) || Objects.isNull(requestData.startDate()) || Objects.isNull(requestData.endDate()) || Objects.isNull(requestData.dataTypes())) {
+            return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request"));
+        }
+
         return webClient.post()
                 .uri(dataApiComposerUrl + "/api/data-queries")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .bodyValue(requestData)
                 .retrieve()
-                .onStatus(HttpStatus.NOT_FOUND::equals, response ->
-                        Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Data not found")))
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
     @PostMapping("/api/analytics-queries")
     public Mono<Map<String, Object>> getAnalytics(@RequestBody RequestAnalytics requestAnalytics) {       
+        if (Objects.isNull(requestAnalytics) || Objects.isNull(requestAnalytics.patientId()) || Objects.isNull(requestAnalytics.studyId()) || Objects.isNull(requestAnalytics.startDate()) || Objects.isNull(requestAnalytics.endDate()) || Objects.isNull(requestAnalytics.analyticsTypes())) {
+            return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request"));
+        }
+
         return webClient.post()
                 .uri(analyticsApiComposerUrl + "/api/analytics-queries")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .bodyValue(requestAnalytics)
                 .retrieve()
-                .onStatus(HttpStatus.NOT_FOUND::equals, response ->
-                        Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Data not found")))
                 .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 
@@ -84,18 +89,20 @@ public class ApiController {
                 .flatMap(doctorId -> webClient.get()
                         .uri(patientDoctorUrl + "/api/doctors/" + doctorId + "/patients")
                         .retrieve()
-                        .onStatus(HttpStatus.NOT_FOUND::equals, response ->
-                                Mono.error(new ResponseStatusException(HttpStatus.NOT_FOUND, "Patients not found")))
                         .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {}));
     }
 
     @PostMapping("/api/recommendations-queries")
-    public Mono<List<Map<String, Object>>> getRecommendation(@RequestBody RequestRecommendation requestRecommendation) {
+    public Mono<Map<String, Object>> getRecommendation(@RequestBody RequestRecommendation requestRecommendation) {
+        if (Objects.isNull(requestRecommendation) || Objects.isNull(requestRecommendation.patientId()) || Objects.isNull(requestRecommendation.studyId()) || Objects.isNull(requestRecommendation.startDate()) || Objects.isNull(requestRecommendation.endDate())) {
+            return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request"));
+        }
+
         return webClient.post()
                 .uri(recommendationApiComposerUrl + "/api/recommendations-queries")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .bodyValue(requestRecommendation)
                 .retrieve()
-                .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
     }
 }
