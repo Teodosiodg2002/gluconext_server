@@ -226,7 +226,7 @@ services:
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=glucose
     ports:
-      - "${TIMESCALEDB_GLUCOSE_PORT}:5100"
+      - "${TIMESCALEDB_GLUCOSE_PORT}:5432"
     volumes:
       - timescaledb-glucose:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -316,7 +316,7 @@ services:
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_STEP_DB}
     ports:
-      - "${TIMESCALEDB_STEP_PORT}:5102"
+      - "${TIMESCALEDB_STEP_PORT}:5432"
     volumes:
       - timescaledb-step:/var/lib/postgresql/data
       - ./deployment/postgres/init-step.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -494,7 +494,7 @@ services:
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_DB}
     ports:
-      - "${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_PORT}:5300"
+      - "${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_PORT}:5432"
     volumes:
       - timescaledb-glucose-mean-analytics:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose-mean-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -512,7 +512,7 @@ services:
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_DB}
     ports:
-      - "${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_PORT}:5301"
+      - "${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_PORT}:5432"
     volumes:
       - timescaledb-glucose-weight-linear-analytics:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose-weight-linear-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -530,7 +530,7 @@ services:
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_DB}
     ports:
-      - "${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_PORT}:5302"
+      - "${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_PORT}:5432"
     volumes:
       - timescaledb-glucose-trend-analytics:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose-trend-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -550,7 +550,7 @@ services:
       - DATA_API_COMPOSER_HOST=${DATA_API_COMPOSER_HOST}
       - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
       - DB_HOST=${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_HOST}
-      - DB_PORT=${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_PORT}
+      - DB_PORT=${POSTGRES_PORT}
       - DB_NAME=${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_DB}
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
@@ -579,7 +579,7 @@ services:
       - DATA_API_COMPOSER_HOST=${DATA_API_COMPOSER_HOST}
       - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
       - DB_HOST=${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_HOST}
-      - DB_PORT=${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_PORT}
+      - DB_PORT=${POSTGRES_PORT}
       - DB_NAME=${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_DB}
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
@@ -608,7 +608,7 @@ services:
       - DATA_API_COMPOSER_HOST=${DATA_API_COMPOSER_HOST}
       - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
       - DB_HOST=${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_HOST}
-      - DB_PORT=${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_PORT}
+      - DB_PORT=${POSTGRES_PORT}
       - DB_NAME=${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_DB}
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
