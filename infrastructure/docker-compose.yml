@@ -8,7 +8,7 @@ x-keycloak-dev-commands: &keycloak-dev-commands
     - start-dev
     - --db=postgres
     - --features=token-exchange
-    - "--db-url=jdbc:postgresql://gluconext-carp-postgres-${PROFILE}:${POSTGRES_PORT}/keycloak"
+    - "--db-url=jdbc:postgresql://${CARP_POSTGRES_HOST}:${POSTGRES_PORT}/keycloak"
     - "--db-username=${ADMIN_USER}"
     - "--db-password=${ADMIN_PASSWORD}"
     - "--import-realm"
@@ -22,8 +22,7 @@ x-keycloak-prod-commands: &keycloak-prod-commands
     - start
     - --db=postgres
     - --features=token-exchange
-    # Base de datos Postgres de Keycloak (nombre fijo en init.sql); no confundir con el path HTTP.
-    - "--db-url=jdbc:postgresql://gluconext-carp-postgres-${PROFILE}:${POSTGRES_PORT}/keycloak"
+    - "--db-url=jdbc:postgresql://${CARP_POSTGRES_HOST}:${POSTGRES_PORT}/keycloak"
     - "--db-username=${ADMIN_USER}"
     - "--db-password=${ADMIN_PASSWORD}"
     - "--import-realm"
@@ -642,8 +641,9 @@ services:
   # Recommendation Microservices #
   ################################
   recommendation-postgres:
-    <<: *postgres
     container_name: "gluconext-recommendation-postgres-${PROFILE}"
+    hostname: "gluconext-recommendation-postgres-${PROFILE}"
+    image: postgres:17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
