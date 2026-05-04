@@ -213,8 +213,11 @@ jobs:
           script: |
             set -euo pipefail
             echo "SHA desplegado: ${{ github.sha }}"
-
             cd /opt/deploy-gluconext/gluconext_server || exit 1
             git fetch origin main && git checkout main && git pull --ff-only origin main
-            cd infrastructure && docker compose --profile production --env-file .env up -d --build
+            cd infrastructure
+            set -a
+            source .env
+            set +a
+            docker compose --profile "${PROFILE:-production}" --env-file .env -p "gluconext-${PROFILE:-production}" up -d --build --remove-orphans
             echo "Deployment of branch ${{ github.ref }}: OK"
