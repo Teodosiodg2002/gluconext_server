@@ -214,7 +214,8 @@ jobs:
             set -euo pipefail
             echo "SHA desplegado: ${{ github.sha }}"
 
-            cd /opt/deploy-gluconext/gluconext_server || exit 1
+            cd /opt/deploy-gluconext/gluconext-server || exit 1
             git fetch origin main && git checkout main && git pull --ff-only origin main
-            cd infrastructure && docker compose --profile production --env-file .env up -d --build
+            cd infrastructure
+            docker compose --profile "${PROFILE}" --env-file .env -p "gluconext-${PROFILE}" up -d --build --remove-orphans
             echo "Deployment of branch ${{ github.ref }}: OK"
