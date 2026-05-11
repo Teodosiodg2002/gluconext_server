@@ -1,8 +1,9 @@
 import logging
 import threading
 from contextlib import asynccontextmanager
+from datetime import datetime
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 from application.service.analytics_service import AnalyticsService
 from infrastructure.adapter.entry.router.analytics_router import create_router
@@ -51,4 +52,17 @@ def build_app() -> FastAPI:
 
     application = FastAPI(lifespan=lifespan)
     application.include_router(create_router(service), prefix="/api")
+
+    @application.middleware("http")
+    async def log_requests(request: Request, call_next):
+        response = await call_next(request)
+        logger.info(
+            "%s | %s %s | %d",
+            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            request.method,
+            request.url.path,
+            response.status_code,
+        )
+        return response
+
     return application
