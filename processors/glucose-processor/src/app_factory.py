@@ -14,7 +14,7 @@ from infrastructure.adapter.out.rabbit.rabbit_channel_provider import RabbitChan
 from infrastructure.adapter.out.service.rabbit_processed_glucose_event_publisher_service import (
     RabbitProcessedGlucoseEventPublisherService,
 )
-from infrastructure.scheduler.scheduler import run_glucose_scheduler
+from infrastructure.adapter.entry.scheduler.scheduler import run_glucose_scheduler
 
 logger = logging.getLogger(__name__)
 
