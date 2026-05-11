@@ -5,6 +5,8 @@ import java.util.Map;
 
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 
-public interface AnalyticsPort{
-    List<Map<String, Object>> getAnalytics(AnalyticsSearchCriteria criteria);
+import reactor.core.publisher.Mono;
+
+public interface AnalyticsPort {
+    Mono<List<Map<String, Object>>> getAnalytics(AnalyticsSearchCriteria criteria);
 }
