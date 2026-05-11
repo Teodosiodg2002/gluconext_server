@@ -5,6 +5,8 @@ import java.util.Map;
 
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 
-public interface DataProcessorPort{
-    List<Map<String, Object>> getData(DataSearchCriteria criteria);
+import reactor.core.publisher.Mono;
+
+public interface DataProcessorPort {
+    Mono<List<Map<String, Object>>> getData(DataSearchCriteria criteria);
 }
