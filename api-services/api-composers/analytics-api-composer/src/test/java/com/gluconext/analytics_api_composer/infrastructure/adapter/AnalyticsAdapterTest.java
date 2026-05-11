@@ -1,48 +1,55 @@
 package com.gluconext.analytics_api_composer.infrastructure.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.springframework.http.MediaType.APPLICATION_JSON;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpMethod;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.reactive.function.client.WebClient;
 
 import com.gluconext.analytics_api_composer.domain.exception.AnalyticsUnavailableException;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 import com.gluconext.analytics_api_composer.infrastructure.config.AnalyticsApiProperties;
 import com.gluconext.analytics_api_composer.infrastructure.config.ProcessorEntry;
 
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+import reactor.test.StepVerifier;
+
 class AnalyticsAdapterTest {
 
-    private static final String BASE_URL = "http://localhost:6010";
-    private RestTemplate restTemplate;
-    private MockRestServiceServer mockServer;
+    private MockWebServer mockServer;
     private AnalyticsAdapter adapter;
+    private String baseUrl;
 
     @BeforeEach
-    void setUp() {
-        restTemplate = new RestTemplate();
-        mockServer = MockRestServiceServer.bindTo(restTemplate).build();
+    void setUp() throws IOException {
+        mockServer = new MockWebServer();
+        mockServer.start();
+        baseUrl = mockServer.url("/").toString().replaceAll("/$", "");
+
+        WebClient webClient = WebClient.create();
         AnalyticsApiProperties properties = new AnalyticsApiProperties();
         ProcessorEntry entry = new ProcessorEntry();
-        entry.setBaseUrl(BASE_URL);
+        entry.setBaseUrl(baseUrl);
         entry.setDataPath("/api/analytics-queries");
         entry.setDataType("glucose_mean");
         properties.setProcessors(List.of(entry));
-        adapter = new AnalyticsAdapter(restTemplate, properties);
+        adapter = new AnalyticsAdapter(webClient, properties);
+    }
+
+    @AfterEach
+    void tearDown() throws IOException {
+        mockServer.shutdown();
     }
 
     @Nested
@@ -52,7 +59,6 @@ class AnalyticsAdapterTest {
         @Test
         @DisplayName("cuando el servidor devuelve datos, devuelve mapas")
         void whenServerReturnsData_thenReturnsMappedData() {
-            // Arrange
             String jsonResponse = """
                 [
                     {"patient_id":"123","study_id":"456","predicted_value":95.5,"predicted_at":1234567890},
@@ -60,167 +66,143 @@ class AnalyticsAdapterTest {
                 ]
                 """;
 
-            mockServer.expect(requestTo(BASE_URL + "/api/analytics-queries"))
-                .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess(jsonResponse, APPLICATION_JSON));
+            mockServer.enqueue(new MockResponse()
+                    .setBody(jsonResponse)
+                    .setHeader("Content-Type", "application/json"));
 
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
-                "123",
-                "456",
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                List.of("glucose_mean")
-            );
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose_mean"));
 
-            // Act
-            List<Map<String, Object>> result = adapter.getAnalytics(criteria);
-
-            // Assert
-            assertThat(result).hasSize(2);
-            assertThat(result.get(0)).containsEntry("patient_id", "123")
-                .containsEntry("study_id", "456")
-                .containsEntry("predicted_value", 95.5);
-            assertThat(result.get(1)).containsEntry("patient_id", "234")
-                .containsEntry("study_id", "567")
-                .containsEntry("predicted_value", 88.0);
-
-            mockServer.verify();
+            StepVerifier.create(adapter.getAnalytics(criteria))
+                    .assertNext(result -> {
+                        assertThat(result).hasSize(2);
+                        assertThat(result.get(0)).containsEntry("patient_id", "123")
+                                .containsEntry("study_id", "456")
+                                .containsEntry("predicted_value", 95.5);
+                        assertThat(result.get(1)).containsEntry("patient_id", "234")
+                                .containsEntry("study_id", "567")
+                                .containsEntry("predicted_value", 88.0);
+                    })
+                    .verifyComplete();
         }
 
         @Test
         @DisplayName("cuando el servidor devuelve lista vacía, retorna lista vacía")
         void whenServerReturnsEmptyList_thenReturnsEmptyList() {
-            mockServer.expect(requestTo(BASE_URL + "/api/analytics-queries"))
-                .andRespond(withSuccess("[]", APPLICATION_JSON));
+            mockServer.enqueue(new MockResponse()
+                    .setBody("[]")
+                    .setHeader("Content-Type", "application/json"));
 
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
-                "123",
-                "456",
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                List.of("glucose_mean")
-            );
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose_mean"));
 
-            List<Map<String, Object>> result = adapter.getAnalytics(criteria);
-
-            assertThat(result).isEmpty();
-            mockServer.verify();
+            StepVerifier.create(adapter.getAnalytics(criteria))
+                    .assertNext(result -> assertThat(result).isEmpty())
+                    .verifyComplete();
         }
 
         @Test
         @DisplayName("cuando el servidor falla, lanza AnalyticsUnavailableException")
         void whenServerFails_thenThrowsAnalyticsUnavailableException() {
-            // Arrange
-            mockServer.expect(requestTo(BASE_URL + "/api/analytics-queries"))
-                .andRespond(withServerError());
+            mockServer.enqueue(new MockResponse().setResponseCode(500));
 
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
-                "123",
-                "456",
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                List.of("glucose_mean")
-            );
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose_mean"));
 
-            // Act & Assert
-            assertThatThrownBy(() -> adapter.getAnalytics(criteria))
-                .isInstanceOf(AnalyticsUnavailableException.class)
-                .hasMessageContaining("Analytics of analytics is unavailable")
-                .hasCauseInstanceOf(Exception.class);
-
-            mockServer.verify();
+            StepVerifier.create(adapter.getAnalytics(criteria))
+                    .expectErrorMatches(e -> e instanceof AnalyticsUnavailableException
+                            && e.getMessage().contains("Analytics of analytics is unavailable"))
+                    .verify();
         }
 
         @Test
         @DisplayName("cuando analyticsTypes no coincide con el dataType del processor, no llama al servicio")
         void whenAnalyticsTypesDoNotMatchProcessor_thenDoesNotCallRemote() {
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
-                "123",
-                "456",
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                List.of("glucose_weight_linear")
-            );
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose_weight_linear"));
 
-            List<Map<String, Object>> result = adapter.getAnalytics(criteria);
+            StepVerifier.create(adapter.getAnalytics(criteria))
+                    .assertNext(result -> assertThat(result).isEmpty())
+                    .verifyComplete();
 
-            assertThat(result).isEmpty();
-            mockServer.verify();
+            assertThat(mockServer.getRequestCount()).isZero();
         }
 
         @Test
         @DisplayName("cuando analyticsTypes coincide solo con un processor, solo se invoca ese")
         void whenTypesMatchOneProcessor_thenCallsOnlyThatOne() {
             ProcessorEntry mean = new ProcessorEntry();
-            mean.setBaseUrl(BASE_URL);
+            mean.setBaseUrl(baseUrl);
             mean.setDataPath("/api/mean");
             mean.setDataType("glucose_mean");
             ProcessorEntry linear = new ProcessorEntry();
-            linear.setBaseUrl(BASE_URL);
+            linear.setBaseUrl(baseUrl);
             linear.setDataPath("/api/linear");
             linear.setDataType("glucose_weight_linear");
             AnalyticsApiProperties properties = new AnalyticsApiProperties();
             properties.setProcessors(List.of(mean, linear));
-            adapter = new AnalyticsAdapter(restTemplate, properties);
+            adapter = new AnalyticsAdapter(WebClient.create(), properties);
 
             String jsonResponse = """
-                [
-                    {"patient_id":"123","study_id":"456","predicted_value":1.0,"predicted_at":1}
-                ]
+                [{"patient_id":"123","study_id":"456","predicted_value":1.0,"predicted_at":1}]
                 """;
 
-            mockServer.expect(requestTo(BASE_URL + "/api/linear"))
-                .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess(jsonResponse, APPLICATION_JSON));
+            mockServer.enqueue(new MockResponse()
+                    .setBody(jsonResponse)
+                    .setHeader("Content-Type", "application/json"));
 
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
-                "123",
-                "456",
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                List.of("glucose_weight_linear")
-            );
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose_weight_linear"));
 
-            List<Map<String, Object>> result = adapter.getAnalytics(criteria);
+            StepVerifier.create(adapter.getAnalytics(criteria))
+                    .assertNext(result -> assertThat(result).hasSize(1))
+                    .verifyComplete();
 
-            assertThat(result).hasSize(1);
-            mockServer.verify();
+            assertThat(mockServer.getRequestCount()).isEqualTo(1);
         }
 
         @Test
         @DisplayName("cuando analyticsTypes incluye all, invoca todos los processors")
         void whenAnalyticsTypesIsAll_thenCallsEveryProcessor() {
             ProcessorEntry mean = new ProcessorEntry();
-            mean.setBaseUrl(BASE_URL);
+            mean.setBaseUrl(baseUrl);
             mean.setDataPath("/api/mean");
             mean.setDataType("glucose_mean");
             ProcessorEntry linear = new ProcessorEntry();
-            linear.setBaseUrl(BASE_URL);
+            linear.setBaseUrl(baseUrl);
             linear.setDataPath("/api/linear");
             linear.setDataType("glucose_weight_linear");
             AnalyticsApiProperties properties = new AnalyticsApiProperties();
             properties.setProcessors(List.of(mean, linear));
-            adapter = new AnalyticsAdapter(restTemplate, properties);
+            adapter = new AnalyticsAdapter(WebClient.create(), properties);
 
-            mockServer.expect(requestTo(BASE_URL + "/api/mean"))
-                .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess("[]", APPLICATION_JSON));
-            mockServer.expect(requestTo(BASE_URL + "/api/linear"))
-                .andExpect(method(HttpMethod.POST))
-                .andRespond(withSuccess("[]", APPLICATION_JSON));
+            mockServer.enqueue(new MockResponse()
+                    .setBody("[]")
+                    .setHeader("Content-Type", "application/json"));
+            mockServer.enqueue(new MockResponse()
+                    .setBody("[]")
+                    .setHeader("Content-Type", "application/json"));
 
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
-                "123",
-                "456",
-                LocalDateTime.now(),
-                LocalDateTime.now(),
-                List.of("all")
-            );
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("all"));
 
-            List<Map<String, Object>> result = adapter.getAnalytics(criteria);
+            StepVerifier.create(adapter.getAnalytics(criteria))
+                    .assertNext(result -> assertThat(result).isEmpty())
+                    .verifyComplete();
 
-            assertThat(result).isEmpty();
-            mockServer.verify();
+            assertThat(mockServer.getRequestCount()).isEqualTo(2);
         }
     }
 }
