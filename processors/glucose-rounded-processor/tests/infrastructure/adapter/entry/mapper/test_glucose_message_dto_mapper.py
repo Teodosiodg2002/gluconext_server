@@ -11,7 +11,7 @@ def test_to_model():
         source_id=1,
         event_id="evt-1",
         measured_at=int(
-            datetime(2026, 3, 14, 10, 0, 0, tzinfo=timezone.utc).timestamp() * 1000
+            datetime(2026, 3, 14, 10, 0, 0, tzinfo=timezone.utc).timestamp() * 1000_000
         ),
         payload={"value": 120.5, "unit": "mg/dL"},
     )
