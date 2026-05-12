@@ -743,7 +743,7 @@ services:
       - '--web.console.templates=/etc/prometheus/consoles'
       - '--web.enable-lifecycle'
       - '--web.external-url=/prometheus/'
-      - '--web.route-prefix=/prometheus/
+      - '--web.route-prefix=/prometheus/'
   grafana:
     <<: *carp-base-config
     container_name: "gluconext-grafana"
