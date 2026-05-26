@@ -7,6 +7,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -90,6 +91,30 @@ public class ApiController {
                         .uri(patientDoctorUrl + "/api/doctors/" + doctorId + "/patients")
                         .retrieve()
                         .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {}));
+    }
+
+    @GetMapping("/api/doctors")
+    public Mono<List<Map<String, Object>>> getDoctors() {
+        return webClient.get()
+                .uri(patientDoctorUrl + "/api/doctors")
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
+    }
+
+    @PostMapping("/api/patients/{patientId}/doctors")
+    public Mono<Void> assignPatientToDoctor(
+            @PathVariable String patientId,
+            @RequestBody Map<String, Object> requestBody) {
+        if (Objects.isNull(requestBody) || Objects.isNull(requestBody.get("doctorId"))
+                || Objects.isNull(requestBody.get("studyId")) || Objects.isNull(requestBody.get("studyName"))) {
+            return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request"));
+        }
+        return webClient.post()
+                .uri(patientDoctorUrl + "/api/patients/" + patientId + "/doctors")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(requestBody)
+                .retrieve()
+                .bodyToMono(Void.class);
     }
 
     @PostMapping("/api/recommendations-queries")
