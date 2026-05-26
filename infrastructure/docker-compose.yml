@@ -725,7 +725,7 @@ services:
   # Monitoring Microservices
   prometheus:
     <<: *carp-base-config
-    container_name: "gluconext-prometheus"
+    container_name: "gluconext-prometheus-${PROFILE}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     image: prom/prometheus:latest
@@ -746,7 +746,7 @@ services:
       - '--web.route-prefix=/prometheus/'
   grafana:
     <<: *carp-base-config
-    container_name: "gluconext-grafana"
+    container_name: "gluconext-grafana-${PROFILE}"
     environment:
       - "GF_SECURITY_ADMIN_USER=${ADMIN_USER}"
       - "GF_SECURITY_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
@@ -767,7 +767,7 @@ services:
       - '--path.rootfs=/rootfs'
       - '--path.sysfs=/host/sys'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
-    container_name: "carp-node-exporter"
+    container_name: "carp-node-exporter-${PROFILE}"
     image: prom/node-exporter:latest
     profiles:
       - production
