@@ -22,7 +22,7 @@ export const DashboardPage = () => {
 
     const {startDate, endDate}= useMemo<{startDate: string, endDate: string}>(() => {
         return {
-            startDate: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString(),
+            startDate: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
             endDate: new Date().toISOString()
         }
     }, []);
