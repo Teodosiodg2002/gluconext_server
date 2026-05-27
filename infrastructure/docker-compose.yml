@@ -708,15 +708,19 @@ services:
     build:
       context: ../webapps/carp-portal
       dockerfile: Dockerfile
+      args:
+        VITE_BFF_BASE_URL: /bff
     image: "gluconext-carp-portal:${PROFILE}"
     container_name: "gluconext-carp-portal-${PROFILE}"
     ports:
       - "${PORTAL_PORT}:3000"
     environment:
       - BACKEND_URL=http://carp-ws:${CAWS_PORT}
+      - BFF_URL=http://doctor-web-app-bff:9090
       - PORTAL_PORT=${PORTAL_PORT}
     depends_on:
       - carp-ws
+      - doctor-web-app-bff
     profiles:
       - production
       - local

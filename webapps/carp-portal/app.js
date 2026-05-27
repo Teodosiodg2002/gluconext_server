@@ -34,6 +34,11 @@ app.use('/proxy', proxy(backendUrl, {
   },
 }));
 
+const bffUrl = process.env.BFF_URL || 'http://localhost:5200';
+app.use('/bff', proxy(bffUrl, {
+  proxyReqPathResolver: (req) => req.url.replace(/^\/bff/, ''),
+}));
+
 // enable history, always rewire to index.html
 app.use(history({
   verbose: true
