@@ -15,6 +15,8 @@ The website is using React v18, Material-UI v5, [Carp Client TS (1.0.0)](https:/
 
 ```
 VITE_BASE_URL= <`/proxy` for local development or base URL for the backend>
+VITE_BFF_BASE_URL=/bff
+VITE_BFF_PROXY_TARGET=http://localhost:5200
 VITE_BASE_NAME=/
 VITE_KEYCLOAK_URL= <Keycloak URL>
 VITE_KEYCLOAK_REALM= <Name of the Keycloak realm>
