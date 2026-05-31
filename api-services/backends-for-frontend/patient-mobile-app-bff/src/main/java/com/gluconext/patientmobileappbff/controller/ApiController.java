@@ -115,4 +115,18 @@ public class ApiController {
                     return body;
                 });
     }
+
+    @PostMapping("/api/last-recommendation")
+    public Mono<Map<String, Object>> getLastRecommendation(@RequestBody RequestRecommendation requestRecommendation) {
+        if (Objects.isNull(requestRecommendation) || Objects.isNull(requestRecommendation.patientId()) || Objects.isNull(requestRecommendation.studyId()) || Objects.isNull(requestRecommendation.startDate()) || Objects.isNull(requestRecommendation.endDate())) {
+            return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request"));
+        }
+
+        return webClient.post()
+                .uri(recommendationMicroserviceUrl + "/api/recommendations-queries/latest")
+                .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
+                .bodyValue(requestRecommendation)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {});
+    }
 }
