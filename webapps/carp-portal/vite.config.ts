@@ -73,6 +73,12 @@ export default ({ mode }: { mode: string }) => {
             "ngrok-skip-browser-warning": "69420",
           },
         },
+        "/bff": {
+          target: process.env.VITE_BFF_PROXY_TARGET || "http://localhost:5200",
+          changeOrigin: true,
+          secure: false,
+          rewrite: (p) => p.replace(/^\/bff/, ""),
+        },
       },
     },
     resolve: {

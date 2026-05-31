@@ -44,7 +44,7 @@ done
 shift $((OPTIND -1))
 
 # Create volumes used by the profile
-VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-step" "timescaledb-glucose-rounded" "timescaledb-glucose-mean-analytics" "timescaledb-glucose-weight-linear-analytics" "timescaledb-glucose-trend-analytics" "recommendation-postgres" "mirroring-state" "patient-doctor-postgres")
+VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-step" "timescaledb-glucose-rounded" "timescaledb-glucose-mean-analytics" "timescaledb-glucose-weight-linear-analytics" "timescaledb-glucose-trend-analytics" "recommendation-postgres" "mirroring" "patient-doctor-postgres")
 for volume in "${VOLUMES[@]}"
 do
   docker volume create --name "${volume}"-"${PROFILE}"

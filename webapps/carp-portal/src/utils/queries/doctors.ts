@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import patientsDoctorApi from "@Utils/api/patientsDoctorApi";
+import bffApi from "@Utils/api/bffApi";
 
 interface Doctor {
   id: string;
@@ -22,7 +22,7 @@ export const useDoctors = () => {
   return useQuery<Doctor[], DoctorError>({
     queryKey: ['doctors'],
     queryFn: async () => {
-      const { data } = await patientsDoctorApi.get<Doctor[]>('/api/doctors');
+      const { data } = await bffApi.get<Doctor[]>('/api/doctors');
       return Array.isArray(data) ? data : [];
     },
   });
@@ -38,7 +38,7 @@ export const useCreatePatientDoctor = () => {
       };
       await Promise.all(
         input.patientIds.map((patientId) =>
-          patientsDoctorApi.post(`/api/patients/${patientId}/doctors`, body),
+          bffApi.post(`/api/patients/${patientId}/doctors`, body),
         ),
       );
     },

@@ -41,7 +41,7 @@ public class ApiController {
     private String patientDoctorUrl;
 
     @Value("${recommendation.microservice.url}")
-    private String recommendationApiComposerUrl;
+    private String recommendationUrl;
 
     public ApiController() {
         int bufferSize = 10 * 1024 * 1024;
@@ -124,7 +124,7 @@ public class ApiController {
         }
 
         return webClient.post()
-                .uri(recommendationApiComposerUrl + "/api/recommendations-queries")
+                .uri(recommendationUrl + "/api/recommendations-queries")
                 .contentType(Objects.requireNonNull(MediaType.APPLICATION_JSON))
                 .bodyValue(requestRecommendation)
                 .retrieve()
