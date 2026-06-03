@@ -18,15 +18,28 @@ from infrastructure.adapter.out.entity.processed_step_entity import (
 )
 from infrastructure.adapter.out.mapper.step_entity_mapper import StepEntityMapper
 
-engine = create_engine(DatabaseConfig().database_url)
+_engine = None
 
-Base.metadata.create_all(engine)
+
+def get_engine():
+    global _engine
+    if _engine is None:
+        _engine = create_engine(DatabaseConfig().database_url)
+        Base.metadata.create_all(_engine)
+    return _engine
+
+
+def reset_engine_for_tests() -> None:
+    global _engine
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
 
 
 class StepSqlAlchemyRepository(IStepRepository):
     def fetch(self, criteria: Criteria) -> List[StepRecord]:
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 stmt = select(ProcessedStepEntity)
 
                 if criteria.patient_id:
@@ -60,7 +73,7 @@ class StepSqlAlchemyRepository(IStepRepository):
             .on_conflict_do_nothing(constraint="uq_processed_step_natural")
         )
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 session.execute(stmt)
                 session.commit()
                 return record
