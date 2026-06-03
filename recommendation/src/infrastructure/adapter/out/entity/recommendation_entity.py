@@ -2,8 +2,7 @@ import datetime
 
 from sqlalchemy import Column, String, Float, DateTime, text
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.ext.declarative import declarative_base
-
+from sqlalchemy.orm import declarative_base
 Base = declarative_base()
 
 

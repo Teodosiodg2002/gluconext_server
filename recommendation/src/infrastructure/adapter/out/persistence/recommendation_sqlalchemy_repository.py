@@ -13,14 +13,28 @@ from infrastructure.adapter.out.config.database_config import DatabaseConfig
 from infrastructure.adapter.out.entity.recommendation_entity import Base, RecommendationEntity
 from infrastructure.adapter.out.mapper.recommendation_entity_mapper import RecommendationEntityMapper
 
-engine = create_engine(DatabaseConfig().database_url)
-Base.metadata.create_all(engine)
+_engine = None
+
+
+def get_engine():
+    global _engine
+    if _engine is None:
+        _engine = create_engine(DatabaseConfig().database_url)
+        Base.metadata.create_all(_engine)
+    return _engine
+
+
+def reset_engine_for_tests() -> None:
+    global _engine
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
 
 
 class RecommendationSqlAlchemyRepository(IRecommendationRepository):
     def save(self, record: RecommendationRecord) -> RecommendationRecord | None:
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 entity = RecommendationEntityMapper().to_entity(record)
                 session.add(entity)
                 session.commit()
@@ -34,7 +48,7 @@ class RecommendationSqlAlchemyRepository(IRecommendationRepository):
     def find_latest(self, criteria: Criteria) -> RecommendationRecord | None:
 
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 stmt = select(RecommendationEntity)
 
                 if criteria.patient_id:
@@ -47,7 +61,7 @@ class RecommendationSqlAlchemyRepository(IRecommendationRepository):
                     stmt = stmt.where(RecommendationEntity.created_at <= criteria.end_date)
 
                 stmt = stmt.order_by(desc(RecommendationEntity.created_at)).limit(1)
-                
+
                 entity = session.scalars(stmt).first()
                 return RecommendationEntityMapper().to_model(entity) if entity else None
         except SQLAlchemyError as exc:
@@ -55,10 +69,9 @@ class RecommendationSqlAlchemyRepository(IRecommendationRepository):
                 "Error fetching latest recommendation"
             ) from exc
 
-
     def fetch(self, criteria: Criteria) -> list[RecommendationRecord]:
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 stmt = select(RecommendationEntity)
 
                 if criteria.patient_id:
