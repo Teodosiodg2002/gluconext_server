@@ -19,15 +19,28 @@ from infrastructure.adapter.out.mapper.glucose_entity_mapper import (
     GlucoseEntityMapper,
 )
 
-engine = create_engine(DatabaseConfig().database_url)
+_engine = None
 
-Base.metadata.create_all(engine)
+
+def get_engine():
+    global _engine
+    if _engine is None:
+        _engine = create_engine(DatabaseConfig().database_url)
+        Base.metadata.create_all(_engine)
+    return _engine
+
+
+def reset_engine_for_tests() -> None:
+    global _engine
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
 
 
 class GlucoseSqlAlchemyRepository(IGlucoseRepository):
     def fetch(self, criteria: Criteria) -> List[GlucoseRecord]:
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 stmt = select(ProcessedGlucoseEntity)
 
                 if criteria.patient_id:
@@ -70,7 +83,7 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             .on_conflict_do_nothing(constraint="uq_processed_glucose_natural")
         )
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 session.execute(stmt)
                 session.commit()
                 return record
