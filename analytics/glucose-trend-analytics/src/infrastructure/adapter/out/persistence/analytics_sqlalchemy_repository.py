@@ -13,13 +13,28 @@ from infrastructure.adapter.out.config.database_config import DatabaseConfig
 from infrastructure.adapter.out.entity.analytic_entity import Base, AnalyticEntity
 from infrastructure.adapter.out.mapper.analytic_entity_mapper import AnalyticEntityMapper
 
-engine = create_engine(DatabaseConfig().database_url)
-Base.metadata.create_all(engine)
+_engine = None
+
+
+def get_engine():
+    global _engine
+    if _engine is None:
+        _engine = create_engine(DatabaseConfig().database_url)
+        Base.metadata.create_all(_engine)
+    return _engine
+
+
+def reset_engine_for_tests() -> None:
+    global _engine
+    if _engine is not None:
+        _engine.dispose()
+    _engine = None
+
 
 class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
     def fetch(self, criteria: Criteria) -> list[AnalyticRecord]:
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 stmt = select(AnalyticEntity)
 
                 if criteria.patient_id:
@@ -53,7 +68,7 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
             .on_conflict_do_nothing(constraint="uq_glucose_trend_analytics")
         )
         try:
-            with Session(engine) as session:
+            with Session(get_engine()) as session:
                 new_id = session.execute(
                     stmt.returning(AnalyticEntity.id)
                 ).scalar_one_or_none()

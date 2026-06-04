@@ -102,7 +102,7 @@ jobs:
           pip install -U pip
           pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Pytest
+      - name: Pytest (unitarios)
         run: |
           set +e
           pytest
@@ -114,6 +114,40 @@ jobs:
             exit 0
           fi
           exit "$exit_code"
+
+  python-processors-integration:
+    name: Python IT (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - processors/glucose-processor
+          - processors/glucose-rounded-processor
+          - processors/step-processor
+          - analytics/glucose-mean-analytics
+          - analytics/glucose-trend-analytics
+          - analytics/glucose-weight-linear-analytics
+          - recommendation
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: ${{ matrix.package }}/requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -U pip
+          pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Pytest integration (Testcontainers / Postgres)
+        run: pytest -m integration -v --no-cov
 
   web-carp-portal:
     name: Web (carp-portal)
@@ -166,6 +200,15 @@ jobs:
         continue-on-error: true
         run: npm run lint
 
+      - name: Test
+        run: npm test
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+
+      - name: E2E
+        run: npm run test:e2e
+
       - name: Build
         run: npm run build
 
@@ -189,6 +232,7 @@ jobs:
       - maven-api-services
       - carp-webservices
       - python-services
+      - python-processors-integration
       - web-carp-portal
       - web-gluconext
       - docker-compose-validate

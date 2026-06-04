@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 @Configuration
-@Profile("!test")
+@Profile("!test & !integration")
 public class KeycloakConfig {
 
     @Value("${keycloak.server-url}")
