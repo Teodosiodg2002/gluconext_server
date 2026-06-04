@@ -2,14 +2,14 @@ import DateDataListCard from "@/components/DateDataListCard";
 import { DateRangeFilterCard } from "@/components/DateRangeFilterCard";
 import StudyPatientCard from "@/components/StudyPatientCard";
 import useRecommendations from "@/hooks/useRecommendations";
-import { useState, type ChangeEvent } from "react";
+import { useMemo, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 
 function initialRangeISO(): { startDate: string; endDate: string } {
     const end = new Date();
     const start = new Date(end);
-    start.setDate(start.getDate() - 7);
+    start.setDate(start.getDate() - 1);
     return { startDate: start.toISOString(), endDate: end.toISOString() };
 }
 
@@ -22,6 +22,13 @@ export const RecommendationsPage = () => {
 
     const {data: recommendationsData, isLoading: isLoadingRecommendationsData, isError: isErrorRecommendationsData} 
         = useRecommendations(patient ?? '', study ?? '', startDate, endDate);
+
+    const last10Recommendations = useMemo(() => {
+        if (!recommendationsData?.length) return [];
+        return [...recommendationsData]
+            .sort((a, b) => b.created_at - a.created_at)
+            .slice(0, 10);
+    }, [recommendationsData]);
     
     function toDatetimeLocalValue(d: Date) {
         const y = d.getFullYear();
@@ -73,9 +80,9 @@ export const RecommendationsPage = () => {
                     <div className="bg-gray-100 p-4 rounded-lg shadow-lg px-16 text-center">
                         {(!patient || !study) && <div className="text-gray-500">Selecciona un paciente y un estudio para ver los datos</div>}
                         {isLoadingRecommendationsData && <div>Cargando...</div>}
-                        {(isErrorRecommendationsData || !recommendationsData) && <div>Error al cargar los datos</div>}
-                        {recommendationsData && (
-                            <DateDataListCard dataItems={recommendationsData.map((data) => ({ id: data.id, date: data.created_at, data: data.recommendation_text }))} />
+                        {(isErrorRecommendationsData || !last10Recommendations) && <div>Error al cargar los datos</div>}
+                        {last10Recommendations && (
+                            <DateDataListCard dataItems={last10Recommendations.map((data) => ({ id: data.id, date: data.created_at, data: data.recommendation_text }))} />
                         )}
                     </div>
                 </div>
