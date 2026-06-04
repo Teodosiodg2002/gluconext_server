@@ -17,7 +17,8 @@ const E2E_USER: User = {
   email: 'luis.e2e@gluconext.test',
 }
 
-export async function initAuth(_config: AuthConfig): Promise<boolean> {
+export async function initAuth(config: AuthConfig): Promise<boolean> {
+  void config
   return true
 }
 

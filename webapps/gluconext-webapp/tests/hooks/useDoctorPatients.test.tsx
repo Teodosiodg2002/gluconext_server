@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import useDoctorPatients from '@/hooks/useDoctorPatients'
 import { PATIENT_ID } from '@tests/fixtures'
-import { API_BASE, doctorPatientsFixture } from '@tests/msw/handlers'
+import { API_BASE } from '@tests/msw/handlers'
 import { server } from '@tests/msw/server'
 import { renderHookWithQuery } from '@tests/renderHook'
 

@@ -43,7 +43,7 @@ describe('StudyPatient schemas', () => {
   })
 
   it('rechaza paciente sin email', () => {
-    const { email: _, ...incomplete } = validPatient
+    const { email: _email, ...incomplete } = validPatient
     expect(PatientSchema.safeParse(incomplete).success).toBe(false)
   })
 })

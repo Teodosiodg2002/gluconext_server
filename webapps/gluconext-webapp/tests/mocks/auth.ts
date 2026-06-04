@@ -11,8 +11,11 @@ export const defaultUser: User = {
 
 export const mockUseAuth = vi.fn()
 
-vi.mock('@/provider/AuthProvider', () => ({
+vi.mock('@/provider/useAuth', () => ({
   useAuth: () => mockUseAuth(),
+}))
+
+vi.mock('@/provider/AuthProvider', () => ({
   AuthProvider: ({ children }: { children: ReactNode }) => children,
 }))
 

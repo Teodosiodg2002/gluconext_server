@@ -23,7 +23,7 @@ describe('Recommendation schemas', () => {
   })
 
   it('rechaza recommendation_text ausente', () => {
-    const { recommendation_text: _, ...incomplete } = validRecommendation
+    const { recommendation_text: _recommendationText, ...incomplete } = validRecommendation
     expect(RecommendationSchema.safeParse(incomplete).success).toBe(false)
   })
 
