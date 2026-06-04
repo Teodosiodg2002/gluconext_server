@@ -21,7 +21,9 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>  
       <AuthProvider config={authConfig}>
           <Router />
-          <ReactQueryDevtools />
+          {import.meta.env.VITE_HIDE_QUERY_DEVTOOLS !== 'true' && (
+            <ReactQueryDevtools />
+          )}
         </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,
