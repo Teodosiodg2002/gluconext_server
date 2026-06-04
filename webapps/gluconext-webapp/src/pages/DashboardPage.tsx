@@ -3,14 +3,15 @@ import useDoctorPatients from "@/hooks/useDoctorPatients";
 import usePatientData from "@/hooks/usePatientData";
 import { usePatientStore } from "@/stores/patientStore";
 import { DataTypes } from "@/types/DataTypes";
+import {
+    buildDashboardRecentRows,
+    dedupePatientStudiesByPatient,
+} from "@/utils/dashboardData";
+import { formatLocaleDate } from "@/utils/formatDate";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import type { Study } from "@/types/StudyPatient";
-
-type UnifiedRow =
-    | { source: typeof DataTypes.GLUCOSE; id: string; measuredAt: number; glucoseValue: number }
-    | { source: typeof DataTypes.STEP; id: string; measuredAt: number; stepCount: number };
 
 export const DashboardPage = () => {
     const navigate = useNavigate();
@@ -28,30 +29,13 @@ export const DashboardPage = () => {
     }, []);
 
     const {data: dataPatientData, isLoading: isLoadingPatientData, isError: isErrorPatientData} = usePatientData(selectedPatient?.id ?? '', selectedStudy ?? '', startDate, endDate, ["all"]);
-    const lastPatientData = useMemo((): UnifiedRow[] => {
-        if (!dataPatientData?.length) return [];
-        const rows: UnifiedRow[] = [];
-        for (const p of dataPatientData) {
-            if (p.data_type === "glucose") {
-                rows.push({
-                    source: DataTypes.GLUCOSE,
-                    id: p.id,
-                    measuredAt: p.measured_at,
-                    glucoseValue: p.glucose_value,
-                });
-            } else if (p.data_type === "step") {
-                rows.push({
-                    source: DataTypes.STEP,
-                    id: p.id,
-                    measuredAt: p.measured_at,
-                    stepCount: p.step_count,
-                });
-            }
-            
-        }
-        return rows.sort((a, b) => b.measuredAt - a.measuredAt).slice(0, 10);
-    }, [dataPatientData]);
-    const uniquePatients = dataPatients ? [...new Map(dataPatients.map(ps => [ps.patient.id, ps])).values()] : [];
+    const lastPatientData = useMemo(
+        () => buildDashboardRecentRows(dataPatientData),
+        [dataPatientData]
+    );
+    const uniquePatients = dataPatients
+        ? dedupePatientStudiesByPatient(dataPatients)
+        : [];
     
     const handleSelectPatient = (patientId: string) => {
         const patient = uniquePatients.find((patientStudy) => patientStudy.patient.id === patientId);
@@ -68,11 +52,6 @@ export const DashboardPage = () => {
         }
     }
     
-    const formatDate = (timestamp: string | number) => {
-        const date = typeof timestamp === 'number' ? new Date(timestamp) : new Date(timestamp);
-        return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-
     const handleSelectStudy = (studyId: string) => {
         setStudy(studyId);
     };
@@ -136,7 +115,7 @@ export const DashboardPage = () => {
                             <div>{lastPatientData.map((data) => 
                                 <div key={data.id} className="flex flex-row items-center gap-4">
                                     <div className="text-sm text-gray-500">
-                                        {formatDate(data.measuredAt)}
+                                        {formatLocaleDate(data.measuredAt)}
                                     </div>
                                     <div className="text-sm text-gray-800">
                                         {data.source === DataTypes.GLUCOSE && (<><i className="bi bi-droplet-fill"/> {data.glucoseValue} mg/dL</>)}

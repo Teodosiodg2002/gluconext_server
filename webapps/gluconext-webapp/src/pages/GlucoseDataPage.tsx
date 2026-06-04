@@ -5,28 +5,18 @@ import {
     resolveGlucoseDataTypesForRequest,
 } from "@/constants/glucoseDataTypes";
 import usePatientData from "@/hooks/usePatientData";
-import type { DataPoint, GlucoseData, GlucoseRoundedData } from "@/types/Data";
+import type { GlucoseData, GlucoseRoundedData } from "@/types/Data";
+import {
+    glucosePointTime,
+    initialRangeISO,
+    isGlucoseSeriesPoint,
+} from "@/utils/glucoseData";
 import { useMemo, useState, type ChangeEvent } from "react";
 import { useParams } from "react-router-dom";
 import { LineChart } from "@mui/x-charts";
 import { toast } from "react-toastify";
 import DateDataListCard from "@/components/DateDataListCard";
 import StudyPatientCard from "@/components/StudyPatientCard";
-
-function isGlucoseSeriesPoint(p: DataPoint): p is GlucoseData | GlucoseRoundedData {
-    return p.data_type === "glucose" || p.data_type === "glucose_rounded";
-}
-
-function glucosePointTime(p: GlucoseData | GlucoseRoundedData): number {
-    return p.data_type === "glucose_rounded" ? p.measured_at_rounded : p.measured_at;
-}
-
-function initialRangeISO(): { startDate: string; endDate: string } {
-    const end = new Date();
-    const start = new Date(end);
-    start.setDate(start.getDate() - 7);
-    return { startDate: start.toISOString(), endDate: end.toISOString() };
-}
 
 export const GlucoseDataPage = () => {
 
