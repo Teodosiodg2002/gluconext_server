@@ -17,6 +17,7 @@ Aplicación web para médicos e investigadores que permite visualizar datos de g
 | UI | Tailwind CSS 4, MUI X-Charts 8, Headless UI, Heroicons, Bootstrap Icons |
 | Notificaciones | React Toastify |
 | Producción | Nginx (multi-stage Docker) |
+| Tests | Vitest 4, Testing Library, MSW 2, Playwright |
 
 ## Estructura del proyecto
 
@@ -58,8 +59,26 @@ src/
 ├── stores/
 │   └── patientStore.ts  # Store Zustand (paciente y estudio seleccionado)
 ├── types/               # Tipos TypeScript + schemas Zod
+├── utils/               # Lógica pura reutilizable (dashboard, glucosa, fechas)
 ├── main.tsx             # Entry point
 └── router.tsx           # Definición de rutas
+
+tests/                   # Tests (no se incluyen en el build)
+├── setup.ts             # Arranque global (MSW, jest-dom, cleanup)
+├── render.tsx           # Helpers renderWithRouter / renderAppLayout
+├── renderHook.tsx       # renderHookWithQuery + QueryClient de prueba
+├── fixtures.ts          # Datos de prueba compartidos
+├── mocks/               # Mocks compartidos (p. ej. useAuth)
+├── msw/                 # Handlers y servidor mock del Doctor BFF
+├── components/
+├── layouts/
+├── hooks/               # Integración hook + React Query + MSW
+├── pages/               # Integración de pantallas (Dashboard, …)
+├── types/
+├── services/
+├── utils/
+├── constants/
+└── stores/
 ```
 
 ## Rutas
@@ -107,7 +126,6 @@ Cada servicio tiene un hook TanStack Query asociado (`useDoctorPatients`, `usePa
 | `VITE_KEYCLOAK_URL` | URL del servidor Keycloak |
 | `VITE_KEYCLOAK_REALM` | Realm de Keycloak |
 | `VITE_KEYCLOAK_CLIENT_ID` | Client ID registrado en Keycloak |
-
 Las variables se proporcionan externamente (docker-compose o `.env` local). No se incluye archivo `.env` en el repositorio.
 
 ## Desarrollo
@@ -134,6 +152,89 @@ Crear un archivo `.env` en la raíz del proyecto con las variables de entorno ne
 | `build` | `tsc -b && vite build` | Compilación TypeScript + build de producción |
 | `lint` | `eslint .` | Análisis estático del código |
 | `preview` | `vite preview` | Previsualización del build de producción |
+| `test` | `vitest run` | Ejecuta todos los tests una vez |
+| `test:watch` | `vitest` | Tests en modo watch |
+| `test:coverage` | `vitest run --coverage` | Tests con informe de cobertura |
+| `test:e2e` | `playwright test` | Tests E2E en Chromium (arranca Vite en modo E2E) |
+| `test:e2e:ui` | `playwright test --ui` | E2E con interfaz de Playwright |
+| `test:e2e:headed` | `playwright test --headed` | E2E con navegador visible |
+
+### Tests
+
+Los tests viven en `tests/`, separados del código de producción en `src/`. La estructura de carpetas dentro de `tests/` replica `src/` (por ejemplo `tests/services/DoctorPatientService.test.ts` prueba `src/services/DoctorPatientService.ts`).
+
+| Herramienta | Uso |
+|-------------|-----|
+| [Vitest](https://vitest.dev/) | Runner y aserciones |
+| [Testing Library](https://testing-library.com/docs/react-testing-library/intro/) | Render de componentes y consultas orientadas al usuario |
+| [MSW](https://mswjs.io/) | Mock HTTP del Doctor BFF en tests de servicios |
+
+**Aliases en tests:**
+
+| Alias | Ruta | Descripción |
+|-------|------|-------------|
+| `@/` | `src/` | Código bajo prueba |
+| `@tests/` | `tests/` | Fixtures, MSW, mocks y helpers de render |
+
+**Pirámide actual:**
+
+| Capa | Carpeta | Ejemplos |
+|------|---------|----------|
+| Unitarios | `types/`, `constants/`, `utils/`, `stores/`, `services/` | Schemas Zod, filtros, store Zustand, servicios con MSW |
+| Integración (hooks) | `hooks/` | `usePatientData`, `useDoctorPatients` + React Query + auth mock + MSW |
+| Integración (páginas) | `pages/` | Todas las páginas de datos (`Dashboard`, glucosa, pasos, analíticas, recomendaciones) |
+| Componentes | `components/`, `layouts/` | `DashboardSelectionCard`, `DateRangeFilterCard`, `NavMenu`, `AppLayout` |
+
+Los tests de componentes usan **jsdom** y simulan interacciones visibles (roles, labels, clics). La autenticación se mockea en `tests/mocks/auth.ts`; las rutas se montan con `MemoryRouter` vía `tests/render.tsx`.
+
+Los tests de **hooks** comprueban el cableado real entre el hook, TanStack Query, el servicio y MSW (sin montar páginas completas). Cada test usa un `QueryClient` con `retry: false`.
+
+**Helpers útiles:**
+
+- `renderWithRouter(ui)` — componente suelto con router
+- `renderAppLayout({ route, outlet, auth })` — layout protegido con `<Outlet />`
+- `renderHookWithQuery(hook, { auth })` — hook dentro de `QueryClientProvider`
+- `renderDashboardPage({ route })` — `DashboardPage` con Query, router y rutas hijas
+- `renderGlucoseDataPage({ studyId, patientId, route })` — `GlucoseDataPage` (mock de `LineChart`)
+- `renderStepDataPage({ studyId, patientId, route })` — `StepDataPage` (mock de `LineChart`)
+- `renderAnalyticsPage(...)` / `renderRecommendationsPage(...)` — analíticas y recomendaciones
+- `resetPatientStore()` — limpia selección de paciente/estudio entre tests
+- `mockAuthState({ isAuthenticated, isLoading, user, logout })` — estado de sesión
+
+En CI, el job `web-gluconext` ejecuta `npm test` y `npm run test:e2e` antes del build.
+
+```bash
+npm test
+```
+
+### Tests E2E (Playwright)
+
+Carpeta `e2e/`. Playwright levanta `npm run dev:e2e` (`vite.config.e2e.ts` sustituye `AuthService` por `e2e/stubs/AuthService.e2e.ts`) e intercepta el Doctor BFF con `page.route()` (`e2e/helpers.ts`). El código de producción en `src/services/AuthService.ts` no contiene ramas de test.
+
+| Spec | Flujos |
+|------|--------|
+| `dashboard.spec.ts` | Dashboard, selección de paciente, navegación a glucosa, aviso sin selección |
+| `data-pages.spec.ts` | Glucosa, pasos, analíticas, recomendaciones, botón Volver |
+| `auth.spec.ts` | Redirect desde login, usuario en menú |
+
+Primera vez (o en CI limpio):
+
+```bash
+npx playwright install chromium
+npm run test:e2e          # headless
+npm run test:e2e:ui       # interfaz de Playwright (también válido: test:e2e.ui)
+npm run test:e2e:headed   # navegador visible sin la UI de Playwright
+```
+
+**Modo UI (`test:e2e:ui`):** se abre el *Test Runner* de Playwright, no la app sola. Para ver la webapp:
+
+1. Espera a que arranque `dev:e2e` en el puerto **5174** (barra inferior del runner).
+2. Pulsa ▶ en un test (p. ej. `dashboard › carga el dashboard…`).
+3. En el panel derecho abre la pestaña **Actions** / **DOM** o el icono de **navegador** (según versión) para ver Chromium durante la ejecución.
+
+Si la pantalla queda en blanco o en login de Keycloak, suele ser porque se reutilizó `npm run dev` (**5173**) en lugar de `dev:e2e` (**5174**).
+
+**Nota:** Los E2E no sustituyen pruebas contra Keycloak/BFF reales; validan flujos de UI con API mockeada. Para staging completo haría falta un entorno docker-compose de test.
 
 ## Producción
 
