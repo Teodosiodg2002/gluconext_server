@@ -16,7 +16,7 @@ import { formatChartAxisTimestamp } from "@/utils/chartAxisValueFormatter";
 function initialRangeISO(): { startDate: string; endDate: string } {
     const end = new Date();
     const start = new Date(end);
-    start.setDate(start.getDate() - 7);
+    start.setDate(start.getDate() - 1);
     return { startDate: start.toISOString(), endDate: end.toISOString() };
 }
 
@@ -37,6 +37,13 @@ export const AnalyticsPage = () => {
     const chartPoints = useMemo(() => {
         if (!analytics?.length) return [];
         return [...analytics].sort((a, b) => a.predicted_at - b.predicted_at);
+    }, [analytics]);
+
+    const last10Analytics = useMemo(() => {
+        if (!analytics?.length) return [];
+        return [...analytics]
+            .sort((a, b) => b.predicted_at - a.predicted_at)
+            .slice(0, 10);
     }, [analytics]);
 
     function toDatetimeLocalValue(d: Date) {
@@ -112,9 +119,9 @@ export const AnalyticsPage = () => {
                     <div className="rounded-lg bg-gray-100 p-4 px-6 text-center shadow-lg">
                         {(!patient || !study) && <div className="text-gray-500">Selecciona un paciente y un estudio para ver los datos</div>}
                         {isLoadingAnalyticsData && <div>Cargando...</div>}
-                        {(isErrorAnalyticsData || !analytics) && <div>Error al cargar los datos</div>}
-                        {analytics && (
-                            <DateDataListCard dataItems={analytics.map((data) => ({ id: data.id, date: data.predicted_at, data: data.predicted_value.toString() + "mg/dL" }))} />
+                        {(isErrorAnalyticsData || !last10Analytics) && <div>Error al cargar los datos</div>}
+                        {last10Analytics && (
+                            <DateDataListCard dataItems={last10Analytics.map((data) => ({ id: data.id, date: data.predicted_at, data: data.predicted_value.toString() + "mg/dL" }))} />
                         )}
                     </div>
                 </div>

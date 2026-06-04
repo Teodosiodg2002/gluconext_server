@@ -16,7 +16,7 @@ function isStepPoint(p: DataPoint): p is StepData {
 function initialRangeISO(): { startDate: string; endDate: string } {
     const end = new Date();
     const start = new Date(end);
-    start.setDate(start.getDate() - 7);
+    start.setDate(start.getDate() - 1);
     return { startDate: start.toISOString(), endDate: end.toISOString() };
 }
 
