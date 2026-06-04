@@ -17,7 +17,6 @@ export async function getRecommendations(token: string | undefined, patientId: s
     }
     const result = RecommendationResponseSchema.safeParse(data);
     if (!result.success) {
-        console.error("[recommendations-queries] Validación Zod:", result.error.flatten());
         throw new Error("Failed to parse recommendations data");
     }
     return result.data.recommendations;
