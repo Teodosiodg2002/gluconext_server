@@ -54,7 +54,7 @@ Recomendación: `PROFILE=local` en desarrollo; en otro entorno, otro valor **sol
 | RabbitMQ | `RABBIT_HOST`, `RABBIT_PORT` | Encajan con `docker-compose` (`rabbitmq` / `5672` en red Docker) |
 | Compositores | `DATA_API_COMPOSER_HOST`, `DATA_API_COMPOSER_PORT`, `ANALYTICS_API_COMPOSER_*` | URLs que montan los BFF (`http://host:puerto`) |
 | Microservicios | `RECOMMENDATION_HOST`, `RECOMMENDATION_PORT`, `PATIENT_DOCTOR_*` | BFF doctor/patient y compose |
-| CORS | `CORS_ALLOWED_ORIGIN_PATTERNS` | patient-doctor (lista separada por comas) |
+| CORS | `CORS_ALLOWED_ORIGIN_PATTERNS` | BFFs (lista separada por comas) |
 | Puertos **host** | `CAWS_PORT`, `DOCTOR_WEB_APP_BFF_PORT`, `PORTAL_PORT`, `MAILHOG_*`, … | Publicación `host:contenedor` |
 
 Lista orientativa completa: copia `.env.example` y ajusta; no dupliques secretos en documentación.
