@@ -1,12 +1,15 @@
 package com.gluconext.patientmobileappbff.config;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
@@ -21,31 +24,16 @@ import org.springframework.web.cors.reactive.CorsConfigurationSource;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 import org.springframework.web.cors.CorsConfiguration;
 
-import org.springframework.web.server.WebFilter;
-
 import reactor.core.publisher.Mono;
 
-import org.springframework.web.server.ServerWebExchange;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 import org.springframework.core.convert.converter.Converter;
-
 
 @Configuration
 @EnableWebFluxSecurity
 public class SecurityConfig {
 
-    @Bean
-    @Order(Ordered.HIGHEST_PRECEDENCE)
-    public WebFilter corsResponseHeaderWebFilter() {
-        return (ServerWebExchange exchange, org.springframework.web.server.WebFilterChain chain) -> {
-            exchange.getResponse().getHeaders().add("Access-Control-Allow-Origin", exchange.getRequest().getHeaders().getOrigin());
-            exchange.getResponse().getHeaders().add("Access-Control-Allow-Methods", "*");
-            exchange.getResponse().getHeaders().add("Access-Control-Allow-Headers", "*");
-            exchange.getResponse().getHeaders().add("Access-Control-Allow-Credentials", "true");
-            return chain.filter(exchange);
-        };
-    }
+    private static final String LOCAL_DEV_FALLBACK =
+            "http://localhost:*,http://127.0.0.1:*,https://projects.ugr.es";
 
     @Bean
     public SecurityWebFilterChain springSecurityWebFilterChain(ServerHttpSecurity http) {
@@ -67,27 +55,31 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(Environment env) {
         CorsConfiguration config = new CorsConfiguration();
-        config.addAllowedOrigin("http://localhost:5173");
-        config.addAllowedOrigin("http://localhost");
-        config.addAllowedOrigin("http://localhost:80");
-        config.addAllowedOrigin("http://192.168.1.142:5173");
-        config.addAllowedOrigin("http://localhost:82");
-        config.addAllowedOrigin("http://192.168.1.142:82");
-        config.addAllowedOrigin("http://localhost:3000");
-        config.addAllowedOrigin("http://192.168.1.142:3000");
-        config.addAllowedMethod("*");
-        config.addAllowedHeader("Authorization");
-        config.addAllowedHeader("Content-Type");
-        config.addAllowedHeader("Accept");
-        config.addAllowedHeader("Origin");
-        config.addAllowedHeader("X-Requested-With");
+        config.setAllowedOriginPatterns(Arrays.asList(parseAllowedOriginPatterns(env)));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.addAllowedHeader("*");
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", config);
+        source.registerCorsConfiguration("/api/**", config);
         return source;
+    }
+
+    private static String[] parseAllowedOriginPatterns(Environment env) {
+        String raw = env.getProperty("CORS_ALLOWED_ORIGIN_PATTERNS");
+        if (raw == null || raw.isBlank()) {
+            raw = LOCAL_DEV_FALLBACK;
+        }
+        String[] parsed = Stream.of(raw.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toArray(String[]::new);
+        if (parsed.length == 0) {
+            throw new IllegalStateException("CORS_ALLOWED_ORIGIN_PATTERNS está vacío");
+        }
+        return parsed;
     }
 
     private Converter<Jwt, Mono<AbstractAuthenticationToken>> keycloakJwtAuthenticationConverter() {

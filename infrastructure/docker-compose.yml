@@ -391,6 +391,7 @@ services:
       - PATIENT_DOCTOR_PORT=${PATIENT_DOCTOR_INTERNAL_PORT}
       - KEYCLOAK_URL=${KC_URL}
       - KEYCLOAK_REALM=${KC_REALM}
+      - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
     depends_on:
       - patient-doctor
       - data-api-composer
@@ -418,6 +419,7 @@ services:
       - RECOMMENDATION_PORT=${RECOMMENDATION_PORT}
       - KEYCLOAK_REALM=${KC_REALM}
       - KEYCLOAK_URL=${KC_URL}
+      - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
     depends_on:
       - analytics-api-composer
       - data-api-composer
@@ -471,7 +473,6 @@ services:
       - KEYCLOAK_REALM=${KC_REALM}
       - KEYCLOAK_ADMIN_CLIENT_ID=${KEYCLOAK_ADMIN_CLIENT_ID}
       - KEYCLOAK_ADMIN_CLIENT_SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET}
-      - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
     depends_on:
       - patient-doctor-postgres
     profiles:
