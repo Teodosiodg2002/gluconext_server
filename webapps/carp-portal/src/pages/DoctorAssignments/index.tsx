@@ -29,9 +29,11 @@ import {
 import { ParticipantAccount } from '@carp-dk/client';
 import { getKeycloakUserId } from '@Utils/participantAccountKeycloakId';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 const DoctorAssignments = () => {
+  const { t } = useTranslation();
   const { id: studyId } = useParams();
   const { data: studyDetails } = useStudyDetails(studyId ?? '');
   const { data: doctors = [], isLoading: isDoctorsLoading } = useDoctors();
@@ -121,9 +123,9 @@ const DoctorAssignments = () => {
           studyId,
         });
       }
-      setSuccessMessage('Asignaciones guardadas correctamente.');
+      setSuccessMessage(t('doctor_assignments:messages.save_success'));
     } catch {
-      setErrorMessage('No se pudieron guardar las asignaciones del doctor.');
+      setErrorMessage(t('doctor_assignments:messages.save_error'));
     }
   };
 
@@ -132,7 +134,7 @@ const DoctorAssignments = () => {
     isParticipantsLoading || (Boolean(selectedDoctorId) && isAssignmentsLoading);
 
   const sectionName = {
-    name: 'Doctor Assignments',
+    name: t('doctor_assignments:title'),
     uri: getUri(PageType.PARTICIPANTS),
   };
 
@@ -140,7 +142,7 @@ const DoctorAssignments = () => {
     <StudyPageLayout>
       <StudyHeader
         path={[sectionName]}
-        description="Assign doctors to deployed participants."
+        description={t('doctor_assignments:description')}
       />
       <Box display="flex" flexDirection="column" gap={2}>
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
@@ -148,10 +150,12 @@ const DoctorAssignments = () => {
         <Paper sx={{ padding: 2 }}>
           <Box display="flex" alignItems="center" gap={2} mb={2}>
             <FormControl sx={{ minWidth: 300 }}>
-              <InputLabel id="doctor-select-label">Doctor</InputLabel>
+              <InputLabel id="doctor-select-label">
+                {t('doctor_assignments:doctor_label')}
+              </InputLabel>
               <Select
                 labelId="doctor-select-label"
-                label="Doctor"
+                label={t('doctor_assignments:doctor_label')}
                 value={selectedDoctorId}
                 onChange={(event) => {
                   setSelectedDoctorId(event.target.value);
@@ -172,24 +176,24 @@ const DoctorAssignments = () => {
               onClick={saveAssignments}
               disabled={!selectedDoctorId || !hasChanges || isSaving}
             >
-              Guardar
+              {t('doctor_assignments:save')}
             </Button>
           </Box>
 
           {!selectedDoctorId ? (
             <Typography color="text.secondary">
-              Selecciona un doctor para ver y editar sus asignaciones en este estudio.
+              {t('doctor_assignments:select_doctor_hint')}
             </Typography>
           ) : isTableLoading ? (
-            <Typography>Loading participants...</Typography>
+            <Typography>{t('doctor_assignments:loading_participants')}</Typography>
           ) : (
             <Table size="small">
               <TableHead>
                 <TableRow>
                   <TableCell />
-                  <TableCell>Identity</TableCell>
-                  <TableCell>Name</TableCell>
-                  <TableCell>Estado</TableCell>
+                  <TableCell>{t('doctor_assignments:table.identity')}</TableCell>
+                  <TableCell>{t('doctor_assignments:table.name')}</TableCell>
+                  <TableCell>{t('doctor_assignments:table.status')}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -201,7 +205,7 @@ const DoctorAssignments = () => {
                   const fullName =
                     participant.firstName || participant.lastName
                       ? `${participant.firstName ?? ''} ${participant.lastName ?? ''}`.trim()
-                      : '-';
+                      : t('doctor_assignments:empty_name');
                   const isAssigned = assignedSet.has(userId);
                   const isChecked = !!selectedIdentities[userId];
                   return (
@@ -219,7 +223,9 @@ const DoctorAssignments = () => {
                       <TableCell>{identityLabel}</TableCell>
                       <TableCell>{fullName}</TableCell>
                       <TableCell>
-                        {isAssigned ? 'Asignado' : '—'}
+                        {isAssigned
+                          ? t('doctor_assignments:status.assigned')
+                          : t('doctor_assignments:status.not_assigned')}
                       </TableCell>
                     </TableRow>
                   );
