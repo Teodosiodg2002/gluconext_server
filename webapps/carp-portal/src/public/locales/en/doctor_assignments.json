@@ -1,0 +1,22 @@
+{
+  "title": "Doctor Assignments",
+  "description": "Assign doctors to deployed participants.",
+  "doctor_label": "Doctor",
+  "save": "Save",
+  "select_doctor_hint": "Select a doctor to view and edit their assignments in this study.",
+  "loading_participants": "Loading participants...",
+  "table": {
+    "identity": "Identity",
+    "name": "Name",
+    "status": "Status"
+  },
+  "status": {
+    "assigned": "Assigned",
+    "not_assigned": "—"
+  },
+  "empty_name": "-",
+  "messages": {
+    "save_success": "Assignments saved successfully.",
+    "save_error": "Could not save doctor assignments."
+  }
+}

@@ -3,6 +3,7 @@ package com.gluconext.patientsdoctor.integration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -78,12 +79,57 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("GET /api/studies/{studyId}/doctors/{doctorId}/patients devuelve IDs asignados")
+	void getStudyDoctorPatients_returnsAssignedPatientIds() throws Exception {
+		mockDoctorAndPatient();
+		createAssignment();
+
+		mockMvc.perform(get("/api/studies/{studyId}/doctors/{doctorId}/patients", STUDY_ID, DOCTOR_ID))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$").isArray())
+				.andExpect(jsonPath("$.length()").value(1))
+				.andExpect(jsonPath("$[0]").value(PATIENT_ID));
+	}
+
+	@Test
+	@DisplayName("DELETE /api/patients/{id}/doctors elimina la asignación del estudio")
+	void deletePatientDoctor_removesAssignment() throws Exception {
+		mockDoctorAndPatient();
+		createAssignment();
+
+		mockMvc.perform(delete("/api/patients/{patientId}/doctors", PATIENT_ID)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "doctorId": "%s",
+								  "studyId": "%s"
+								}
+								""".formatted(DOCTOR_ID, STUDY_ID)))
+				.andExpect(status().isOk());
+
+		assertThat(repository.findByStudyIdAndDoctorId(STUDY_ID, DOCTOR_ID)).isEmpty();
+	}
+
+	@Test
 	@DisplayName("GET /api/doctors/{id}/patients sin filas en BD devuelve lista vacía")
 	void getDoctorPatients_whenNoAssignments_returnsEmptyList() throws Exception {
 		mockMvc.perform(get("/api/doctors/{doctorId}/patients", DOCTOR_ID))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray())
 				.andExpect(jsonPath("$.length()").value(0));
+	}
+
+	private void createAssignment() throws Exception {
+		mockMvc.perform(post("/api/patients/{patientId}/doctors", PATIENT_ID)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "doctorId": "%s",
+								  "studyId": "%s",
+								  "studyName": "Estudio integración"
+								}
+								""".formatted(DOCTOR_ID, STUDY_ID)))
+				.andExpect(status().isOk());
 	}
 
 	private void mockDoctorAndPatient() {

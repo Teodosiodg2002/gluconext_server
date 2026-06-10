@@ -6,6 +6,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -101,6 +102,16 @@ public class ApiController {
                 .bodyToMono(new ParameterizedTypeReference<List<Map<String, Object>>>() {});
     }
 
+    @GetMapping("/api/studies/{studyId}/doctors/{doctorId}/patients")
+    public Mono<List<String>> getStudyDoctorPatientIds(
+            @PathVariable String studyId,
+            @PathVariable String doctorId) {
+        return webClient.get()
+                .uri(patientDoctorUrl + "/api/studies/" + studyId + "/doctors/" + doctorId + "/patients")
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<List<String>>() {});
+    }
+
     @PostMapping("/api/patients/{patientId}/doctors")
     public Mono<Void> assignPatientToDoctor(
             @PathVariable String patientId,
@@ -110,6 +121,22 @@ public class ApiController {
             return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request"));
         }
         return webClient.post()
+                .uri(patientDoctorUrl + "/api/patients/" + patientId + "/doctors")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(requestBody)
+                .retrieve()
+                .bodyToMono(Void.class);
+    }
+
+    @DeleteMapping("/api/patients/{patientId}/doctors")
+    public Mono<Void> unassignPatientFromDoctor(
+            @PathVariable String patientId,
+            @RequestBody Map<String, Object> requestBody) {
+        if (Objects.isNull(requestBody) || Objects.isNull(requestBody.get("doctorId"))
+                || Objects.isNull(requestBody.get("studyId"))) {
+            return Mono.error(new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid request"));
+        }
+        return webClient.method(org.springframework.http.HttpMethod.DELETE)
                 .uri(patientDoctorUrl + "/api/patients/" + patientId + "/doctors")
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(requestBody)
