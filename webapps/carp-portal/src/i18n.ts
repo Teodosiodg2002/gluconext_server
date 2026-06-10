@@ -9,7 +9,7 @@ i18n
     supportedLngs: ['en', 'da'],
     lng: 'en',
     fallbackLng: 'en',
-    ns: ['common', 'error', 'deployment', 'participant'],
+    ns: ['common', 'error', 'deployment', 'participant', 'doctor_assignments'],
     backend: {
       loadPath: '/locales/{{lng}}/{{ns}}.json',
     },

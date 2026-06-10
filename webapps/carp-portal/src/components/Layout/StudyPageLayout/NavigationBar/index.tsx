@@ -12,6 +12,7 @@ import SecurityIcon from '@mui/icons-material/Security';
 import SettingsIcon from '@mui/icons-material/Settings';
 import { List, useMediaQuery } from '@mui/material';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import NavigationBarItem from './NavigationBarItem';
 import {
@@ -25,6 +26,7 @@ import {
 } from './styles';
 
 const NavigationBar = () => {
+  const { t } = useTranslation();
   const { id: currentStudyId } = useParams();
   const isLarge = useMediaQuery('(min-width: 1540px)');
   const studyPath = `/studies/${currentStudyId}`;
@@ -101,7 +103,7 @@ const NavigationBar = () => {
             showTooltip={!open}
           />
           <NavigationBarItem
-            text="Doctor Assignments"
+            text={t('doctor_assignments:title')}
             path={`${studyPath}/doctor-assignments`}
             icon={<LocalHospitalRoundedIcon />}
             showTooltip={!open}
