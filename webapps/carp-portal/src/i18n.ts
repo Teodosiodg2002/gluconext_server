@@ -2,6 +2,9 @@ import i18n from 'i18next';
 import backend from 'i18next-http-backend';
 import { initReactI18next } from 'react-i18next';
 
+const baseName = import.meta.env.VITE_BASE_NAME || '/';
+const localeBase = baseName.endsWith('/') ? baseName : `${baseName}/`;
+
 i18n
   .use(backend)
   .use(initReactI18next)
@@ -11,7 +14,7 @@ i18n
     fallbackLng: 'en',
     ns: ['common', 'error', 'deployment', 'participant', 'doctor_assignments'],
     backend: {
-      loadPath: '/locales/{{lng}}/{{ns}}.json',
+      loadPath: `${localeBase}locales/{{lng}}/{{ns}}.json`,
     },
   });
 
