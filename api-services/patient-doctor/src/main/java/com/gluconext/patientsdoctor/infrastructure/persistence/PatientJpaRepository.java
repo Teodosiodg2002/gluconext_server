@@ -10,4 +10,8 @@ import com.gluconext.patientsdoctor.infrastructure.persistence.entity.PatientDoc
 public interface PatientJpaRepository extends JpaRepository<PatientDoctorEntity, UUID> {
 
     List<PatientDoctorEntity> findByDoctorId(String doctorId);
+
+    List<PatientDoctorEntity> findByStudyIdAndDoctorId(String studyId, String doctorId);
+
+    void deleteByPatientIdAndDoctorIdAndStudyId(String patientId, String doctorId, String studyId);
 }

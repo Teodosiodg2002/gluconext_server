@@ -1,6 +1,11 @@
 import StudyPageLayout from '@Components/Layout/StudyPageLayout';
 import StudyHeader from '@Components/StudyHeader';
-import { useCreatePatientDoctor, useDoctors } from '@Utils/queries/doctors';
+import {
+  useCreatePatientDoctor,
+  useDeletePatientDoctor,
+  useDoctors,
+  useStudyDoctorAssignments,
+} from '@Utils/queries/doctors';
 import { useParticipantsAccounts } from '@Utils/queries/participants';
 import { useStudyDetails } from '@Utils/queries/studies';
 import { getUri, PageType } from '@Utils/utility';
@@ -23,7 +28,7 @@ import {
 } from '@mui/material';
 import { ParticipantAccount } from '@carp-dk/client';
 import { getKeycloakUserId } from '@Utils/participantAccountKeycloakId';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 const DoctorAssignments = () => {
@@ -32,10 +37,14 @@ const DoctorAssignments = () => {
   const { data: doctors = [], isLoading: isDoctorsLoading } = useDoctors();
   const { data: participantsData, isLoading: isParticipantsLoading } =
     useParticipantsAccounts(studyId ?? '');
-  const createPatientDoctor = useCreatePatientDoctor();
   const [selectedDoctorId, setSelectedDoctorId] = useState('');
+  const { data: assignedPatientIds = [], isLoading: isAssignmentsLoading } =
+    useStudyDoctorAssignments(studyId ?? '', selectedDoctorId);
+  const createPatientDoctor = useCreatePatientDoctor();
+  const deletePatientDoctor = useDeletePatientDoctor();
   const [selectedIdentities, setSelectedIdentities] = useState<Record<string, boolean>>({});
   const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
   const participants = useMemo(() => {
     if (!participantsData) return [];
@@ -44,34 +53,83 @@ const DoctorAssignments = () => {
       : participantsData.participants ?? [];
   }, [participantsData]) as ParticipantAccount[];
 
+  const assignedSet = useMemo(
+    () => new Set(assignedPatientIds),
+    [assignedPatientIds],
+  );
+
+  useEffect(() => {
+    if (!selectedDoctorId || !studyId || isAssignmentsLoading) {
+      return;
+    }
+    const next: Record<string, boolean> = {};
+    for (const patientId of assignedPatientIds) {
+      next[patientId] = true;
+    }
+    setSelectedIdentities(next);
+  }, [assignedPatientIds, isAssignmentsLoading, selectedDoctorId, studyId]);
+
   const selectedParticipantIds = Object.entries(selectedIdentities)
     .filter(([, isSelected]) => isSelected)
     .map(([identity]) => identity);
 
+  const hasChanges = useMemo(() => {
+    const current = new Set(selectedParticipantIds);
+    if (current.size !== assignedSet.size) {
+      return true;
+    }
+    for (const id of current) {
+      if (!assignedSet.has(id)) {
+        return true;
+      }
+    }
+    return false;
+  }, [assignedSet, selectedParticipantIds]);
+
   const toggleParticipant = (identity: string) => {
+    setSuccessMessage('');
     setSelectedIdentities((prev) => ({
       ...prev,
       [identity]: !prev[identity],
     }));
   };
 
-  const assignDoctor = async () => {
-    if (!studyId || !studyDetails?.name || !selectedDoctorId || selectedParticipantIds.length === 0) {
+  const saveAssignments = async () => {
+    if (!studyId || !studyDetails?.name || !selectedDoctorId || !hasChanges) {
       return;
     }
     setErrorMessage('');
+    setSuccessMessage('');
+
+    const currentSelected = new Set(selectedParticipantIds);
+    const toAdd = selectedParticipantIds.filter((id) => !assignedSet.has(id));
+    const toRemove = assignedPatientIds.filter((id) => !currentSelected.has(id));
+
     try {
-      await createPatientDoctor.mutateAsync({
-        patientIds: selectedParticipantIds,
-        doctorId: selectedDoctorId,
-        studyId,
-        studyName: studyDetails.name,
-      });
-      setSelectedIdentities({});
-    } catch (error) {
-      setErrorMessage('No se pudo asignar el doctor a los participantes seleccionados.');
+      if (toAdd.length > 0) {
+        await createPatientDoctor.mutateAsync({
+          patientIds: toAdd,
+          doctorId: selectedDoctorId,
+          studyId,
+          studyName: studyDetails.name,
+        });
+      }
+      if (toRemove.length > 0) {
+        await deletePatientDoctor.mutateAsync({
+          patientIds: toRemove,
+          doctorId: selectedDoctorId,
+          studyId,
+        });
+      }
+      setSuccessMessage('Asignaciones guardadas correctamente.');
+    } catch {
+      setErrorMessage('No se pudieron guardar las asignaciones del doctor.');
     }
   };
+
+  const isSaving = createPatientDoctor.isPending || deletePatientDoctor.isPending;
+  const isTableLoading =
+    isParticipantsLoading || (Boolean(selectedDoctorId) && isAssignmentsLoading);
 
   const sectionName = {
     name: 'Doctor Assignments',
@@ -86,6 +144,7 @@ const DoctorAssignments = () => {
       />
       <Box display="flex" flexDirection="column" gap={2}>
         {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+        {successMessage && <Alert severity="success">{successMessage}</Alert>}
         <Paper sx={{ padding: 2 }}>
           <Box display="flex" alignItems="center" gap={2} mb={2}>
             <FormControl sx={{ minWidth: 300 }}>
@@ -94,7 +153,11 @@ const DoctorAssignments = () => {
                 labelId="doctor-select-label"
                 label="Doctor"
                 value={selectedDoctorId}
-                onChange={(event) => setSelectedDoctorId(event.target.value)}
+                onChange={(event) => {
+                  setSelectedDoctorId(event.target.value);
+                  setSuccessMessage('');
+                  setErrorMessage('');
+                }}
                 disabled={isDoctorsLoading}
               >
                 {doctors.map((doctor) => (
@@ -106,14 +169,18 @@ const DoctorAssignments = () => {
             </FormControl>
             <Button
               variant="contained"
-              onClick={assignDoctor}
-              disabled={!selectedDoctorId || selectedParticipantIds.length === 0 || createPatientDoctor.isPending}
+              onClick={saveAssignments}
+              disabled={!selectedDoctorId || !hasChanges || isSaving}
             >
-              Assign doctor
+              Guardar
             </Button>
           </Box>
 
-          {isParticipantsLoading ? (
+          {!selectedDoctorId ? (
+            <Typography color="text.secondary">
+              Selecciona un doctor para ver y editar sus asignaciones en este estudio.
+            </Typography>
+          ) : isTableLoading ? (
             <Typography>Loading participants...</Typography>
           ) : (
             <Table size="small">
@@ -122,6 +189,7 @@ const DoctorAssignments = () => {
                   <TableCell />
                   <TableCell>Identity</TableCell>
                   <TableCell>Name</TableCell>
+                  <TableCell>Estado</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -134,16 +202,25 @@ const DoctorAssignments = () => {
                     participant.firstName || participant.lastName
                       ? `${participant.firstName ?? ''} ${participant.lastName ?? ''}`.trim()
                       : '-';
+                  const isAssigned = assignedSet.has(userId);
+                  const isChecked = !!selectedIdentities[userId];
                   return (
-                    <TableRow key={userId}>
+                    <TableRow
+                      key={userId}
+                      selected={isAssigned}
+                      sx={isAssigned ? { backgroundColor: 'action.hover' } : undefined}
+                    >
                       <TableCell padding="checkbox">
                         <Checkbox
-                          checked={!!selectedIdentities[userId]}
+                          checked={isChecked}
                           onChange={() => toggleParticipant(userId)}
                         />
                       </TableCell>
                       <TableCell>{identityLabel}</TableCell>
                       <TableCell>{fullName}</TableCell>
+                      <TableCell>
+                        {isAssigned ? 'Asignado' : '—'}
+                      </TableCell>
                     </TableRow>
                   );
                 })}

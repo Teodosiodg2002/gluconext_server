@@ -32,10 +32,22 @@ public class PatientsDoctorDbAdapter implements PatientsDoctorPort {
                 .map(this::toDomain)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public List<PatientDoctor> findByStudyIdAndDoctorId(String studyId, String doctorId) {
+        return repository.findByStudyIdAndDoctorId(studyId, doctorId).stream()
+                .map(this::toDomain)
+                .collect(Collectors.toList());
+    }
     
     @Override
     public void create(PatientDoctor patientDoctor) {
         repository.save(toEntity(patientDoctor));
+    }
+
+    @Override
+    public void delete(String patientId, String doctorId, String studyId) {
+        repository.deleteByPatientIdAndDoctorIdAndStudyId(patientId, doctorId, studyId);
     }
 
     private PatientDoctor toDomain(PatientDoctorEntity entity) {

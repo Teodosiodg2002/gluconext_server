@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import bffApi from "@Utils/api/bffApi";
 
 interface Doctor {
@@ -18,6 +18,15 @@ export interface AssignPatientDoctorPayload {
   studyName: string;
 }
 
+export interface UnassignPatientDoctorPayload {
+  patientIds: string[];
+  doctorId: string;
+  studyId: string;
+}
+
+const studyDoctorPatientsKey = (studyId: string, doctorId: string) =>
+  ['study-doctor-patients', studyId, doctorId] as const;
+
 export const useDoctors = () => {
   return useQuery<Doctor[], DoctorError>({
     queryKey: ['doctors'],
@@ -28,7 +37,22 @@ export const useDoctors = () => {
   });
 };
 
+export const useStudyDoctorAssignments = (studyId: string, doctorId: string) => {
+  return useQuery<string[], DoctorError>({
+    queryKey: studyDoctorPatientsKey(studyId, doctorId),
+    queryFn: async () => {
+      const { data } = await bffApi.get<string[]>(
+        `/api/studies/${studyId}/doctors/${doctorId}/patients`,
+      );
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: Boolean(studyId && doctorId),
+  });
+};
+
 export const useCreatePatientDoctor = () => {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: async (input: AssignPatientDoctorPayload) => {
       const body = {
@@ -41,6 +65,34 @@ export const useCreatePatientDoctor = () => {
           bffApi.post(`/api/patients/${patientId}/doctors`, body),
         ),
       );
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: studyDoctorPatientsKey(variables.studyId, variables.doctorId),
+      });
+    },
+  });
+};
+
+export const useDeletePatientDoctor = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: UnassignPatientDoctorPayload) => {
+      const body = {
+        doctorId: input.doctorId,
+        studyId: input.studyId,
+      };
+      await Promise.all(
+        input.patientIds.map((patientId) =>
+          bffApi.delete(`/api/patients/${patientId}/doctors`, { data: body }),
+        ),
+      );
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: studyDoctorPatientsKey(variables.studyId, variables.doctorId),
+      });
     },
   });
 };
