@@ -709,8 +709,6 @@ services:
     build:
       context: ../webapps/carp-portal
       dockerfile: Dockerfile
-      args:
-        VITE_BFF_BASE_URL: /bff
     image: "gluconext-carp-portal:${PROFILE}"
     container_name: "gluconext-carp-portal-${PROFILE}"
     ports:
