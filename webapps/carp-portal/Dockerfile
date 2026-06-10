@@ -2,9 +2,6 @@ FROM node:22-alpine AS builder
 RUN apk add --no-cache rsync python3 make g++
 WORKDIR /app
 
-ARG VITE_BFF_BASE_URL=/bff
-ENV VITE_BFF_BASE_URL=$VITE_BFF_BASE_URL
-
 COPY package.json ./
 COPY non_npm_dependencies ./non_npm_dependencies/
 
