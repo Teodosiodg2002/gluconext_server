@@ -70,8 +70,8 @@ jobs:
       - name: Build and test
         run: chmod +x gradlew && ./gradlew build
 
-  python-services:
-    name: Python (${{ matrix.package }})
+  python-unit:
+    name: Python unit (${{ matrix.package }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -115,8 +115,8 @@ jobs:
           fi
           exit "$exit_code"
 
-  python-processors-integration:
-    name: Python IT (${{ matrix.package }})
+  python-integration:
+    name: Python integration (${{ matrix.package }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -231,8 +231,8 @@ jobs:
     needs:
       - maven-api-services
       - carp-webservices
-      - python-services
-      - python-processors-integration
+      - python-unit
+      - python-integration
       - web-carp-portal
       - web-gluconext
       - docker-compose-validate

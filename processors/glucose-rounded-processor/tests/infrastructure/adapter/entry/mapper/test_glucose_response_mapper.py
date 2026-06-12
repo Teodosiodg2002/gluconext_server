@@ -8,6 +8,7 @@ from infrastructure.adapter.entry.mapper.glucose_response_mapper import GlucoseR
 
 
 def test_to_response():
+    # Arrange
     measured_at = datetime(2025, 3, 14, 10, 30, 0)
     measured_at_rounded = datetime(2025, 3, 14, 10, 15, 0)
     record = GlucoseRecord(
@@ -17,8 +18,10 @@ def test_to_response():
     )
 
     mapper = GlucoseResponseMapper()
+    # Act
     response = mapper.to_response(record)
 
+    # Assert
     assert response.id == _RGID
     assert response.patient_id == "123"
     assert response.study_id == "456"

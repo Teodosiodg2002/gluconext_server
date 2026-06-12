@@ -13,8 +13,10 @@ test.describe('Páginas de datos', () => {
   })
 
   test('página de glucosa muestra filtros y mediciones', async ({ page }) => {
+    // Act
     await page.goto(glucoseUrl)
 
+    // Assert
     await expect(
       page.getByRole('region', { name: /filtros por rango de fechas — glucosa/i })
     ).toBeVisible()
@@ -23,8 +25,10 @@ test.describe('Páginas de datos', () => {
   })
 
   test('página de pasos muestra recuento', async ({ page }) => {
+    // Act
     await page.goto(stepUrl)
 
+    // Assert
     await expect(
       page.getByRole('heading', { name: 'Datos de pasos' })
     ).toBeVisible()
@@ -32,15 +36,19 @@ test.describe('Páginas de datos', () => {
   })
 
   test('página de analíticas muestra predicción', async ({ page }) => {
+    // Act
     await page.goto(analyticsUrl)
 
+    // Assert
     await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible()
     await expect(page.getByText('100mg/dL')).toBeVisible()
   })
 
   test('página de recomendaciones muestra texto', async ({ page }) => {
+    // Act
     await page.goto(recommendationsUrl)
 
+    // Assert
     await expect(
       page.getByRole('heading', { name: 'Recomendaciones' })
     ).toBeVisible()
@@ -48,10 +56,11 @@ test.describe('Páginas de datos', () => {
   })
 
   test('botón volver regresa al dashboard', async ({ page }) => {
+    // Act
     await page.goto(glucoseUrl)
-
     await page.getByRole('button', { name: /volver/i }).click()
 
+    // Assert
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByText('Paciente y estudio')).toBeVisible()
   })

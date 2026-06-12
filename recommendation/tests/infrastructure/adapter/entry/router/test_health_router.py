@@ -29,6 +29,7 @@ def api_client(mock_repo):
 
 
 def test_post_recommendation_latest_returns_record(api_client, mock_repo):
+    # Arrange
     rid = UUID("550e8400-e29b-41d4-a716-446655440040")
     aid = UUID("550e8400-e29b-41d4-a716-446655440041")
     record = RecommendationRecord(
@@ -42,11 +43,13 @@ def test_post_recommendation_latest_returns_record(api_client, mock_repo):
     )
     mock_repo.find_latest.return_value = record
 
+    # Act
     response = api_client.post(
         "/api/recommendations-queries/latest",
         json={"studyId": str(_SID), "patientId": str(_PID)},
     )
 
+    # Assert
     assert response.status_code == 200
     data = response.json()
     assert data["recommendations"][0]["patient_id"] == str(_PID)
@@ -63,12 +66,15 @@ def test_post_recommendation_latest_returns_record(api_client, mock_repo):
 
 
 def test_post_recommendation_latest_returns_empty_when_not_found(api_client, mock_repo):
+    # Arrange
     mock_repo.find_latest.return_value = None
 
+    # Act
     response = api_client.post(
         "/api/recommendations-queries/latest",
         json={"studyId": str(_SID), "patientId": str(_PID)},
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == {"recommendations": []}

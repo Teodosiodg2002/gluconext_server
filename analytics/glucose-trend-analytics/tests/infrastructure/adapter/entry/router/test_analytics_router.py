@@ -43,6 +43,8 @@ def api_client(mock_data_source, mock_analytics_repo, mock_publisher):
 
 
 def test_post_analytics(api_client):
+    # Arrange
+    # Act
     response = api_client.post(
         "/api/analytics-queries",
         json={
@@ -53,6 +55,7 @@ def test_post_analytics(api_client):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
@@ -61,8 +64,10 @@ def test_post_analytics(api_client):
 
 
 def test_post_analytics_returns_empty_list_when_not_found(api_client, mock_analytics_repo):
+    # Arrange
     mock_analytics_repo.fetch.return_value = []
 
+    # Act
     response = api_client.post(
         "/api/analytics-queries",
         json={
@@ -73,5 +78,6 @@ def test_post_analytics_returns_empty_list_when_not_found(api_client, mock_analy
         },
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == []

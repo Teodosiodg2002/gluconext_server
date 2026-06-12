@@ -29,6 +29,7 @@ def api_client():
 
 
 def test_post_recommendations_returns_empty_when_table_is_empty(api_client):
+    # Act
     response = api_client.post(
         "/api/recommendations-queries",
         json={
@@ -39,11 +40,13 @@ def test_post_recommendations_returns_empty_when_table_is_empty(api_client):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == {"recommendations": []}
 
 
 def test_post_recommendation_latest_returns_row_persisted_in_postgres(api_client):
+    # Arrange
     RecommendationSqlAlchemyRepository().save(
         RecommendationRecord(
             _STUDY_ID,
@@ -55,11 +58,13 @@ def test_post_recommendation_latest_returns_row_persisted_in_postgres(api_client
         )
     )
 
+    # Act
     response = api_client.post(
         "/api/recommendations-queries/latest",
         json={"studyId": str(_STUDY_ID), "patientId": str(_PATIENT_ID)},
     )
 
+    # Assert
     assert response.status_code == 200
     data = response.json()
     assert len(data["recommendations"]) == 1

@@ -50,11 +50,13 @@ class DoctorsAndPatientsListingApiIT {
 	@Test
 	@DisplayName("GET /api/doctors devuelve solo usuarios con rol doctor desde UserPort")
 	void getDoctors_returnsOnlyDoctorRoleFromKeycloakMock() throws Exception {
+		// Arrange
 		when(userPort.findUsers()).thenReturn(List.of(
 				new Patient(DOCTOR_ID, "María", "López", "maria.lopez", "maria@test.com", List.of("doctor")),
 				new Patient(PATIENT_ID, "Ana", "García", "ana", "ana@test.com", List.of("participant")),
 				new Patient(OTHER_USER_ID, "Luis", "Ruiz", "luis", "luis@test.com", List.of("researcher"))));
 
+		// Act & Assert
 		mockMvc.perform(get("/api/doctors"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray())
@@ -70,9 +72,11 @@ class DoctorsAndPatientsListingApiIT {
 	@Test
 	@DisplayName("GET /api/doctors sin usuarios doctor en Keycloak devuelve lista vacía")
 	void getDoctors_whenNoDoctorRole_returnsEmptyArray() throws Exception {
+		// Arrange
 		when(userPort.findUsers()).thenReturn(List.of(
 				new Patient(PATIENT_ID, "Ana", "García", "ana", "ana@test.com", List.of("participant"))));
 
+		// Act & Assert
 		mockMvc.perform(get("/api/doctors"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray())
@@ -82,10 +86,12 @@ class DoctorsAndPatientsListingApiIT {
 	@Test
 	@DisplayName("GET /api/patients devuelve solo usuarios con rol participant desde UserPort")
 	void getPatients_returnsOnlyParticipantRoleFromKeycloakMock() throws Exception {
+		// Arrange
 		when(userPort.findUsers()).thenReturn(List.of(
 				new Patient(DOCTOR_ID, "María", "López", "maria.lopez", "maria@test.com", List.of("doctor")),
 				new Patient(PATIENT_ID, "Ana", "García", "ana", "ana@test.com", List.of("participant"))));
 
+		// Act & Assert
 		mockMvc.perform(get("/api/patients"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray())
@@ -99,9 +105,11 @@ class DoctorsAndPatientsListingApiIT {
 	@Test
 	@DisplayName("GET /api/patients sin usuarios participant en Keycloak devuelve lista vacía")
 	void getPatients_whenNoParticipantRole_returnsEmptyArray() throws Exception {
+		// Arrange
 		when(userPort.findUsers()).thenReturn(List.of(
 				new Patient(DOCTOR_ID, "María", "López", "maria.lopez", "maria@test.com", List.of("doctor"))));
 
+		// Act & Assert
 		mockMvc.perform(get("/api/patients"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray())

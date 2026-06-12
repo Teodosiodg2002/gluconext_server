@@ -30,6 +30,7 @@ def api_client():
 
 
 def test_post_analytics_returns_empty_when_table_is_empty(api_client):
+    # Act
     response = api_client.post(
         "/api/analytics-queries",
         json={
@@ -40,11 +41,13 @@ def test_post_analytics_returns_empty_when_table_is_empty(api_client):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == []
 
 
 def test_post_analytics_returns_rows_persisted_in_postgres(api_client):
+    # Arrange
     predicted_at = datetime(2025, 3, 14, 10, 0, 0)
     AnalyticsSqlAlchemyRepository().save(
         AnalyticRecord(
@@ -55,6 +58,7 @@ def test_post_analytics_returns_rows_persisted_in_postgres(api_client):
         )
     )
 
+    # Act
     response = api_client.post(
         "/api/analytics-queries",
         json={
@@ -65,6 +69,7 @@ def test_post_analytics_returns_rows_persisted_in_postgres(api_client):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1

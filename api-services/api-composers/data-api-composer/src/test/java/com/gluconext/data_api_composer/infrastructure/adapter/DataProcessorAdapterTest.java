@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import com.gluconext.data_api_composer.domain.exception.DataUnavailableException;
 import com.gluconext.data_api_composer.domain.model.DataSearchCriteria;
 import com.gluconext.data_api_composer.infrastructure.config.DataApiProperties;
 import com.gluconext.data_api_composer.infrastructure.config.ProcessorEntry;
@@ -56,6 +57,7 @@ class DataProcessorAdapterTest {
         @Test
         @DisplayName("cuando el servidor devuelve datos, mapea correctamente")
         void whenServerReturnsData_thenMapsToRecords() {
+            // Arrange
             String jsonResponse = """
                 [
                     {"id":"550e8400-e29b-41d4-a716-446655440001","patient_id":"123","study_id":"456","glucose_value":120.5,"measured_at":1234567890},
@@ -72,6 +74,7 @@ class DataProcessorAdapterTest {
                     LocalDateTime.now(), LocalDateTime.now(),
                     List.of("glucose"));
 
+            // Act & Assert
             StepVerifier.create(adapter.getData(criteria))
                     .assertNext(result -> {
                         assertThat(result).hasSize(2);
@@ -88,6 +91,7 @@ class DataProcessorAdapterTest {
         @Test
         @DisplayName("cuando el servidor devuelve lista vacía, retorna lista vacía")
         void whenServerReturnsEmptyList_thenReturnsEmptyList() {
+            // Arrange
             mockServer.enqueue(new MockResponse()
                     .setBody("[]")
                     .setHeader("Content-Type", "application/json"));
@@ -97,14 +101,16 @@ class DataProcessorAdapterTest {
                     LocalDateTime.now(), LocalDateTime.now(),
                     List.of("glucose"));
 
+            // Act & Assert
             StepVerifier.create(adapter.getData(criteria))
                     .assertNext(result -> assertThat(result).isEmpty())
                     .verifyComplete();
         }
 
         @Test
-        @DisplayName("cuando el servidor falla, el adaptador traga el error y devuelve lista vacía")
-        void whenServerFails_thenReturnsEmptyList() {
+        @DisplayName("cuando el único servidor falla, lanza DataUnavailableException")
+        void whenOnlyServerFails_thenThrowsDataUnavailableException() {
+            // Arrange
             mockServer.enqueue(new MockResponse().setResponseCode(500));
 
             DataSearchCriteria criteria = new DataSearchCriteria(
@@ -112,8 +118,61 @@ class DataProcessorAdapterTest {
                     LocalDateTime.now(), LocalDateTime.now(),
                     List.of("glucose"));
 
+            // Act & Assert
+            StepVerifier.create(adapter.getData(criteria))
+                    .expectError(DataUnavailableException.class)
+                    .verify();
+        }
+
+        @Test
+        @DisplayName("cuando el servidor devuelve 404, retorna lista vacía")
+        void whenServerReturns404_thenReturnsEmptyList() {
+            // Arrange
+            mockServer.enqueue(new MockResponse().setResponseCode(404));
+
+            DataSearchCriteria criteria = new DataSearchCriteria(
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose"));
+
+            // Act & Assert
             StepVerifier.create(adapter.getData(criteria))
                     .assertNext(result -> assertThat(result).isEmpty())
+                    .verifyComplete();
+        }
+
+        @Test
+        @DisplayName("cuando un procesador falla y otro devuelve datos, agrega resultados parciales")
+        void whenOneProcessorFailsAndAnotherReturnsData_thenReturnsPartialData() {
+            // Arrange
+            ProcessorEntry glucose = new ProcessorEntry();
+            glucose.setDataType("glucose");
+            glucose.setBaseUrl(baseUrl);
+            glucose.setDataPath("/api/glucose");
+            ProcessorEntry step = new ProcessorEntry();
+            step.setDataType("step");
+            step.setBaseUrl(baseUrl);
+            step.setDataPath("/api/step");
+            DataApiProperties properties = new DataApiProperties();
+            properties.setProcessors(List.of(glucose, step));
+            adapter = new DataProcessorAdapter(WebClient.create(), properties);
+
+            mockServer.enqueue(new MockResponse()
+                    .setBody("[{\"patient_id\":\"123\",\"study_id\":\"456\",\"glucose_value\":100.0}]")
+                    .setHeader("Content-Type", "application/json"));
+            mockServer.enqueue(new MockResponse().setResponseCode(500));
+
+            DataSearchCriteria criteria = new DataSearchCriteria(
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("all"));
+
+            // Act & Assert
+            StepVerifier.create(adapter.getData(criteria))
+                    .assertNext(result -> {
+                        assertThat(result).hasSize(1);
+                        assertThat(result.get(0)).containsEntry("glucose_value", 100.0);
+                    })
                     .verifyComplete();
         }
     }

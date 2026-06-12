@@ -5,6 +5,7 @@ from application.mapper.glucose_message_dto_mapper import GlucoseMessageDtoMappe
 
 
 def test_to_model():
+    # Arrange
     dto = GlucoseMessageDto(
         patient_id="123",
         study_id="456",
@@ -16,8 +17,10 @@ def test_to_model():
         payload={"value": 120.5, "unit": "mg/dL"},
     )
     mapper = GlucoseMessageDtoMapper()
+    # Act
     record = mapper.to_model(dto)
 
+    # Assert
     assert record.patient_id == "123"
     assert record.study_id == "456"
     assert record.glucose_value == 120.5

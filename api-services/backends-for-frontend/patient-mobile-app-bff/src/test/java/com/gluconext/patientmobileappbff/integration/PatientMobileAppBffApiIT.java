@@ -92,6 +92,7 @@ class PatientMobileAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/patient-dashboard sin JWT devuelve 401")
 	void postPatientDashboard_withoutJwt_returnsUnauthorized() {
+		// Act & Assert
 		webTestClient
 				.post()
 				.uri("/api/patient-dashboard")
@@ -104,6 +105,7 @@ class PatientMobileAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/patient-dashboard con rol incorrecto devuelve 403")
 	void postPatientDashboard_withWrongRole_returnsForbidden() {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(PATIENT_ID, "doctor"))
 				.post()
@@ -117,6 +119,7 @@ class PatientMobileAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/patient-dashboard con cuerpo inválido devuelve 400")
 	void postPatientDashboard_invalidBody_returnsBadRequest() throws InterruptedException {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(PATIENT_ID, "participant"))
 				.post()
@@ -132,10 +135,14 @@ class PatientMobileAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/patient-dashboard agrega data, analytics y última recomendación")
 	void postPatientDashboard_aggregatesDownstreamResponses() throws InterruptedException {
+		// Arrange
 		dataComposerServer.enqueue(jsonResponse("{\"data\":{\"glucose\":[]}}"));
+		// Arrange
 		analyticsComposerServer.enqueue(jsonResponse("{\"analytics\":{\"trend\":\"stable\"}}"));
+		// Arrange
 		recommendationServer.enqueue(jsonResponse("{\"recommendation\":{\"text\":\"ok\"}}"));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(PATIENT_ID, "participant"))
 				.post()
@@ -162,10 +169,14 @@ class PatientMobileAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/patient-dashboard cuando un downstream falla devuelve error")
 	void postPatientDashboard_whenDownstreamFails_returnsError() {
+		// Arrange
 		dataComposerServer.enqueue(new MockResponse().setResponseCode(500));
+		// Arrange
 		analyticsComposerServer.enqueue(jsonResponse("{\"analytics\":{}}"));
+		// Arrange
 		recommendationServer.enqueue(jsonResponse("{\"recommendation\":{}}"));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(PATIENT_ID, "participant"))
 				.post()
@@ -179,6 +190,7 @@ class PatientMobileAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/last-recommendation con cuerpo inválido devuelve 400")
 	void postLastRecommendation_invalidBody_returnsBadRequest() throws InterruptedException {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(PATIENT_ID, "participant"))
 				.post()
@@ -194,8 +206,10 @@ class PatientMobileAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/last-recommendation reenvía al servicio de recomendación")
 	void postLastRecommendation_proxiesToRecommendation() throws InterruptedException {
+		// Arrange
 		recommendationServer.enqueue(jsonResponse("{\"recommendation\":{\"text\":\"última\"}}"));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(PATIENT_ID, "participant"))
 				.post()

@@ -7,10 +7,13 @@ from application.usecase.process_incoming_processed_glucose_message_usecase impo
 
 
 def test_execute_delegates_to_predict_value():
+    # Arrange
     mock_service = Mock()
     usecase = ProcessIncomingProcessedGlucoseMessageUseCase(mock_service)
     message = ProcessedGlucoseMessageDto(patient_id="patient-1", study_id="study-1")
 
+    # Act
     usecase.execute(message)
 
+    # Assert
     mock_service.predict_value.assert_called_once_with(message)

@@ -24,12 +24,14 @@ class ComposeDataApiIT extends AbstractDataApiIntegrationTest {
 	@Test
 	@DisplayName("POST /api/data-queries con un processor devuelve datos compuestos")
 	void postDataQueries_singleProcessor_returnsComposedData() {
+		// Arrange
 		glucoseProcessor.enqueue(new MockResponse()
 				.setBody("""
 						[{"id":"1","patient_id":"123","study_id":"456","glucose_value":95.0}]
 						""")
 				.setHeader("Content-Type", "application/json"));
 
+		// Act & Assert
 		webTestClient.post()
 				.uri("/api/data-queries")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -45,6 +47,7 @@ class ComposeDataApiIT extends AbstractDataApiIntegrationTest {
 	@Test
 	@DisplayName("POST /api/data-queries con dos processors fusiona resultados")
 	void postDataQueries_twoProcessors_mergesResults() {
+		// Arrange
 		glucoseProcessor.enqueue(new MockResponse()
 				.setBody("""
 						[{"id":"1","patient_id":"123","glucose_value":95.0}]
@@ -56,6 +59,7 @@ class ComposeDataApiIT extends AbstractDataApiIntegrationTest {
 						""")
 				.setHeader("Content-Type", "application/json"));
 
+		// Act & Assert
 		webTestClient.post()
 				.uri("/api/data-queries")
 				.contentType(MediaType.APPLICATION_JSON)
@@ -69,6 +73,7 @@ class ComposeDataApiIT extends AbstractDataApiIntegrationTest {
 	@Test
 	@DisplayName("POST /api/data-queries cuando un processor falla devuelve datos parciales")
 	void postDataQueries_whenOneProcessorFails_returnsPartialData() {
+		// Arrange
 		glucoseProcessor.enqueue(new MockResponse().setResponseCode(500));
 		stepProcessor.enqueue(new MockResponse()
 				.setBody("""
@@ -76,6 +81,7 @@ class ComposeDataApiIT extends AbstractDataApiIntegrationTest {
 						""")
 				.setHeader("Content-Type", "application/json"));
 
+		// Act & Assert
 		webTestClient.post()
 				.uri("/api/data-queries")
 				.contentType(MediaType.APPLICATION_JSON)

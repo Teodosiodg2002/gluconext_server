@@ -103,6 +103,7 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("GET /api/doctors sin JWT devuelve 401")
 	void getDoctors_withoutJwt_returnsUnauthorized() {
+		// Act & Assert
 		webTestClient
 				.get()
 				.uri("/api/doctors")
@@ -113,6 +114,7 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("GET /api/doctors con rol doctor devuelve 403")
 	void getDoctors_withDoctorRole_returnsForbidden() {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
 				.get()
@@ -124,10 +126,12 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("GET /api/doctors reenvía a patient-doctor y devuelve la lista")
 	void getDoctors_proxiesToPatientDoctor() {
+		// Arrange
 		patientDoctorServer.enqueue(jsonResponse("""
 				[{"id":"%s","name":"María","lastName":"López","userName":"maria","email":"m@test.com","roles":["doctor"]}]
 				""".formatted(DOCTOR_ID)));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs("user", "researcher"))
 				.get()
@@ -142,10 +146,12 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("GET /api/my-patients usa el subject del JWT como doctorId")
 	void getMyPatients_usesJwtSubjectAndProxies() throws InterruptedException {
+		// Arrange
 		patientDoctorServer.enqueue(jsonResponse("""
 				[{"id":"rel-1","patient":{"id":"%s","name":"Ana"},"study":{"id":"study-1","name":"S1"}}]
 				""".formatted(PATIENT_ID)));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
 				.get()
@@ -162,6 +168,7 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/data-queries con rol researcher devuelve 403")
 	void postDataQueries_withResearcherRole_returnsForbidden() {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs("user", "researcher"))
 				.post()
@@ -175,6 +182,7 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/data-queries con cuerpo inválido devuelve 400 sin llamar al composer")
 	void postDataQueries_invalidBody_returnsBadRequest() throws InterruptedException {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
 				.post()
@@ -190,8 +198,10 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/data-queries válido reenvía al data-api-composer")
 	void postDataQueries_validBody_proxiesToComposer() throws InterruptedException {
+		// Arrange
 		dataComposerServer.enqueue(jsonResponse("{\"data\":[]}"));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
 				.post()
@@ -210,6 +220,7 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/analytics-queries con cuerpo inválido devuelve 400")
 	void postAnalyticsQueries_invalidBody_returnsBadRequest() throws InterruptedException {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
 				.post()
@@ -225,8 +236,10 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/analytics-queries válido reenvía al analytics-api-composer")
 	void postAnalyticsQueries_validBody_proxiesToComposer() throws InterruptedException {
+		// Arrange
 		analyticsComposerServer.enqueue(jsonResponse("{\"analytics\":{}}"));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
 				.post()
@@ -243,6 +256,7 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/patients/{id}/doctors con cuerpo incompleto devuelve 400")
 	void assignPatient_invalidBody_returnsBadRequest() throws InterruptedException {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs("user", "researcher"))
 				.post()
@@ -258,8 +272,10 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/patients/{id}/doctors con cuerpo válido reenvía a patient-doctor")
 	void assignPatient_validBody_proxiesToPatientDoctor() throws InterruptedException {
+		// Arrange
 		patientDoctorServer.enqueue(new MockResponse().setResponseCode(204));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs("user", "researcher"))
 				.post()
@@ -282,6 +298,7 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/recommendations-queries con cuerpo inválido devuelve 400")
 	void postRecommendationsQueries_invalidBody_returnsBadRequest() throws InterruptedException {
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
 				.post()
@@ -297,8 +314,10 @@ class DoctorWebAppBffApiIT {
 	@Test
 	@DisplayName("POST /api/recommendations-queries válido reenvía al servicio de recomendación")
 	void postRecommendationsQueries_validBody_proxiesToRecommendation() throws InterruptedException {
+		// Arrange
 		recommendationServer.enqueue(jsonResponse("{\"items\":[]}"));
 
+		// Act & Assert
 		webTestClient
 				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
 				.post()
