@@ -78,3 +78,72 @@ def test_post_recommendation_latest_returns_empty_when_not_found(api_client, moc
     # Assert
     assert response.status_code == 200
     assert response.json() == {"recommendations": []}
+
+
+def test_post_recommendations_returns_records(api_client, mock_repo):
+    # Arrange
+    now = datetime.now(timezone.utc)
+    records = [
+        RecommendationRecord(
+            _SID,
+            _PID,
+            UUID("550e8400-e29b-41d4-a716-446655440041"),
+            65.0,
+            "Glucosa baja. Considere tomar un snack o glucosa.",
+            now,
+            id=UUID("550e8400-e29b-41d4-a716-446655440040"),
+        ),
+        RecommendationRecord(
+            _SID,
+            _PID,
+            UUID("550e8400-e29b-41d4-a716-446655440043"),
+            200.0,
+            "Glucosa alta. Considere actividad ligera o ajuste de insulina según indicación médica.",
+            now,
+            id=UUID("550e8400-e29b-41d4-a716-446655440042"),
+        ),
+    ]
+    mock_repo.fetch.return_value = records
+
+    # Act
+    response = api_client.post(
+        "/api/recommendations-queries",
+        json={
+            "studyId": str(_SID),
+            "patientId": str(_PID),
+            "startDate": "2025-01-01T00:00:00",
+            "endDate": "2025-12-31T23:59:59",
+        },
+    )
+
+    # Assert
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["recommendations"]) == 2
+    assert data["recommendations"][0]["predicted_value"] == 65.0
+    assert data["recommendations"][1]["predicted_value"] == 200.0
+    mock_repo.fetch.assert_called_once()
+    crit = mock_repo.fetch.call_args[0][0]
+    assert isinstance(crit, Criteria)
+    assert crit.study_id == str(_SID)
+    assert crit.patient_id == str(_PID)
+
+
+def test_post_recommendations_returns_empty_when_not_found(api_client, mock_repo):
+    # Arrange
+    mock_repo.fetch.return_value = []
+
+    # Act
+    response = api_client.post(
+        "/api/recommendations-queries",
+        json={
+            "studyId": str(_SID),
+            "patientId": str(_PID),
+            "startDate": "2025-01-01T00:00:00",
+            "endDate": "2025-12-31T23:59:59",
+        },
+    )
+
+    # Assert
+    assert response.status_code == 200
+    assert response.json() == {"recommendations": []}
