@@ -2,17 +2,18 @@ import logging
 import time
 
 import pika
-from pydantic import ValidationError
 
-from application.dto.glucose_message_dto import GlucoseMessageDto
 from application.service.glucose_service import GlucoseService
 from application.usecase.process_incoming_glucose_message_usecase import (
     ProcessIncomingGlucoseMessageUseCase,
 )
-from domain.exceptions import GlucoseRoundedStoreUnavailable, MessagingUnavailable
+from domain.exceptions import MessagingUnavailable
 from infrastructure.adapter.out.config.rabbitmq_config import RabbitMQConfig
 from infrastructure.adapter.out.rabbit.rabbit_connection import (
     connect_glucose_rounded_consumer,
+)
+from infrastructure.scheduler.glucose_rounded_consumer_handler import (
+    GlucoseRoundedConsumerHandler,
 )
 
 logger = logging.getLogger(__name__)
@@ -21,36 +22,11 @@ SLEEP_TIME = 5
 
 
 def run_glucose_scheduler(service: GlucoseService) -> None:
-    """
-    Main RabbitMQ consumer loop for rounded glucose.
-    """
+    """Bucle principal del consumidor RabbitMQ para glucose rounded."""
     config = RabbitMQConfig()
-    process_incoming_glucose_message_use_case = ProcessIncomingGlucoseMessageUseCase(
-        service
+    handler = GlucoseRoundedConsumerHandler(
+        ProcessIncomingGlucoseMessageUseCase(service)
     )
-
-    def callback(ch, method, properties, body):
-        try:
-            message = GlucoseMessageDto.model_validate_json(body)
-            logger.info(
-                "Glucose event received at %s for patient %s and study %s",
-                message.measured_at,
-                message.patient_id,
-                message.study_id,
-            )
-            process_incoming_glucose_message_use_case.execute(message)
-            ch.basic_ack(delivery_tag=method.delivery_tag)
-        except ValidationError as exception:
-            logger.error("Glucose message invalid: %s", exception)
-            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
-        except GlucoseRoundedStoreUnavailable as exception:
-            logger.error("SQLAlchemy (glucose rounded): %s", exception)
-            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
-        except Exception:
-            logger.exception(
-                "unexpected error processing rounded glucose message; nack without requeue"
-            )
-            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
 
     logger.info("Starting glucose rounded processor scheduler")
 
@@ -59,7 +35,8 @@ def run_glucose_scheduler(service: GlucoseService) -> None:
         try:
             connection, channel = connect_glucose_rounded_consumer(config)
             channel.basic_consume(
-                queue=config.queue_name, on_message_callback=callback
+                queue=config.queue_name,
+                on_message_callback=handler.handle_message,
             )
             channel.start_consuming()
         except MessagingUnavailable as exception:
