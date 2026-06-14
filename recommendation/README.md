@@ -81,7 +81,6 @@ docker run --rm \
 
 - `POST /api/recommendations-queries/latest`: devuelve la recomendacion mas reciente (`404` si no existe).
 - `POST /api/recommendations-queries`: devuelve listado historico (`404` si no hay datos).
-- `GET /health`: health check basico.
 
 ## Formato de mensajes
 

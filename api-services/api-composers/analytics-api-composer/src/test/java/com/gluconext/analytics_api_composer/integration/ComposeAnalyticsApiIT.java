@@ -71,8 +71,8 @@ class ComposeAnalyticsApiIT extends AbstractAnalyticsApiIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("POST /api/analytics-queries cuando todos los processors fallan devuelve lista vacía")
-	void postAnalyticsQueries_whenAllProcessorsFail_returnsEmptyAnalytics() {
+	@DisplayName("POST /api/analytics-queries cuando todos los processors fallan devuelve 503")
+	void postAnalyticsQueries_whenAllProcessorsFail_returnsServiceUnavailable() {
 		// Arrange
 		meanProcessor.enqueue(new MockResponse().setResponseCode(500));
 
@@ -82,10 +82,7 @@ class ComposeAnalyticsApiIT extends AbstractAnalyticsApiIntegrationTest {
 				.contentType(MediaType.APPLICATION_JSON)
 				.bodyValue(searchBody(List.of("glucose_mean")))
 				.exchange()
-				.expectStatus().isOk()
-				.expectBody()
-				.jsonPath("$.analytics").isArray()
-				.jsonPath("$.analytics.length()").isEqualTo(0);
+				.expectStatus().isEqualTo(503);
 	}
 
 	private static String searchBody(List<String> analyticsTypes) {

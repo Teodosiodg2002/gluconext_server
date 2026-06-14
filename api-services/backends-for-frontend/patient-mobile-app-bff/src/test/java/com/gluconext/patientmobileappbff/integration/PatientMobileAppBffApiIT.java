@@ -4,10 +4,15 @@ import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 import org.assertj.core.api.Assertions;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -187,6 +192,38 @@ class PatientMobileAppBffApiIT {
 				.expectStatus().is5xxServerError();
 	}
 
+	@ParameterizedTest(name = "POST /api/patient-dashboard con campo faltante devuelve 400")
+	@MethodSource("incompleteDashboardBodies")
+	void postPatientDashboard_missingField_returnsBadRequest(String body) throws InterruptedException {
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(PATIENT_ID, "participant"))
+				.post()
+				.uri("/api/patient-dashboard")
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue(body)
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		Assertions.assertThat(dataComposerServer.takeRequest(200, TimeUnit.MILLISECONDS)).isNull();
+	}
+
+	@ParameterizedTest(name = "POST /api/last-recommendation con campo faltante devuelve 400")
+	@MethodSource("incompleteLastRecommendationBodies")
+	void postLastRecommendation_missingField_returnsBadRequest(String body) throws InterruptedException {
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(PATIENT_ID, "participant"))
+				.post()
+				.uri("/api/last-recommendation")
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue(body)
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		Assertions.assertThat(recommendationServer.takeRequest(200, TimeUnit.MILLISECONDS)).isNull();
+	}
+
 	@Test
 	@DisplayName("POST /api/last-recommendation con cuerpo inválido devuelve 400")
 	void postLastRecommendation_invalidBody_returnsBadRequest() throws InterruptedException {
@@ -248,5 +285,40 @@ class PatientMobileAppBffApiIT {
 		return new MockResponse()
 				.setHeader("Content-Type", "application/json")
 				.setBody(body);
+	}
+
+	private static Stream<Arguments> incompleteDashboardBodies() {
+		return Stream.of(
+				Arguments.of("""
+						{"startDate":"2025-01-01","endDate":"2025-01-02","dataTypes":["glucose"],"analyticsTypes":["trend"]}
+						"""),
+				Arguments.of("""
+						{"studyId":"study-1","endDate":"2025-01-02","dataTypes":["glucose"],"analyticsTypes":["trend"]}
+						"""),
+				Arguments.of("""
+						{"studyId":"study-1","startDate":"2025-01-01","dataTypes":["glucose"],"analyticsTypes":["trend"]}
+						"""),
+				Arguments.of("""
+						{"studyId":"study-1","startDate":"2025-01-01","endDate":"2025-01-02","analyticsTypes":["trend"]}
+						"""),
+				Arguments.of("""
+						{"studyId":"study-1","startDate":"2025-01-01","endDate":"2025-01-02","dataTypes":["glucose"]}
+						"""));
+	}
+
+	private static Stream<Arguments> incompleteLastRecommendationBodies() {
+		return Stream.of(
+				Arguments.of("""
+						{"studyId":"study-1","startDate":"2025-01-01","endDate":"2025-01-02"}
+						"""),
+				Arguments.of("""
+						{"patientId":"%s","startDate":"2025-01-01","endDate":"2025-01-02"}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","endDate":"2025-01-02"}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","startDate":"2025-01-01"}
+						""".formatted(PATIENT_ID)));
 	}
 }

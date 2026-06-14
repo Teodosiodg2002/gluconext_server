@@ -1,6 +1,0 @@
-[run]
-omit = src/main.py
-
-[report]
-exclude_lines =
-    pragma: no cover

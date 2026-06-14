@@ -4,10 +4,15 @@ import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 
 import org.assertj.core.api.Assertions;
+import java.util.stream.Stream;
+
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -312,6 +317,133 @@ class DoctorWebAppBffApiIT {
 	}
 
 	@Test
+	@DisplayName("GET /api/studies/{studyId}/doctors/{doctorId}/patients reenvía a patient-doctor")
+	void getStudyDoctorPatientIds_proxiesToPatientDoctor() throws InterruptedException {
+		// Arrange
+		patientDoctorServer.enqueue(jsonResponse("[\"%s\"]".formatted(PATIENT_ID)));
+
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs("user", "researcher"))
+				.get()
+				.uri("/api/studies/{studyId}/doctors/{doctorId}/patients", "study-1", DOCTOR_ID)
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$[0]").isEqualTo(PATIENT_ID);
+
+		var request = patientDoctorServer.takeRequest(2, TimeUnit.SECONDS);
+		Assertions.assertThat(request.getPath())
+				.isEqualTo("/api/studies/study-1/doctors/" + DOCTOR_ID + "/patients");
+	}
+
+	@ParameterizedTest(name = "POST /api/data-queries con campo faltante devuelve 400")
+	@MethodSource("incompleteDataQueryBodies")
+	void postDataQueries_missingField_returnsBadRequest(String body) throws InterruptedException {
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
+				.post()
+				.uri("/api/data-queries")
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue(body)
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		Assertions.assertThat(dataComposerServer.takeRequest(200, TimeUnit.MILLISECONDS)).isNull();
+	}
+
+	@ParameterizedTest(name = "POST /api/analytics-queries con campo faltante devuelve 400")
+	@MethodSource("incompleteAnalyticsQueryBodies")
+	void postAnalyticsQueries_missingField_returnsBadRequest(String body) throws InterruptedException {
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
+				.post()
+				.uri("/api/analytics-queries")
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue(body)
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		Assertions.assertThat(analyticsComposerServer.takeRequest(200, TimeUnit.MILLISECONDS)).isNull();
+	}
+
+	@ParameterizedTest(name = "POST /api/recommendations-queries con campo faltante devuelve 400")
+	@MethodSource("incompleteRecommendationBodies")
+	void postRecommendationsQueries_missingField_returnsBadRequest(String body) throws InterruptedException {
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs(DOCTOR_ID, "doctor"))
+				.post()
+				.uri("/api/recommendations-queries")
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue(body)
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		Assertions.assertThat(recommendationServer.takeRequest(200, TimeUnit.MILLISECONDS)).isNull();
+	}
+
+	@ParameterizedTest(name = "POST assign patient con campo faltante devuelve 400")
+	@MethodSource("incompleteAssignPatientBodies")
+	void assignPatient_missingField_returnsBadRequest(String body) throws InterruptedException {
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs("user", "researcher"))
+				.post()
+				.uri("/api/patients/{patientId}/doctors", PATIENT_ID)
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue(body)
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		Assertions.assertThat(patientDoctorServer.takeRequest(200, TimeUnit.MILLISECONDS)).isNull();
+	}
+
+	@ParameterizedTest(name = "DELETE unassign patient con campo faltante devuelve 400")
+	@MethodSource("incompleteUnassignPatientBodies")
+	void unassignPatient_missingField_returnsBadRequest(String body) throws InterruptedException {
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs("user", "researcher"))
+				.method(org.springframework.http.HttpMethod.DELETE)
+				.uri("/api/patients/{patientId}/doctors", PATIENT_ID)
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue(body)
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		Assertions.assertThat(patientDoctorServer.takeRequest(200, TimeUnit.MILLISECONDS)).isNull();
+	}
+
+	@Test
+	@DisplayName("DELETE /api/patients/{id}/doctors con cuerpo válido reenvía a patient-doctor")
+	void unassignPatient_validBody_proxiesToPatientDoctor() throws InterruptedException {
+		// Arrange
+		patientDoctorServer.enqueue(new MockResponse().setResponseCode(204));
+
+		// Act & Assert
+		webTestClient
+				.mutateWith(ReactiveJwtTestSupport.authenticatedAs("user", "researcher"))
+				.method(org.springframework.http.HttpMethod.DELETE)
+				.uri("/api/patients/{patientId}/doctors", PATIENT_ID)
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue("""
+						{
+						  "doctorId": "%s",
+						  "studyId": "study-1"
+						}
+						""".formatted(DOCTOR_ID))
+				.exchange()
+				.expectStatus().isOk();
+
+		var request = patientDoctorServer.takeRequest(2, TimeUnit.SECONDS);
+		Assertions.assertThat(request.getMethod()).isEqualTo("DELETE");
+		Assertions.assertThat(request.getPath()).isEqualTo("/api/patients/" + PATIENT_ID + "/doctors");
+	}
+
+	@Test
 	@DisplayName("POST /api/recommendations-queries válido reenvía al servicio de recomendación")
 	void postRecommendationsQueries_validBody_proxiesToRecommendation() throws InterruptedException {
 		// Arrange
@@ -372,5 +504,82 @@ class DoctorWebAppBffApiIT {
 		return new MockResponse()
 				.setHeader("Content-Type", "application/json")
 				.setBody(body);
+	}
+
+	private static Stream<Arguments> incompleteDataQueryBodies() {
+		return Stream.of(
+				Arguments.of("""
+						{"studyId":"study-1","startDate":"2025-01-01","endDate":"2025-01-02","dataTypes":["glucose"]}
+						"""),
+				Arguments.of("""
+						{"patientId":"%s","startDate":"2025-01-01","endDate":"2025-01-02","dataTypes":["glucose"]}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","endDate":"2025-01-02","dataTypes":["glucose"]}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","startDate":"2025-01-01","dataTypes":["glucose"]}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","startDate":"2025-01-01","endDate":"2025-01-02"}
+						""".formatted(PATIENT_ID)));
+	}
+
+	private static Stream<Arguments> incompleteAnalyticsQueryBodies() {
+		return Stream.of(
+				Arguments.of("""
+						{"studyId":"study-1","startDate":"2025-01-01","endDate":"2025-01-02","analyticsTypes":["trend"]}
+						"""),
+				Arguments.of("""
+						{"patientId":"%s","startDate":"2025-01-01","endDate":"2025-01-02","analyticsTypes":["trend"]}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","endDate":"2025-01-02","analyticsTypes":["trend"]}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","startDate":"2025-01-01","analyticsTypes":["trend"]}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","startDate":"2025-01-01","endDate":"2025-01-02"}
+						""".formatted(PATIENT_ID)));
+	}
+
+	private static Stream<Arguments> incompleteRecommendationBodies() {
+		return Stream.of(
+				Arguments.of("""
+						{"studyId":"study-1","startDate":"2025-01-01","endDate":"2025-01-02"}
+						"""),
+				Arguments.of("""
+						{"patientId":"%s","startDate":"2025-01-01","endDate":"2025-01-02"}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","endDate":"2025-01-02"}
+						""".formatted(PATIENT_ID)),
+				Arguments.of("""
+						{"patientId":"%s","studyId":"study-1","startDate":"2025-01-01"}
+						""".formatted(PATIENT_ID)));
+	}
+
+	private static Stream<Arguments> incompleteUnassignPatientBodies() {
+		return Stream.of(
+				Arguments.of("""
+						{"studyId":"study-1"}
+						"""),
+				Arguments.of("""
+						{"doctorId":"%s"}
+						""".formatted(DOCTOR_ID)));
+	}
+
+	private static Stream<Arguments> incompleteAssignPatientBodies() {
+		return Stream.of(
+				Arguments.of("""
+						{"studyId":"study-1","studyName":"Estudio 1"}
+						"""),
+				Arguments.of("""
+						{"doctorId":"%s","studyName":"Estudio 1"}
+						""".formatted(DOCTOR_ID)),
+				Arguments.of("""
+						{"doctorId":"%s","studyId":"study-1"}
+						""".formatted(DOCTOR_ID)));
 	}
 }

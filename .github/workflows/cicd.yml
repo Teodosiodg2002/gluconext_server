@@ -70,8 +70,8 @@ jobs:
       - name: Build and test
         run: chmod +x gradlew && ./gradlew build
 
-  python-unit:
-    name: Python unit (${{ matrix.package }})
+  python-tests:
+    name: Python (${{ matrix.package }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -102,52 +102,48 @@ jobs:
           pip install -U pip
           pip install -r requirements.txt -r requirements-dev.txt
 
-      - name: Pytest (unitarios)
+      - name: Pytest unitarios + cobertura
         run: |
           set +e
-          pytest
-          exit_code=$?
+          COVERAGE_FILE=.coverage.unit pytest -m "not integration" --cov=src --cov-report=term-missing -q
+          unit_exit=$?
           set -e
-          # 5 = no tests collected (p. ej. carp-mirroring sin suite aún)
-          if [ "$exit_code" -eq 5 ]; then
-            echo "Pytest: sin tests en este paquete (código 5). OK."
+          if [ "$unit_exit" -eq 5 ]; then
+            echo "Pytest unitarios: sin tests (código 5). OK."
+            rm -f .coverage.unit
+          elif [ "$unit_exit" -ne 0 ]; then
+            exit "$unit_exit"
+          fi
+
+      - name: Pytest integración + cobertura
+        if: matrix.package != 'carp-services/carp-mirroring'
+        run: |
+          set +e
+          COVERAGE_FILE=.coverage.integration pytest -m integration --cov=src --cov-report=term-missing -q
+          int_exit=$?
+          set -e
+          if [ "$int_exit" -eq 5 ]; then
+            echo "Pytest integración: sin tests (código 5). OK."
+            rm -f .coverage.integration
+          elif [ "$int_exit" -ne 0 ]; then
+            exit "$int_exit"
+          fi
+
+      - name: Cobertura combinada
+        run: |
+          if [ -f .coverage.unit ] && [ -f .coverage.integration ]; then
+            rm -f .coverage
+            coverage combine .coverage.unit .coverage.integration
+          elif [ -f .coverage.unit ]; then
+            cp .coverage.unit .coverage
+          elif [ -f .coverage.integration ]; then
+            cp .coverage.integration .coverage
+          else
+            echo "Sin datos de cobertura (paquete sin tests)."
             exit 0
           fi
-          exit "$exit_code"
-
-  python-integration:
-    name: Python integration (${{ matrix.package }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        package:
-          - processors/glucose-processor
-          - processors/glucose-rounded-processor
-          - processors/step-processor
-          - analytics/glucose-mean-analytics
-          - analytics/glucose-trend-analytics
-          - analytics/glucose-weight-linear-analytics
-          - recommendation
-    defaults:
-      run:
-        working-directory: ${{ matrix.package }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: ${{ matrix.package }}/requirements*.txt
-
-      - name: Install dependencies
-        run: |
-          pip install -U pip
-          pip install -r requirements.txt -r requirements-dev.txt
-
-      - name: Pytest integration (Testcontainers / Postgres)
-        run: pytest -m integration -v --no-cov
+          echo "## Cobertura combinada: ${{ matrix.package }}"
+          coverage report -m
 
   web-carp-portal:
     name: Web (carp-portal)
@@ -231,8 +227,7 @@ jobs:
     needs:
       - maven-api-services
       - carp-webservices
-      - python-unit
-      - python-integration
+      - python-tests
       - web-carp-portal
       - web-gluconext
       - docker-compose-validate
