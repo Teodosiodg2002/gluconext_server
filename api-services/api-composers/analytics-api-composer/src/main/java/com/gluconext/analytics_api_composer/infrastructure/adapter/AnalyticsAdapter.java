@@ -3,7 +3,7 @@ package com.gluconext.analytics_api_composer.infrastructure.adapter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,7 +56,7 @@ public class AnalyticsAdapter implements AnalyticsPort {
             return Mono.just(Collections.emptyList());
         }
 
-        AtomicReference<Exception> lastFailure = new AtomicReference<>();
+        AtomicInteger infrastructureFailures = new AtomicInteger(0);
 
         return Flux.fromIterable(matchingProcessors)
                 .concatMap(processor -> webClient.post()
@@ -71,19 +71,22 @@ public class AnalyticsAdapter implements AnalyticsPort {
                                 return Mono.just(Collections.emptyList());
                             }
                             logger.error("Processor {} returned error", processor.getDataType(), e);
-                            lastFailure.set(e);
+                            infrastructureFailures.incrementAndGet();
                             return Mono.just(Collections.emptyList());
                         })
                         .onErrorResume(Exception.class, e -> {
                             logger.error("Processor {} is unavailable", processor.getDataType(), e);
-                            lastFailure.set(e);
+                            infrastructureFailures.incrementAndGet();
                             return Mono.just(Collections.emptyList());
                         }))
                 .collectList()
                 .map(lists -> lists.stream().flatMap(List::stream).toList())
                 .flatMap(combined -> {
-                    if (combined.isEmpty() && lastFailure.get() != null) {
-                        return Mono.error(new AnalyticsUnavailableException("analytics", lastFailure.get()));
+                    if (combined.isEmpty()
+                            && infrastructureFailures.get() == matchingProcessors.size()) {
+                        return Mono.error(new AnalyticsUnavailableException(
+                                "analytics",
+                                new IllegalStateException("All requested analytics are unavailable")));
                     }
                     return Mono.just(combined);
                 });

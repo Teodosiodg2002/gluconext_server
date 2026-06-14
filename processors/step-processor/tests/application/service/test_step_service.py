@@ -7,6 +7,7 @@ from domain.model.step_record import StepRecord
 
 
 def test_get_step_data():
+    # Arrange
     mock_repo = Mock()
     criteria = Criteria(patient_id="123", study_id="456")
     expected = [
@@ -21,13 +22,16 @@ def test_get_step_data():
     mock_repo.fetch.return_value = expected
 
     service = StepService(mock_repo, Mock())
+    # Act
     result = service.get_step_data(criteria)
 
+    # Assert
     assert result == expected
     mock_repo.fetch.assert_called_once_with(criteria)
 
 
 def test_save_step_data():
+    # Arrange
     mock_repo = Mock()
     record = StepRecord(
         patient_id="123",
@@ -40,8 +44,10 @@ def test_save_step_data():
     mock_pub = Mock()
 
     service = StepService(mock_repo, mock_pub)
+    # Act
     result = service.save_step_data(record)
 
+    # Assert
     assert result == record
     mock_repo.save.assert_called_once_with(record)
     mock_pub.publish.assert_called_once_with(record)

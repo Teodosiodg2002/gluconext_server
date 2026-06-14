@@ -10,6 +10,7 @@ from infrastructure.adapter.entry.mapper.step_response_mapper import (
 
 
 def test_to_response():
+    # Arrange
     measured_at = datetime(2025, 3, 14, 10, 30, 0)
     record = StepRecord(
         patient_id="123",
@@ -20,8 +21,10 @@ def test_to_response():
         id=_SID,
     )
     mapper = StepResponseMapper()
+    # Act
     response = mapper.to_response(record)
 
+    # Assert
     assert response.id == _SID
     assert response.patient_id == "123"
     assert response.study_id == "456"

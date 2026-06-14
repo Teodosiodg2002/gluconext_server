@@ -29,6 +29,7 @@ class DataProcessorAdapterIT extends AbstractDataApiIntegrationTest {
 	@Test
 	@DisplayName("getData invoca el processor configurado y devuelve los registros")
 	void getData_callsConfiguredProcessor() throws InterruptedException {
+		// Arrange
 		glucoseProcessor.enqueue(new MockResponse()
 				.setBody("""
 						[{"id":"1","patient_id":"123","study_id":"456","glucose_value":100.0}]
@@ -41,6 +42,7 @@ class DataProcessorAdapterIT extends AbstractDataApiIntegrationTest {
 				LocalDateTime.parse("2025-01-31T23:59:59"),
 				List.of("glucose"));
 
+		// Act & Assert
 		StepVerifier.create(adapter.getData(criteria))
 				.assertNext(result -> {
 					assertThat(result).hasSize(1);
@@ -48,6 +50,7 @@ class DataProcessorAdapterIT extends AbstractDataApiIntegrationTest {
 				})
 				.verifyComplete();
 
+		// Assert
 		RecordedRequest request = glucoseProcessor.takeRequest(5, TimeUnit.SECONDS);
 		assertThat(request.getMethod()).isEqualTo("POST");
 		assertThat(request.getPath()).isEqualTo("/api/data");

@@ -91,11 +91,14 @@ class PatientsDoctorDbAdapterTest {
 		@Test
 		@DisplayName("cuando el repository devuelve entidades, mapea correctamente")
 		void whenRepositoryReturnsEntities_thenMapsCorrectly() {
+			// Arrange
 			PatientDoctorEntity entity = createEntity("1", "123", "456", "Study 1");
 			when(repository.findAll()).thenReturn(List.of(entity));
 
+			// Act
 			List<PatientDoctor> result = adapter.findAll();
 
+			// Assert
 			assertThat(result).hasSize(1);
 			assertThat(result.get(0).patientId()).isEqualTo("1");
 			assertThat(result.get(0).doctorId()).isEqualTo("123");

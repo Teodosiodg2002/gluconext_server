@@ -27,7 +27,9 @@ export function DashboardSelectionCard({
     onSelectStudy,
     isLoadingPatients,
 }: DashboardSelectionCardProps) {
-    const [searchText, setSearchText] = useState("");
+    const [searchText, setSearchText] = useState(() =>
+        selectedPatient ? displayName(selectedPatient) : "",
+    );
     const [listOpen, setListOpen] = useState(false);
     const [prevSelectedPatientId, setPrevSelectedPatientId] = useState<string | null>(
         selectedPatient?.id ?? null,

@@ -29,6 +29,7 @@ class AnalyticsAdapterIT extends AbstractAnalyticsApiIntegrationTest {
 	@Test
 	@DisplayName("getAnalytics invoca el processor configurado y devuelve los registros")
 	void getAnalytics_callsConfiguredProcessor() throws InterruptedException {
+		// Arrange
 		meanProcessor.enqueue(new MockResponse()
 				.setBody("""
 						[{"patient_id":"123","study_id":"456","predicted_value":95.5}]
@@ -41,6 +42,7 @@ class AnalyticsAdapterIT extends AbstractAnalyticsApiIntegrationTest {
 				LocalDateTime.parse("2025-01-31T23:59:59"),
 				List.of("glucose_mean"));
 
+		// Act & Assert
 		StepVerifier.create(adapter.getAnalytics(criteria))
 				.assertNext(result -> {
 					assertThat(result).hasSize(1);
@@ -48,6 +50,7 @@ class AnalyticsAdapterIT extends AbstractAnalyticsApiIntegrationTest {
 				})
 				.verifyComplete();
 
+		// Assert
 		RecordedRequest request = meanProcessor.takeRequest(5, TimeUnit.SECONDS);
 		assertThat(request.getMethod()).isEqualTo("POST");
 		assertThat(request.getPath()).isEqualTo("/api/analytics-queries");

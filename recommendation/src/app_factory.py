@@ -33,10 +33,6 @@ def build_app() -> FastAPI:
     application = FastAPI(lifespan=lifespan)
     application.include_router(create_router(recommendation_service), prefix="/api")
 
-    @application.get("/health")
-    def health():
-        return {"status": "ok"}
-
     @application.middleware("http")
     async def log_requests(request: Request, call_next):
         response = await call_next(request)

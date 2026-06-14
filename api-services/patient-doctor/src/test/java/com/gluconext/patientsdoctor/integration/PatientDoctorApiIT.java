@@ -52,8 +52,10 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	@Test
 	@DisplayName("POST asigna en Postgres y GET /api/doctors/{id}/patients devuelve el paciente enriquecido")
 	void postAssignment_thenGetDoctorPatients_returnsPersistedData() throws Exception {
+		// Arrange
 		mockDoctorAndPatient();
 
+		// Act & Assert
 		mockMvc.perform(post("/api/patients/{patientId}/doctors", PATIENT_ID)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
@@ -65,8 +67,10 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 								""".formatted(DOCTOR_ID, STUDY_ID)))
 				.andExpect(status().isOk());
 
+		// Assert
 		assertThat(repository.findByDoctorId(DOCTOR_ID)).hasSize(1);
 
+		// Act & Assert
 		mockMvc.perform(get("/api/doctors/{doctorId}/patients", DOCTOR_ID))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray())
@@ -81,9 +85,12 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	@Test
 	@DisplayName("GET /api/studies/{studyId}/doctors/{doctorId}/patients devuelve IDs asignados")
 	void getStudyDoctorPatients_returnsAssignedPatientIds() throws Exception {
+		// Arrange
 		mockDoctorAndPatient();
+		// Arrange
 		createAssignment();
 
+		// Act & Assert
 		mockMvc.perform(get("/api/studies/{studyId}/doctors/{doctorId}/patients", STUDY_ID, DOCTOR_ID))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray())
@@ -94,9 +101,12 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	@Test
 	@DisplayName("DELETE /api/patients/{id}/doctors elimina la asignación del estudio")
 	void deletePatientDoctor_removesAssignment() throws Exception {
+		// Arrange
 		mockDoctorAndPatient();
+		// Arrange
 		createAssignment();
 
+		// Act & Assert
 		mockMvc.perform(delete("/api/patients/{patientId}/doctors", PATIENT_ID)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
@@ -113,6 +123,7 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	@Test
 	@DisplayName("GET /api/doctors/{id}/patients sin filas en BD devuelve lista vacía")
 	void getDoctorPatients_whenNoAssignments_returnsEmptyList() throws Exception {
+		// Act & Assert
 		mockMvc.perform(get("/api/doctors/{doctorId}/patients", DOCTOR_ID))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$").isArray())
@@ -120,6 +131,7 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	}
 
 	private void createAssignment() throws Exception {
+		// Act & Assert
 		mockMvc.perform(post("/api/patients/{patientId}/doctors", PATIENT_ID)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
@@ -133,8 +145,10 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	}
 
 	private void mockDoctorAndPatient() {
+		// Arrange
 		when(userPort.findUserById(eq(DOCTOR_ID)))
 				.thenReturn(new Patient(DOCTOR_ID, "Dr", "House", "dhouse", "d@test.com", List.of("doctor")));
+		// Arrange
 		when(userPort.findUserById(eq(PATIENT_ID)))
 				.thenReturn(new Patient(PATIENT_ID, "Ana", "García", "ana", "a@test.com", List.of("participant")));
 	}

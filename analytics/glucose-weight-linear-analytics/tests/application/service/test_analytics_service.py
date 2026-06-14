@@ -11,6 +11,7 @@ from infrastructure.adapter.out.dto.data_search_response import DataSearchRespon
 
 
 def test_get_analytics_data():
+    # Arrange
     mock_analytics_repo = Mock()
     mock_data_source = Mock()
     mock_publisher = Mock()
@@ -19,13 +20,16 @@ def test_get_analytics_data():
     mock_analytics_repo.fetch.return_value = expected
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    # Act
     result = service.get_analytics_data(criteria)
 
+    # Assert
     assert result == expected
     mock_analytics_repo.fetch.assert_called_once_with(criteria)
 
 
 def test_predict_value_returns_none_when_less_than_8_records():
+    # Arrange
     mock_data_source = Mock()
     mock_analytics_repo = Mock()
     mock_publisher = Mock()
@@ -40,14 +44,17 @@ def test_predict_value_returns_none_when_less_than_8_records():
     msg = ProcessedGlucoseMessageDto(patient_id="123", study_id="456")
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    # Act
     result = service.predict_value(msg)
 
+    # Assert
     assert result is None
     mock_analytics_repo.save.assert_not_called()
     mock_publisher.publish.assert_not_called()
 
 
 def test_predict_value_linear_model_saves_and_publishes():
+    # Arrange
     mock_data_source = Mock()
     mock_analytics_repo = Mock()
     mock_publisher = Mock()
@@ -69,8 +76,10 @@ def test_predict_value_linear_model_saves_and_publishes():
     msg = ProcessedGlucoseMessageDto(patient_id="123", study_id="456")
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    # Act
     result = service.predict_value(msg)
 
+    # Assert
     assert result == saved_record
     assert result.predicted_value == 178.81
     mock_data_source.search_data.assert_called_once_with("456", "123", ANY, ANY)
@@ -81,6 +90,7 @@ def test_predict_value_linear_model_saves_and_publishes():
 
 
 def test_predict_value_does_not_publish_when_save_returns_none():
+    # Arrange
     mock_data_source = Mock()
     mock_analytics_repo = Mock()
     mock_publisher = Mock()
@@ -96,13 +106,16 @@ def test_predict_value_does_not_publish_when_save_returns_none():
     msg = ProcessedGlucoseMessageDto(patient_id="123", study_id="456")
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    # Act
     result = service.predict_value(msg)
 
+    # Assert
     assert result is None
     mock_publisher.publish.assert_not_called()
 
 
 def test_save_analytic():
+    # Arrange
     mock_data_source = Mock()
     mock_analytics_repo = Mock()
     mock_publisher = Mock()
@@ -110,7 +123,9 @@ def test_save_analytic():
     mock_analytics_repo.save.return_value = record
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    # Act
     result = service.save_analytic(record)
 
+    # Assert
     assert result == record
     mock_analytics_repo.save.assert_called_once_with(record)

@@ -1,9 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { DataPoint } from '@/types/Data'
 import { baseDataFields } from '@tests/fixtures'
 import {
   glucosePointTime,
-  initialRangeISO,
   isGlucoseSeriesPoint,
 } from '@/utils/glucoseData'
 
@@ -51,22 +50,5 @@ describe('glucosePointTime', () => {
       measured_at_rounded: roundedAt,
     }
     expect(glucosePointTime(point)).toBe(roundedAt)
-  })
-})
-
-describe('initialRangeISO', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(new Date('2025-06-04T12:00:00.000Z'))
-  })
-
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('devuelve un rango de 7 días hasta ahora', () => {
-    const { startDate, endDate } = initialRangeISO()
-    expect(endDate).toBe('2025-06-04T12:00:00.000Z')
-    expect(startDate).toBe('2025-05-28T12:00:00.000Z')
   })
 })

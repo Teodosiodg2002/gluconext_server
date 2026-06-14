@@ -38,10 +38,13 @@ class PatientsDoctorDbAdapterIT extends AbstractPostgresIntegrationTest {
 	@Test
 	@DisplayName("create persiste y findByDoctorId devuelve el registro mapeado")
 	void createAndFindByDoctorId() {
+		// Arrange
 		adapter.create(new PatientDoctor(PATIENT_ID, DOCTOR_ID, STUDY_ID, "Estudio A"));
 
+		// Act
 		List<PatientDoctor> result = adapter.findByDoctorId(DOCTOR_ID);
 
+		// Assert
 		assertThat(result).hasSize(1);
 		assertThat(result.get(0).id()).isNotNull();
 		assertThat(result.get(0).patientId()).isEqualTo(PATIENT_ID);
@@ -55,6 +58,7 @@ class PatientsDoctorDbAdapterIT extends AbstractPostgresIntegrationTest {
 	@Test
 	@DisplayName("findAll devuelve todas las filas persistidas")
 	void findAll_returnsPersistedRows() {
+		// Arrange
 		adapter.create(new PatientDoctor(PATIENT_ID, DOCTOR_ID, STUDY_ID, "Estudio A"));
 		adapter.create(new PatientDoctor(
 				"dddddddd-dddd-dddd-dddd-dddddddddddd",
@@ -62,20 +66,24 @@ class PatientsDoctorDbAdapterIT extends AbstractPostgresIntegrationTest {
 				"eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
 				"Estudio B"));
 
+		// Act & Assert
 		assertThat(adapter.findAll()).hasSize(2);
 	}
 
 	@Test
 	@DisplayName("findByDoctorId con doctor sin asignaciones devuelve lista vacía")
 	void findByDoctorId_whenNoRows_returnsEmpty() {
+		// Act & Assert
 		assertThat(adapter.findByDoctorId("99999999-9999-9999-9999-999999999999")).isEmpty();
 	}
 
 	@Test
 	@DisplayName("la unicidad (patient_id, doctor_id, study_id) se aplica en base de datos")
 	void create_duplicateNaturalKey_throwsDataIntegrityViolation() {
+		// Arrange
 		adapter.create(new PatientDoctor(PATIENT_ID, DOCTOR_ID, STUDY_ID, "Estudio A"));
 
+		// Act & Assert
 		assertThatThrownBy(() -> adapter.create(new PatientDoctor(PATIENT_ID, DOCTOR_ID, STUDY_ID, "Otro nombre")))
 				.isInstanceOf(DataIntegrityViolationException.class);
 	}
