@@ -28,10 +28,10 @@ describe('dateRangeISO', () => {
     expect(startDate).toBe('2025-06-04T11:30:00.000Z')
   })
 
-  it('usa 7 días como rango por defecto de página', () => {
+  it('usa 30 minutos como rango por defecto de página', () => {
     const { startDate, endDate } = defaultPageRangeISO()
     expect(endDate).toBe('2025-06-04T12:00:00.000Z')
-    expect(startDate).toBe('2025-05-28T12:00:00.000Z')
+    expect(startDate).toBe('2025-06-04T11:30:00.000Z')
   })
 })
 
