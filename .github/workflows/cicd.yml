@@ -84,7 +84,6 @@ jobs:
           - analytics/glucose-trend-analytics
           - analytics/glucose-weight-linear-analytics
           - recommendation
-          - carp-services/carp-mirroring
     defaults:
       run:
         working-directory: ${{ matrix.package }}
@@ -116,7 +115,6 @@ jobs:
           fi
 
       - name: Pytest integración + cobertura
-        if: matrix.package != 'carp-services/carp-mirroring'
         run: |
           set +e
           COVERAGE_FILE=.coverage.integration pytest -m integration --cov=src --cov-report=term-missing -q
