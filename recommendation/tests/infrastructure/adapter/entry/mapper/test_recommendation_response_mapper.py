@@ -8,6 +8,7 @@ from infrastructure.adapter.entry.mapper.recommendation_response_mapper import (
 
 
 def test_to_response():
+    # Arrange
     created_at = datetime(2025, 3, 14, 10, 30, 0, tzinfo=timezone.utc)
     rid = UUID("550e8400-e29b-41d4-a716-446655440030")
     aid = UUID("550e8400-e29b-41d4-a716-446655440031")
@@ -24,8 +25,10 @@ def test_to_response():
     )
 
     mapper = RecommendationResponseMapper()
+    # Act
     response = mapper.to_dto(record)
 
+    # Assert
     assert response.id == rid
     assert response.patient_id == pid
     assert response.study_id == sid

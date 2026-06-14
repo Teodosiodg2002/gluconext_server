@@ -5,8 +5,11 @@ from domain.model.recommendation_record import RecommendationRecord
 
 
 def test_recommendation_record_correct_values():
+    # Arrange
     created_at = datetime(2025, 3, 14, 10, 30, 0)
     aid = UUID("550e8400-e29b-41d4-a716-446655440020")
+
+    # Act
     record = RecommendationRecord(
         study_id="456",
         patient_id="123",
@@ -16,6 +19,7 @@ def test_recommendation_record_correct_values():
         created_at=created_at,
     )
 
+    # Assert
     assert record.study_id == "456"
     assert record.patient_id == "123"
     assert record.analytic_id == aid
@@ -26,8 +30,10 @@ def test_recommendation_record_correct_values():
 
 
 def test_recommendation_record_with_id():
+    # Arrange
     created_at = datetime(2025, 3, 14, 10, 30, 0)
     rid = UUID("550e8400-e29b-41d4-a716-446655440021")
+    # Act
     record = RecommendationRecord(
         "456",
         "123",
@@ -38,5 +44,6 @@ def test_recommendation_record_with_id():
         id=rid,
     )
 
+    # Assert
     assert record.id == rid
     assert record.analytic_id is None

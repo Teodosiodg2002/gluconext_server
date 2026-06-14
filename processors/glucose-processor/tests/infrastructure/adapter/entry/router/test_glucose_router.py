@@ -70,8 +70,10 @@ def test_post_data(api_client, mock_repo):
     assert data[0]["glucose_value"] == 100.0
 
 def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
+    # Arrange
     mock_repo.fetch.return_value = []
 
+    # Act
     response = api_client.post(
         "/api/data",
         json={
@@ -82,5 +84,6 @@ def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == []

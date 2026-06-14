@@ -38,6 +38,7 @@ def api_client(mock_repo):
 
 
 def test_post_data(api_client, mock_repo):
+    # Arrange
     start = datetime(2025, 1, 1, 0, 0, 0).isoformat()
     end = datetime(2025, 3, 14, 23, 59, 59).isoformat()
     expected = [
@@ -51,6 +52,7 @@ def test_post_data(api_client, mock_repo):
         ),
     ]
     mock_repo.fetch.return_value = expected
+    # Act
     response = api_client.post(
         "/api/data",
         json={
@@ -61,6 +63,7 @@ def test_post_data(api_client, mock_repo):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
@@ -71,8 +74,10 @@ def test_post_data(api_client, mock_repo):
 
 
 def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
+    # Arrange
     mock_repo.fetch.return_value = []
 
+    # Act
     response = api_client.post(
         "/api/data",
         json={
@@ -83,5 +88,6 @@ def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == []

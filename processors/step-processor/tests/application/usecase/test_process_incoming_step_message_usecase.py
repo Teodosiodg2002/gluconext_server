@@ -8,6 +8,7 @@ from application.usecase.process_incoming_step_message_usecase import (
 
 
 def test_execute_saves_via_service():
+    # Arrange
     mock_service = Mock()
     usecase = ProcessIncomingStepMessageUseCase(mock_service)
     message = StepMessageDto(
@@ -21,8 +22,10 @@ def test_execute_saves_via_service():
         payload={"steps": 5000, "unit": "count"},
     )
 
+    # Act
     usecase.execute(message)
 
+    # Assert
     mock_service.save_step_data.assert_called_once()
     saved = mock_service.save_step_data.call_args[0][0]
     assert saved.patient_id == "123"

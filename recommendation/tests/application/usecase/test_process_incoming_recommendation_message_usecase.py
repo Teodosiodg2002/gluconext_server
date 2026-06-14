@@ -7,6 +7,7 @@ from application.usecase.process_incoming_recommendation_message_usecase import 
 
 
 def test_execute_delegates_to_process_analytic():
+    # Arrange
     mock_service = Mock()
     usecase = ProcessIncomingRecommendationMessageUseCase(mock_service)
     message = RecommendationMessageDto(
@@ -16,6 +17,8 @@ def test_execute_delegates_to_process_analytic():
         analytic_id="analytic-1",
     )
 
+    # Act
     usecase.execute(message)
 
+    # Assert
     mock_service.process_analytic.assert_called_once_with(message)

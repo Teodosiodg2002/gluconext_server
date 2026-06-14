@@ -1,11 +1,8 @@
 package com.gluconext.analytics_api_composer.application.usecase;
 
-import java.util.Collections;
-
 import org.springframework.stereotype.Service;
 
 import com.gluconext.analytics_api_composer.application.dto.ComposedAnalyticsResponse;
-import com.gluconext.analytics_api_composer.domain.exception.AnalyticsUnavailableException;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 import com.gluconext.analytics_api_composer.domain.port.AnalyticsPort;
 
@@ -21,8 +18,6 @@ public class GetAnalyticsUseCase {
 
     public Mono<ComposedAnalyticsResponse> getAnalytics(AnalyticsSearchCriteria criteria) {
         return _analyticsPort.getAnalytics(criteria)
-                .map(ComposedAnalyticsResponse::new)
-                .onErrorReturn(AnalyticsUnavailableException.class,
-                        new ComposedAnalyticsResponse(Collections.emptyList()));
+                .map(ComposedAnalyticsResponse::new);
     }
 }

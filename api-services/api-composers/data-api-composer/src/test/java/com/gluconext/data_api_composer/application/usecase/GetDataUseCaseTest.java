@@ -43,6 +43,7 @@ class GetDataUseCaseTest {
         @Test
         @DisplayName("cuando dataTypes incluye glucose y el port devuelve datos, la respuesta los incluye bajo esa clave")
         void whenDataTypesIncludeGlucose_andPortReturnsData_thenResponseContainsData() {
+            // Arrange
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
@@ -56,6 +57,7 @@ class GetDataUseCaseTest {
                             "measured_at", 1234567890L));
             when(dataProcessor.getData(any())).thenReturn(Mono.just(records));
 
+            // Act & Assert
             StepVerifier.create(useCase.getData(criteria))
                     .assertNext(response -> assertThat(response.data().get(0)).isEqualTo(records.get(0)))
                     .verifyComplete();
@@ -64,12 +66,14 @@ class GetDataUseCaseTest {
         @Test
         @DisplayName("cuando dataTypes está vacío, devuelve lista vacía")
         void whenDataTypesEmpty_thenReturnsEmptyData() {
+            // Arrange
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
                     List.of());
             when(dataProcessor.getData(any())).thenReturn(Mono.just(List.of()));
 
+            // Act & Assert
             StepVerifier.create(useCase.getData(criteria))
                     .assertNext(response -> assertThat(response.data()).isEmpty())
                     .verifyComplete();
@@ -78,6 +82,7 @@ class GetDataUseCaseTest {
         @Test
         @DisplayName("cuando el port lanza DataUnavailableException, propaga la excepción")
         void whenPortThrowsDataUnavailableException_thenPropagates() {
+            // Arrange
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
@@ -85,6 +90,7 @@ class GetDataUseCaseTest {
             when(dataProcessor.getData(any()))
                     .thenReturn(Mono.error(new DataUnavailableException("Unavailable", new Throwable("Data unavailable"))));
 
+            // Act & Assert
             StepVerifier.create(useCase.getData(criteria))
                     .expectError(DataUnavailableException.class)
                     .verify();

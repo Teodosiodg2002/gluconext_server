@@ -17,7 +17,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import com.gluconext.analytics_api_composer.application.dto.ComposedAnalyticsResponse;
 import com.gluconext.analytics_api_composer.domain.exception.AnalyticsUnavailableException;
 import com.gluconext.analytics_api_composer.domain.model.AnalyticsSearchCriteria;
 import com.gluconext.analytics_api_composer.domain.port.AnalyticsPort;
@@ -45,6 +44,7 @@ class GetAnalyticsUseCaseTest {
         @Test
         @DisplayName("cuando el port devuelve datos, la respuesta los incluye")
         void whenPortReturnsData_thenResponseContainsData() {
+            // Arrange
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
@@ -57,16 +57,19 @@ class GetAnalyticsUseCaseTest {
                             "predicted_at", 1234567890L));
             when(analyticsPort.getAnalytics(any())).thenReturn(Mono.just(records));
 
+            // Act & Assert
             StepVerifier.create(useCase.getAnalytics(criteria))
                     .assertNext(response -> assertThat(response.analytics()).isEqualTo(records))
                     .verifyComplete();
 
+            // Assert
             verify(analyticsPort).getAnalytics(criteria);
         }
 
         @Test
-        @DisplayName("cuando el port lanza AnalyticsUnavailableException, devuelve lista vacía y no propaga")
-        void whenPortThrowsAnalyticsUnavailableException_thenReturnsEmptyList() {
+        @DisplayName("cuando el port lanza AnalyticsUnavailableException, propaga la excepción")
+        void whenPortThrowsAnalyticsUnavailableException_thenPropagates() {
+            // Arrange
             AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
@@ -74,9 +77,10 @@ class GetAnalyticsUseCaseTest {
             when(analyticsPort.getAnalytics(any()))
                     .thenReturn(Mono.error(new AnalyticsUnavailableException("analytics", new Throwable("Data unavailable"))));
 
+            // Act & Assert
             StepVerifier.create(useCase.getAnalytics(criteria))
-                    .assertNext(response -> assertThat(response.analytics()).isEmpty())
-                    .verifyComplete();
+                    .expectError(AnalyticsUnavailableException.class)
+                    .verify();
         }
     }
 }

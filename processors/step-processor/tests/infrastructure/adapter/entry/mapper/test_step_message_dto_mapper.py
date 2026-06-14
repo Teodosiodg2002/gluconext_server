@@ -5,6 +5,7 @@ from application.mapper.step_message_dto_mapper import StepMessageDtoMapper
 
 
 def test_to_model():
+    # Arrange
     dto = StepMessageDto(
         patient_id="123",
         study_id="456",
@@ -16,8 +17,10 @@ def test_to_model():
         payload={"steps": 7500.0, "unit": "count"},
     )
     mapper = StepMessageDtoMapper()
+    # Act
     record = mapper.to_model(dto)
 
+    # Assert
     assert record.patient_id == "123"
     assert record.study_id == "456"
     assert record.step_count == 7500

@@ -5,6 +5,7 @@ from infrastructure.adapter.entry.mapper.analytics_search_mapper import Analytic
 
 
 def test_to_model():
+    # Arrange
     start = datetime(2025, 1, 1, 0, 0, 0)
     end = datetime(2025, 3, 14, 23, 59, 59)
     request = AnalyticsSearchRequest(
@@ -14,8 +15,10 @@ def test_to_model():
         endDate=end,
     )
     mapper = AnalyticsSearchMapper()
+    # Act
     criteria = mapper.to_model(request)
 
+    # Assert
     assert criteria.patient_id == "123"
     assert criteria.study_id == "456"
     assert criteria.start_date == start
@@ -23,10 +26,13 @@ def test_to_model():
 
 
 def test_to_model_with_optional_values():
+    # Arrange
     request = AnalyticsSearchRequest()
     mapper = AnalyticsSearchMapper()
+    # Act
     criteria = mapper.to_model(request)
 
+    # Assert
     assert criteria.patient_id is None
     assert criteria.study_id is None
     assert criteria.start_date is None

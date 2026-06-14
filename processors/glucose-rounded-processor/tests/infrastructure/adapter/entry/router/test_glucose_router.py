@@ -40,6 +40,8 @@ def api_client(mock_repo, mock_processed_repo):
 
 
 def test_post_data(api_client):
+    # Arrange
+    # Act
     response = api_client.post(
         "/api/data",
         json={
@@ -50,6 +52,7 @@ def test_post_data(api_client):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     data = response.json()
     assert len(data) == 1
@@ -61,8 +64,10 @@ def test_post_data(api_client):
 
 
 def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
+    # Arrange
     mock_repo.fetch.return_value = []
 
+    # Act
     response = api_client.post(
         "/api/data",
         json={
@@ -73,5 +78,6 @@ def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
         },
     )
 
+    # Assert
     assert response.status_code == 200
     assert response.json() == []
