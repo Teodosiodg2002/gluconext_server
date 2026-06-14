@@ -4,6 +4,7 @@ import { PATIENT_ID, STUDY_ID, baseDataFields } from '@tests/fixtures'
 import {
   buildDashboardRecentRows,
   dedupePatientStudiesByPatient,
+  studiesForPatient,
 } from '@/utils/dashboardData'
 
 describe('buildDashboardRecentRows', () => {
@@ -59,6 +60,29 @@ describe('buildDashboardRecentRows', () => {
     const rows = buildDashboardRecentRows(data, 10)
     expect(rows).toHaveLength(10)
     expect(rows[0].measuredAt).toBeGreaterThan(rows[9].measuredAt)
+  })
+})
+
+describe('studiesForPatient', () => {
+  it('devuelve los estudios del paciente indicado', () => {
+    const patient = {
+      id: PATIENT_ID,
+      name: 'Ana',
+      lastName: 'García',
+      userName: 'ana',
+      email: 'a@b.com',
+    }
+    const patientStudies = [
+      { id: 'ps-1', patient, study: { id: STUDY_ID, name: 'A' } },
+      { id: 'ps-2', patient, study: { id: 'study-2', name: 'B' } },
+    ]
+
+    expect(studiesForPatient(patientStudies, PATIENT_ID)).toEqual([
+      { id: STUDY_ID, name: 'A' },
+      { id: 'study-2', name: 'B' },
+    ])
+    expect(studiesForPatient(patientStudies, undefined)).toEqual([])
+    expect(studiesForPatient(undefined, PATIENT_ID)).toEqual([])
   })
 })
 

@@ -1,6 +1,16 @@
 import { DataTypes } from '@/types/DataTypes'
 import type { DataArray } from '@/types/Data'
-import type { PatientStudy } from '@/types/StudyPatient'
+import type { PatientStudy, Study } from '@/types/StudyPatient'
+
+export function studiesForPatient(
+  patientStudies: PatientStudy[] | undefined,
+  patientId: string | undefined,
+): Study[] {
+  if (!patientStudies || !patientId) return []
+  return patientStudies
+    .filter((patientStudy) => patientStudy.patient.id === patientId)
+    .map((patientStudy) => patientStudy.study)
+}
 
 export type DashboardRecentRow =
   | {
