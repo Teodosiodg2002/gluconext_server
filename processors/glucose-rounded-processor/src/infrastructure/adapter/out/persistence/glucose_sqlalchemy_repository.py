@@ -1,5 +1,6 @@
 import datetime
 from typing import List
+from uuid import UUID
 
 from sqlalchemy import create_engine, select
 from sqlalchemy.dialects.postgresql import insert
@@ -20,6 +21,24 @@ from infrastructure.adapter.out.entity.processed_glucose_entity import (
 from infrastructure.adapter.out.mapper.glucose_entity_mapper import GlucoseEntityMapper
 
 _engine = None
+
+
+def _batch_lookup_key(
+    patient_id: str | UUID,
+    study_id: str | UUID,
+    measured_at_rounded: datetime.datetime,
+) -> tuple[str, str, datetime.datetime]:
+    """Normalize DB RETURNING types to match in-memory GlucoseRecord keys."""
+    rounded = measured_at_rounded
+    if rounded.tzinfo is not None:
+        rounded = rounded.replace(tzinfo=None)
+    return (str(patient_id), str(study_id), rounded)
+
+
+def _naive_datetime(value: datetime.datetime) -> datetime.datetime:
+    if value.tzinfo is None:
+        return value
+    return value.replace(tzinfo=None)
 
 
 def get_engine():
@@ -118,22 +137,26 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
                 session.commit()
 
             record_by_key = {
-                (r.patient_id, r.study_id, r.measured_at_rounded): r
+                _batch_lookup_key(
+                    r.patient_id, r.study_id, r.measured_at_rounded
+                ): r
                 for r in records
             }
             saved: list[GlucoseRecord] = []
             for row in rows:
-                key = (row.patient_id, row.study_id, row.measured_at_rounded)
+                key = _batch_lookup_key(
+                    row.patient_id, row.study_id, row.measured_at_rounded
+                )
                 original = record_by_key[key]
                 saved.append(
                     GlucoseRecord(
                         id=row.id,
-                        patient_id=row.patient_id,
-                        study_id=row.study_id,
+                        patient_id=str(row.patient_id),
+                        study_id=str(row.study_id),
                         glucose_value=row.glucose_value,
                         unit=original.unit,
-                        measured_at=row.measured_at,
-                        measured_at_rounded=row.measured_at_rounded,
+                        measured_at=_naive_datetime(row.measured_at),
+                        measured_at_rounded=_naive_datetime(row.measured_at_rounded),
                     )
                 )
             return saved
