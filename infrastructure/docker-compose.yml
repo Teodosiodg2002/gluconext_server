@@ -57,8 +57,8 @@ services:
       - "PG_PORT=${CARP_POSTGRES_INTERNAL_PORT}"
       - "KC_CLIENT_ID=${KC_BACKEND_CLIENT_ID}"
       - "KC_URL=${KC_URL}"
-      - "KC_INTERNAL_URL=http://keycloak:${KC_PORT}"
-      - "KC_JWKS_URL=http://keycloak:${KC_PORT}/realms/${KC_REALM}/protocol/openid-connect/certs"
+      - "KC_INTERNAL_URL=http://keycloak:${KC_PORT}${KC_PATH}"
+      - "KC_JWKS_URL=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs"
     image: "gluconext-carp-webservices:${PROFILE}"
     ports:
       - "${CAWS_PORT}:${CAWS_PORT}"
@@ -393,7 +393,7 @@ services:
       - KEYCLOAK_REALM=${KC_REALM}
       # Issuer = URL pública (coincide con el JWT del navegador); JWKs vía red Docker interna.
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=${KC_URL}/realms/${KC_REALM}
-      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/${KC_REALM}/protocol/openid-connect/certs
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs
       - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
     depends_on:
       - patient-doctor
@@ -422,7 +422,7 @@ services:
       - KEYCLOAK_REALM=${KC_REALM}
       - KEYCLOAK_URL=${KC_URL}
       - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=${KC_URL}/realms/${KC_REALM}
-      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/${KC_REALM}/protocol/openid-connect/certs
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs
       - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
     depends_on:
       - analytics-api-composer
@@ -471,7 +471,7 @@ services:
       - DB_NAME=${PATIENT_DOCTOR_POSTGRES_DB}
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
-      - KC_URL=http://keycloak:${KC_PORT}
+      - KC_URL=http://keycloak:${KC_PORT}${KC_PATH}
       - KEYCLOAK_REALM=${KC_REALM}
       - KEYCLOAK_ADMIN_CLIENT_ID=${KEYCLOAK_ADMIN_CLIENT_ID}
       - KEYCLOAK_ADMIN_CLIENT_SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET}
