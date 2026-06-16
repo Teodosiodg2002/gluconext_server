@@ -58,7 +58,7 @@ class DataSourceHttpRepository(IDataSourceRepository):
         chunk_size = max(1, self._config.data_queries_batch_max_size)
         for offset in range(0, len(queries), chunk_size):
             chunk = queries[offset : offset + chunk_size]
-            results.extend(self._search_batch_chunk(chunk, data_types=["glucose"]))
+            results.extend(self._search_batch_chunk(chunk, data_types=["glucose_rounded"]))
         return results
 
     def _search_batch_chunk(
@@ -101,7 +101,7 @@ class DataSourceHttpRepository(IDataSourceRepository):
             study_id=query.study_id,
             start_date=query.start_date,
             end_date=query.end_date,
-            data_types=["glucose"],
+            data_types=["glucose_rounded"],
         )
         try:
             response = self._get_client().post(

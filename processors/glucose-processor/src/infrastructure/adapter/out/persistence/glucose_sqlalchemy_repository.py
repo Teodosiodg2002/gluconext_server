@@ -60,6 +60,10 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
                         ProcessedGlucoseEntity.measured_at <= criteria.end_date
                     )
 
+                stmt = stmt.order_by(ProcessedGlucoseEntity.measured_at.desc())
+                if criteria.limit is not None:
+                    stmt = stmt.limit(criteria.limit)
+
                 rows = session.execute(stmt).scalars().all()
 
                 return [GlucoseEntityMapper().to_model(row) for row in rows]

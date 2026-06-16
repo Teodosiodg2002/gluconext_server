@@ -40,7 +40,7 @@ def test_predict_value_returns_none_when_less_than_8_records():
         ]
         * 7,
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data]
     msg = ProcessedGlucoseMessageDto(patient_id="123", study_id="456")
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
@@ -65,7 +65,7 @@ def test_predict_value_linear_model_saves_and_publishes():
             for v in (100, 110, 120, 130, 140, 150, 160, 170)
         ],
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data]
     saved_record = AnalyticRecord(
         "456",
         "123",
@@ -82,10 +82,11 @@ def test_predict_value_linear_model_saves_and_publishes():
     # Assert
     assert result == saved_record
     assert result.predicted_value == 178.81
-    mock_data_source.search_data.assert_called_once()
-    call_args = mock_data_source.search_data.call_args[0]
-    assert call_args[0] == "456"
-    assert call_args[1] == "123"
+    mock_data_source.search_data_batch.assert_called_once()
+    queries = mock_data_source.search_data_batch.call_args[0][0]
+    assert len(queries) == 1
+    assert queries[0].study_id == "456"
+    assert queries[0].patient_id == "123"
     mock_analytics_repo.save_batch.assert_called_once()
     saved_arg = mock_analytics_repo.save_batch.call_args[0][0][0]
     assert saved_arg.predicted_value == 178.81
@@ -104,7 +105,7 @@ def test_predict_value_does_not_publish_when_save_returns_none():
         ]
         * 8,
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data]
     mock_analytics_repo.save_batch.return_value = []
     msg = ProcessedGlucoseMessageDto(patient_id="123", study_id="456")
 
@@ -129,7 +130,7 @@ def test_predict_values_batch_saves_and_publishes_multiple():
             for v in (100, 110, 120, 130, 140, 150, 160, 170)
         ],
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data, data]
     saved_records = [
         AnalyticRecord(
             "456",

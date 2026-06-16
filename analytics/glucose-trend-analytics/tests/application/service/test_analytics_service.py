@@ -55,7 +55,7 @@ def test_predict_value_returns_none_when_less_than_2_records():
             GlucoseRecord(glucose_value=100.0, measured_at=ts),
         ],
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data]
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
     msg = ProcessedGlucoseMessageDto(study_id="456", patient_id="123")
@@ -81,7 +81,7 @@ def test_predict_value_saves_and_publishes_stable_trend():
             GlucoseRecord(glucose_value=102.0, measured_at=t1),
         ],
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data]
     saved_record = AnalyticRecord(
         "456",
         "123",
@@ -117,7 +117,7 @@ def test_predict_value_does_not_publish_when_save_returns_none():
             GlucoseRecord(glucose_value=105.0, measured_at=t1),
         ],
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data]
     mock_analytics_repo.save_batch.return_value = []
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
@@ -146,7 +146,7 @@ def test_predict_values_batch_skips_insufficient_data_and_publishes_saved():
             GlucoseRecord(glucose_value=102.0, measured_at=t1),
         ],
     )
-    mock_data_source.search_data.side_effect = [insufficient, sufficient]
+    mock_data_source.search_data_batch.return_value = [insufficient, sufficient]
     saved_record = AnalyticRecord(
         "456",
         "123",

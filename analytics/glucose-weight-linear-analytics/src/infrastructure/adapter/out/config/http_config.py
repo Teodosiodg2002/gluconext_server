@@ -1,6 +1,5 @@
 from pydantic_settings import BaseSettings
 
-
 class HttpApiConfig(BaseSettings):
     data_api_composer_host: str
     data_api_composer_port: int
