@@ -47,7 +47,7 @@ class GetDataUseCaseTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
-                    List.of("glucose"));
+                    List.of("glucose"), null);
             List<Map<String, Object>> records = List.of(
                     Map.of(
                             "id", "550e8400-e29b-41d4-a716-446655440001",
@@ -70,7 +70,7 @@ class GetDataUseCaseTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
-                    List.of());
+                    List.of(), null);
             when(dataProcessor.getData(any())).thenReturn(Mono.just(List.of()));
 
             // Act & Assert
@@ -86,7 +86,7 @@ class GetDataUseCaseTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
-                    List.of("glucose"));
+                    List.of("glucose"), null);
             when(dataProcessor.getData(any()))
                     .thenReturn(Mono.error(new DataUnavailableException("Unavailable", new Throwable("Data unavailable"))));
 

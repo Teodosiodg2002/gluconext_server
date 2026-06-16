@@ -8,7 +8,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 @Configuration
 public class WebClientConfig {
 
-    private static final int MAX_IN_MEMORY_SIZE_BYTES = 10 * 1024 * 1024;
+    private static final int MAX_IN_MEMORY_SIZE_BYTES = 64 * 1024 * 1024;
 
     @Bean
     public WebClient webClient() {

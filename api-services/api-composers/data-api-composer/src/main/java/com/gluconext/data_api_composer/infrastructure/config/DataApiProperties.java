@@ -10,6 +10,7 @@ import java.util.ArrayList;
 @ConfigurationProperties(prefix = "apidata")
 public class DataApiProperties {
     private List<ProcessorEntry> processors = new ArrayList<>();
+    private int batchQueryConcurrency = 32;
 
     public List<ProcessorEntry> getProcessors() {
         return processors;
@@ -17,5 +18,13 @@ public class DataApiProperties {
 
     public void setProcessors(List<ProcessorEntry> processors) {
         this.processors = processors;
+    }
+
+    public int getBatchQueryConcurrency() {
+        return batchQueryConcurrency;
+    }
+
+    public void setBatchQueryConcurrency(int batchQueryConcurrency) {
+        this.batchQueryConcurrency = batchQueryConcurrency;
     }
 }

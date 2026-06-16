@@ -9,4 +9,6 @@ import reactor.core.publisher.Mono;
 
 public interface DataProcessorPort {
     Mono<List<Map<String, Object>>> getData(DataSearchCriteria criteria);
+
+    Mono<List<List<Map<String, Object>>>> getDataBatch(List<DataSearchCriteria> criteriaList);
 }

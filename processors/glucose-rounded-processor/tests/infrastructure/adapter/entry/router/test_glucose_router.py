@@ -81,3 +81,41 @@ def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
     # Assert
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_post_data_batch_returns_results_in_order(api_client, mock_repo):
+    # Arrange
+    measured_at = datetime(2025, 3, 14, 10, 0, 0)
+    measured_at_rounded = datetime(2025, 3, 14, 10, 0, 0)
+    mock_repo.fetch.side_effect = [
+        [GlucoseRecord("123", "456", 100.0, "mg/dL", measured_at, id=_RGID, measured_at_rounded=measured_at_rounded)],
+        [],
+    ]
+
+    # Act
+    response = api_client.post(
+        "/api/data/batch",
+        json={
+            "queries": [
+                {
+                    "patientId": "123",
+                    "studyId": "456",
+                    "startDate": "2025-01-01T00:00:00",
+                    "endDate": "2025-03-14T23:59:59",
+                },
+                {
+                    "patientId": "789",
+                    "studyId": "456",
+                    "startDate": "2025-01-01T00:00:00",
+                    "endDate": "2025-03-14T23:59:59",
+                },
+            ]
+        },
+    )
+
+    # Assert
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["results"]) == 2
+    assert data["results"][0][0]["patient_id"] == "123"
+    assert data["results"][1] == []

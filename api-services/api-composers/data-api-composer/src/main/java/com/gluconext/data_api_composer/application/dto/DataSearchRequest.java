@@ -8,7 +8,8 @@ public record DataSearchRequest (
     String studyId,
     LocalDateTime startDate,
     LocalDateTime endDate,
-    List<String> dataTypes
+    List<String> dataTypes,
+    Integer limit
 ) {
 
 }

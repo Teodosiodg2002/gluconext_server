@@ -25,7 +25,8 @@ class DataProcessorRequestMapperTest {
             "456",
             start,
             end,
-            List.of("glucose")
+            List.of("glucose"),
+            null
         );
 
         // Act
@@ -36,6 +37,7 @@ class DataProcessorRequestMapperTest {
         assertThat(request.studyId()).isEqualTo("456");
         assertThat(request.startDate()).isEqualTo(start);
         assertThat(request.endDate()).isEqualTo(end);
+        assertThat(request.limit()).isNull();
     }
 
     @Test
@@ -48,16 +50,14 @@ class DataProcessorRequestMapperTest {
             "456",
             instant,
             instant,
-            List.of("glucose")
+            List.of("glucose"),
+            20
         );
 
         // Act
         DataProcessorRequest request = DataProcessorRequestMapper.fromCriteria(criteria);
 
         // Assert
-        assertThat(request.patientId()).isEqualTo("123");
-        assertThat(request.studyId()).isEqualTo("456");
-        assertThat(request.startDate()).isEqualTo(instant);
-        assertThat(request.endDate()).isEqualTo(instant);
+        assertThat(request.limit()).isEqualTo(20);
     }
 }

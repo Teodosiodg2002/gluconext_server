@@ -3,6 +3,7 @@ package com.gluconext.data_api_composer.infrastructure.config;
 public class ProcessorEntry {
     private String baseUrl;
     private String dataPath;
+    private String dataBatchPath;
     private String dataType;
 
     public String getBaseUrl() {
@@ -19,6 +20,17 @@ public class ProcessorEntry {
 
     public void setDataPath(String dataPath) {
         this.dataPath = dataPath;
+    }
+
+    public String getDataBatchPath() {
+        if (dataBatchPath != null && !dataBatchPath.isBlank()) {
+            return dataBatchPath;
+        }
+        return dataPath + "/batch";
+    }
+
+    public void setDataBatchPath(String dataBatchPath) {
+        this.dataBatchPath = dataBatchPath;
     }
 
     public String getDataType() {

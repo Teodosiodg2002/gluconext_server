@@ -72,7 +72,7 @@ class DataProcessorAdapterTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
-                    List.of("glucose"));
+                    List.of("glucose"), null);
 
             // Act & Assert
             StepVerifier.create(adapter.getData(criteria))
@@ -99,7 +99,7 @@ class DataProcessorAdapterTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
-                    List.of("glucose"));
+                    List.of("glucose"), null);
 
             // Act & Assert
             StepVerifier.create(adapter.getData(criteria))
@@ -116,7 +116,7 @@ class DataProcessorAdapterTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
-                    List.of("glucose"));
+                    List.of("glucose"), null);
 
             // Act & Assert
             StepVerifier.create(adapter.getData(criteria))
@@ -133,7 +133,7 @@ class DataProcessorAdapterTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
-                    List.of("glucose"));
+                    List.of("glucose"), null);
 
             // Act & Assert
             StepVerifier.create(adapter.getData(criteria))
@@ -165,13 +165,51 @@ class DataProcessorAdapterTest {
             DataSearchCriteria criteria = new DataSearchCriteria(
                     "123", "456",
                     LocalDateTime.now(), LocalDateTime.now(),
-                    List.of("all"));
+                    List.of("all"), null);
 
             // Act & Assert
             StepVerifier.create(adapter.getData(criteria))
                     .assertNext(result -> {
                         assertThat(result).hasSize(1);
                         assertThat(result.get(0)).containsEntry("glucose_value", 100.0);
+                    })
+                    .verifyComplete();
+        }
+    }
+
+    @Nested
+    @DisplayName("getDataBatch")
+    class GetDataBatch {
+
+        @Test
+        @DisplayName("cuando hay varias consultas de glucosa, usa el endpoint batch del processor")
+        void whenMultipleGlucoseQueries_thenUsesProcessorBatchEndpoint() {
+            mockServer.enqueue(new MockResponse()
+                    .setBody("""
+                            {
+                              "results": [
+                                [{"id":"1","patient_id":"123","glucose_value":95.0}],
+                                [{"id":"2","patient_id":"789","glucose_value":120.0}]
+                              ]
+                            }
+                            """)
+                    .setHeader("Content-Type", "application/json"));
+
+            DataSearchCriteria first = new DataSearchCriteria(
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose"), null);
+            DataSearchCriteria second = new DataSearchCriteria(
+                    "789", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose"), null);
+
+            StepVerifier.create(adapter.getDataBatch(List.of(first, second)))
+                    .assertNext(result -> {
+                        assertThat(result).hasSize(2);
+                        assertThat(result.get(0)).hasSize(1);
+                        assertThat(result.get(0).get(0)).containsEntry("patient_id", "123");
+                        assertThat(result.get(1).get(0)).containsEntry("patient_id", "789");
                     })
                     .verifyComplete();
         }
