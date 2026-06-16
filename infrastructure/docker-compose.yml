@@ -503,9 +503,13 @@ services:
       - local
       - production
 
-  timescaledb-glucose-weight-linear-analytics:
+  tsdb-glucose-wl-analytics:
     <<: [*carp-base-config, *timescaledb-postgres-command]
     hostname: "gluconext-timescaledb-glucose-weight-linear-analytics-${PROFILE}"
+    networks:
+      carp:
+        aliases:
+          - timescaledb-glucose-weight-linear-analytics
     image: timescale/timescaledb:2.26.2-pg17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
@@ -585,7 +589,7 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      timescaledb-glucose-weight-linear-analytics:
+      tsdb-glucose-wl-analytics:
         condition: service_started
       rabbitmq:
         condition: service_healthy

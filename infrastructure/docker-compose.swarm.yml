@@ -78,7 +78,7 @@ services:
   timescaledb-glucose-mean-analytics:
     <<: *swarm-stateful
 
-  timescaledb-glucose-weight-linear-analytics:
+  tsdb-glucose-wl-analytics:
     <<: *swarm-stateful
 
   timescaledb-glucose-trend-analytics:
