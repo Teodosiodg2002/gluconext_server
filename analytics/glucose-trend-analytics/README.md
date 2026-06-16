@@ -4,7 +4,7 @@ Microservicio de analitica que **consume glucosa procesada**, obtiene ventana re
 
 ## Que hace
 
-1. Escucha RabbitMQ en `analytics_glucose_trend_queue` (routing key entrante `com.gluconext.glucose.processed`).
+1. Escucha RabbitMQ en `analytics_glucose_trend_queue` (routing key entrante `com.gluconext.glucose_rounded.processed`).
 2. Toma `study_id` y `patient_id` del mensaje y consulta al Data API Composer la ventana de las ultimas 30 minutos.
 3. Si hay al menos 2 mediciones, usa las 2 mas recientes y calcula la tendencia de `glucose_value` (big_up, big_down, up, down, stable).
 4. Persiste el analitico en PostgreSQL y publica evento en RabbitMQ.
@@ -43,7 +43,7 @@ Microservicio de analitica que **consume glucosa procesada**, obtiene ventana re
 | `RABBIT_PASSWORD` | Contrasena RabbitMQ |
 | `EXCHANGE_NAME` | Exchange topic (default: `gluconext.events`) |
 | `QUEUE_NAME` | Cola de consumo (default: `analytics_glucose_trend_queue`) |
-| `ROUTING_KEY_INCOMING` | Routing key de entrada (default: `com.gluconext.glucose.processed`) |
+| `ROUTING_KEY_INCOMING` | Routing key de entrada (default: `com.gluconext.glucose_rounded.processed`) |
 | `ROUTING_KEY_OUTGOING` | Routing key de salida (default: `com.gluconext.trend_analytics`) |
 
 ### Data API Composer

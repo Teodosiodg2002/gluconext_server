@@ -21,6 +21,9 @@ if [[ "${RABBIT_HOST}" == "rabbitmq" ]]; then
 fi
 NETWORK="${DOCKER_NETWORK:-carp-local}"
 K6_IMAGE="${K6_IMAGE:-grafana/k6:latest}"
+# UUIDs válidos para TimescaleDB; ver amqp/load_test_ids.py
+export LOAD_PATIENT_ID="${LOAD_PATIENT_ID:-7fb62d05-0467-5972-801b-3816bc798cd0}"
+export LOAD_STUDY_ID="${LOAD_STUDY_ID:-22222222-2222-4222-8222-222222222222}"
 
 usage() {
   cat <<'EOF'
@@ -40,6 +43,7 @@ Variables de entorno opcionales:
   DOCKER_NETWORK   red Docker (default: carp-local)
   RABBIT_HOST      host RabbitMQ (default: localhost)
   RATE, DURATION   para ingest (hammer: 100 msg/s, 480 s)
+  LOAD_PATIENT_ID, LOAD_STUDY_ID  UUIDs de prueba (ver amqp/load_test_ids.py)
 EOF
 }
 
@@ -59,8 +63,8 @@ run_k6() {
     -v "${ROOT}/k6:/scripts" \
     -e DATA_API_URL="${DATA_API_URL:-http://data-api-composer:6010}" \
     -e ANALYTICS_API_URL="${ANALYTICS_API_URL:-http://analytics-api-composer:6020}" \
-    -e LOAD_PATIENT_ID="${LOAD_PATIENT_ID:-load-patient-1}" \
-    -e LOAD_STUDY_ID="${LOAD_STUDY_ID:-load-study-1}" \
+    -e LOAD_PATIENT_ID="${LOAD_PATIENT_ID}" \
+    -e LOAD_STUDY_ID="${LOAD_STUDY_ID}" \
     "${K6_IMAGE}" run "/scripts/${script}"
 }
 

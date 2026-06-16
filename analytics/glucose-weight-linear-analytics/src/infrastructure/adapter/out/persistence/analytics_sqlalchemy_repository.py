@@ -54,36 +54,52 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
             ) from exc
 
     def save(self, record: AnalyticRecord) -> AnalyticRecord | None:
-        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        saved = self.save_batch([record])
+        return saved[0] if saved else None
 
+    def save_batch(self, records: list[AnalyticRecord]) -> list[AnalyticRecord]:
+        if not records:
+            return []
+
+        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        values_list = [
+            {
+                "study_id": record.study_id,
+                "patient_id": record.patient_id,
+                "predicted_value": record.predicted_value,
+                "predicted_at": record.predicted_at,
+                "created_at": current_date,
+                "updated_at": current_date,
+            }
+            for record in records
+        ]
         stmt = (
             insert(AnalyticEntity)
-            .values(
-                study_id=record.study_id,
-                patient_id=record.patient_id,
-                predicted_value=record.predicted_value,
-                predicted_at=record.predicted_at,
-                created_at=current_date,
-                updated_at=current_date,
-            )
+            .values(values_list)
             .on_conflict_do_nothing(constraint="uq_glucose_weight_linear_analytics")
+            .returning(
+                AnalyticEntity.id,
+                AnalyticEntity.study_id,
+                AnalyticEntity.patient_id,
+                AnalyticEntity.predicted_value,
+                AnalyticEntity.predicted_at,
+            )
         )
         try:
             with Session(get_engine()) as session:
-                new_id = session.execute(
-                    stmt.returning(AnalyticEntity.id)
-                ).scalar_one_or_none()
+                rows = session.execute(stmt).all()
                 session.commit()
-            if new_id is None:
-                return None
-            return AnalyticRecord(
-                id=new_id,
-                study_id=record.study_id,
-                patient_id=record.patient_id,
-                predicted_value=record.predicted_value,
-                predicted_at=record.predicted_at,
-            )
+            return [
+                AnalyticRecord(
+                    id=row.id,
+                    study_id=row.study_id,
+                    patient_id=row.patient_id,
+                    predicted_value=row.predicted_value,
+                    predicted_at=row.predicted_at,
+                )
+                for row in rows
+            ]
         except SQLAlchemyError as exc:
             raise AnalyticsStoreUnavailable(
-                "Error persisting weight-linear analytics record"
+                "Error persisting weight-linear analytics records batch"
             ) from exc

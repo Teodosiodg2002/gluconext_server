@@ -1,4 +1,6 @@
-from sqlalchemy import create_engine, desc
+import datetime
+
+from sqlalchemy import create_engine, desc, insert
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -33,16 +35,35 @@ def reset_engine_for_tests() -> None:
 
 class RecommendationSqlAlchemyRepository(IRecommendationRepository):
     def save(self, record: RecommendationRecord) -> RecommendationRecord | None:
+        saved = self.save_batch([record])
+        return saved[0] if saved else None
+
+    def save_batch(self, records: list[RecommendationRecord]) -> list[RecommendationRecord]:
+        if not records:
+            return []
+
+        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        values_list = [
+            {
+                "study_id": record.study_id,
+                "patient_id": record.patient_id,
+                "analytic_id": record.analytic_id,
+                "predicted_value": record.predicted_value,
+                "recommendation_text": record.recommendation_text,
+                "created_at": current_date,
+                "updated_at": current_date,
+            }
+            for record in records
+        ]
+        stmt = insert(RecommendationEntity).values(values_list)
         try:
             with Session(get_engine()) as session:
-                entity = RecommendationEntityMapper().to_entity(record)
-                session.add(entity)
+                session.execute(stmt)
                 session.commit()
-                session.refresh(entity)
-                return RecommendationEntityMapper().to_model(entity)
+            return records
         except SQLAlchemyError as exc:
             raise RecommendationStoreUnavailable(
-                "Error persisting recommendation"
+                "Error persisting recommendation batch"
             ) from exc
 
     def find_latest(self, criteria: Criteria) -> RecommendationRecord | None:

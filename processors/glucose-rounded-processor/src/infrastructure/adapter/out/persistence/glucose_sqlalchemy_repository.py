@@ -69,42 +69,69 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             ) from exc
 
     def save(self, record: GlucoseRecord) -> GlucoseRecord | None:
+        saved = self.save_batch([record])
+        return saved[0] if saved else None
+
+    def save_batch(self, records: list[GlucoseRecord]) -> list[GlucoseRecord]:
+        if not records:
+            return []
+
         current_date = datetime.datetime.now(datetime.timezone.utc).replace(
             tzinfo=None
         )
+        values_list = [
+            {
+                "patient_id": record.patient_id,
+                "study_id": record.study_id,
+                "glucose_value": record.glucose_value,
+                "measured_at": record.measured_at,
+                "measured_at_rounded": record.measured_at_rounded,
+                "created_at": current_date,
+                "updated_at": current_date,
+            }
+            for record in records
+        ]
         stmt = (
             insert(ProcessedGlucoseRoundedEntity)
-            .values(
-                patient_id=record.patient_id,
-                study_id=record.study_id,
-                glucose_value=record.glucose_value,
-                measured_at=record.measured_at,
-                measured_at_rounded=record.measured_at_rounded,
-                created_at=current_date,
-                updated_at=current_date,
-            )
+            .values(values_list)
             .on_conflict_do_nothing(
                 constraint="uq_processed_glucose_patient_study_rounded"
+            )
+            .returning(
+                ProcessedGlucoseRoundedEntity.id,
+                ProcessedGlucoseRoundedEntity.patient_id,
+                ProcessedGlucoseRoundedEntity.study_id,
+                ProcessedGlucoseRoundedEntity.glucose_value,
+                ProcessedGlucoseRoundedEntity.measured_at,
+                ProcessedGlucoseRoundedEntity.measured_at_rounded,
             )
         )
         try:
             with Session(get_engine()) as session:
-                new_id = session.execute(
-                    stmt.returning(ProcessedGlucoseRoundedEntity.id)
-                ).scalar_one_or_none()
+                rows = session.execute(stmt).all()
                 session.commit()
-            if new_id is None:
-                return None
-            return GlucoseRecord(
-                id=new_id,
-                patient_id=record.patient_id,
-                study_id=record.study_id,
-                glucose_value=record.glucose_value,
-                unit=record.unit,
-                measured_at=record.measured_at,
-                measured_at_rounded=record.measured_at_rounded,
-            )
+
+            record_by_key = {
+                (r.patient_id, r.study_id, r.measured_at_rounded): r
+                for r in records
+            }
+            saved: list[GlucoseRecord] = []
+            for row in rows:
+                key = (row.patient_id, row.study_id, row.measured_at_rounded)
+                original = record_by_key[key]
+                saved.append(
+                    GlucoseRecord(
+                        id=row.id,
+                        patient_id=row.patient_id,
+                        study_id=row.study_id,
+                        glucose_value=row.glucose_value,
+                        unit=original.unit,
+                        measured_at=row.measured_at,
+                        measured_at_rounded=row.measured_at_rounded,
+                    )
+                )
+            return saved
         except SQLAlchemyError as exc:
             raise GlucoseRoundedStoreUnavailable(
-                "Error persisting rounded glucose record"
+                "Error persisting rounded glucose records batch"
             ) from exc

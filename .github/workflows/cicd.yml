@@ -216,6 +216,9 @@ jobs:
         run: |
           docker compose -f infrastructure/docker-compose.yml \
             --env-file infrastructure/.env.example config >/dev/null
+          docker compose -f infrastructure/docker-compose.yml \
+            -f infrastructure/docker-compose.swarm.yml \
+            --env-file infrastructure/.env.example config >/dev/null
           echo "docker compose config: OK"
 
   # --- CD: solo tras CI verde en push a main (merge de PR o push directo a main) ---
@@ -254,5 +257,5 @@ jobs:
             git pull --ff-only origin main &&
             cd infrastructure &&
             set -a && source .env && set +a &&
-            docker compose --profile "${PROFILE:-production}" --env-file .env -p "gluconext-${PROFILE:-production}" up -d --build --remove-orphans &&
+            ./deployment.sh -s &&
             echo "Deployment of branch ${{ github.ref }}: OK"

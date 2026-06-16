@@ -6,8 +6,9 @@ Orquestación del ecosistema GlucoNext/CARP del monorepo: servicios Spring, Pyth
 
 ```
 infrastructure/
-├── docker-compose.yml   # Servicios y perfiles Compose
-├── deployment.sh        # Crea red/volúmenes, opcional -r, y hace `docker compose up`
+├── docker-compose.yml        # Servicios y perfiles Compose
+├── docker-compose.swarm.yml  # Overlay Swarm: réplicas, placement, rolling updates
+├── deployment.sh             # Compose clásico o Swarm (-s)
 ├── .env                  # Variables (no commitear; copiar desde .env.example)
 ├── .env.example          # Plantilla de variables
 ├── deployment/           # init SQL, RabbitMQ, Keycloak import, Prometheus/Grafana
@@ -24,12 +25,38 @@ infrastructure/
 
 ## Puesta en marcha
 
+### Modo Compose (desarrollo local)
+
 ```bash
 cd infrastructure
 cp .env.example .env
 # Editar .env: KC_URL, credenciales, host/puertos según tu máquina
 ./deployment.sh
 ```
+
+### Modo Swarm (réplicas y alta disponibilidad)
+
+Swarm permite escalar servicios sin estado (BFFs, compositores, webapps, procesadores RabbitMQ, etc.) con varias réplicas. Las bases de datos, RabbitMQ y Keycloak permanecen en **1 réplica**.
+
+```bash
+cd infrastructure
+cp .env.example .env
+# Ajustar *_REPLICAS en .env (ver .env.example)
+./deployment.sh -s          # inicializa Swarm si hace falta y despliega el stack
+./deployment.sh -rs         # elimina el stack, reconstruye imágenes y vuelve a desplegar
+```
+
+Comandos útiles:
+
+```bash
+docker stack services gluconext-${PROFILE}
+docker service scale gluconext-${PROFILE}_doctor-web-app-bff=3
+docker service logs -f gluconext-${PROFILE}_doctor-web-app-bff
+```
+
+**Migración desde Compose clásico:** si ya tenías la red `carp-${PROFILE}` como `bridge`, elimínala y deja que `deployment.sh -s` cree una red `overlay` attachable (los volúmenes nombrados se conservan).
+
+**Varios nodos:** las imágenes deben existir en cada nodo (registry privado o `docker save`/`load`). El volumen bind de `carp-ws` (`/data/carp/storage/`) exige almacenamiento compartido o `CAWS_REPLICAS=1`.
 
 Reconstruir imágenes y levantar de cero (también elimina contenedores/imágenes listados en el script si usas `-r`):
 

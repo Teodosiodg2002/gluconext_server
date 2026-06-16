@@ -25,24 +25,38 @@ class RecommendationService:
     def __init__(self, recommendation_repository: IRecommendationRepository):
         self.recommendation_repository = recommendation_repository
 
-    def process_analytic(self, message: RecommendationMessageDto):
-        if not message.study_id or not message.patient_id:
-            raise ValueError("Missing study_id or patient_id in message")
+    def process_analytic(self, message: RecommendationMessageDto) -> None:
+        self.process_analytics_batch([message])
 
-        if message.predicted_value > THRESHOLD_LOW and message.predicted_value < THRESHOLD_HIGH:
-           return
+    def process_analytics_batch(self, messages: list[RecommendationMessageDto]) -> None:
+        if not messages:
+            return
 
-        recommendation_text = _recommendation_from_value(message.predicted_value)
+        records: list[RecommendationRecord] = []
+        for message in messages:
+            if not message.study_id or not message.patient_id:
+                raise ValueError("Missing study_id or patient_id in message")
 
-        record = RecommendationRecord(
-            study_id=_to_uuid(message.study_id),
-            patient_id=_to_uuid(message.patient_id),
-            analytic_id=_to_uuid(message.analytic_id),
-            predicted_value=message.predicted_value,
-            recommendation_text=recommendation_text,
-        )
-        
-        self.recommendation_repository.save(record)
+            if (
+                message.predicted_value > THRESHOLD_LOW
+                and message.predicted_value < THRESHOLD_HIGH
+            ):
+                continue
+
+            records.append(
+                RecommendationRecord(
+                    study_id=_to_uuid(message.study_id),
+                    patient_id=_to_uuid(message.patient_id),
+                    analytic_id=_to_uuid(message.analytic_id),
+                    predicted_value=message.predicted_value,
+                    recommendation_text=_recommendation_from_value(
+                        message.predicted_value
+                    ),
+                )
+            )
+
+        if records:
+            self.recommendation_repository.save_batch(records)
 
     def get_latest_recommendation(self, criteria: Criteria) -> RecommendationRecord | None:
         return self.recommendation_repository.find_latest(criteria)

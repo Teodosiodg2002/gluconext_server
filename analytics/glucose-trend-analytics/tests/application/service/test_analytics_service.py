@@ -64,7 +64,7 @@ def test_predict_value_returns_none_when_less_than_2_records():
 
     # Assert
     assert result is None
-    mock_analytics_repo.save.assert_not_called()
+    mock_analytics_repo.save_batch.assert_not_called()
     mock_publisher.publish.assert_not_called()
 
 
@@ -88,7 +88,7 @@ def test_predict_value_saves_and_publishes_stable_trend():
         "stable",
         id=UUID("550e8400-e29b-41d4-a716-446655440003"),
     )
-    mock_analytics_repo.save.return_value = saved_record
+    mock_analytics_repo.save_batch.return_value = [saved_record]
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
     msg = ProcessedGlucoseMessageDto(study_id="456", patient_id="123")
@@ -98,7 +98,9 @@ def test_predict_value_saves_and_publishes_stable_trend():
     # Assert
     assert result == saved_record
     assert result.trend == "stable"
-    mock_analytics_repo.save.assert_called_once()
+    mock_analytics_repo.save_batch.assert_called_once()
+    saved = mock_analytics_repo.save_batch.call_args[0][0][0]
+    assert saved.trend == "stable"
     mock_publisher.publish.assert_called_once_with(saved_record)
 
 
@@ -116,7 +118,7 @@ def test_predict_value_does_not_publish_when_save_returns_none():
         ],
     )
     mock_data_source.search_data.return_value = data
-    mock_analytics_repo.save.return_value = None
+    mock_analytics_repo.save_batch.return_value = []
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
     msg = ProcessedGlucoseMessageDto(study_id="456", patient_id="123")
@@ -126,6 +128,48 @@ def test_predict_value_does_not_publish_when_save_returns_none():
     # Assert
     assert result is None
     mock_publisher.publish.assert_not_called()
+
+
+def test_predict_values_batch_skips_insufficient_data_and_publishes_saved():
+    # Arrange
+    mock_data_source = Mock()
+    mock_analytics_repo = Mock()
+    mock_publisher = Mock()
+    t0 = datetime(2025, 1, 1, 12, 0, 0)
+    t1 = datetime(2025, 1, 1, 12, 30, 0)
+    insufficient = DataSearchResponse(
+        data=[GlucoseRecord(glucose_value=100.0, measured_at=t0)],
+    )
+    sufficient = DataSearchResponse(
+        data=[
+            GlucoseRecord(glucose_value=100.0, measured_at=t0),
+            GlucoseRecord(glucose_value=102.0, measured_at=t1),
+        ],
+    )
+    mock_data_source.search_data.side_effect = [insufficient, sufficient]
+    saved_record = AnalyticRecord(
+        "456",
+        "123",
+        "stable",
+        id=UUID("550e8400-e29b-41d4-a716-446655440003"),
+    )
+    mock_analytics_repo.save_batch.return_value = [saved_record]
+
+    service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
+    messages = [
+        ProcessedGlucoseMessageDto(study_id="456", patient_id="123"),
+        ProcessedGlucoseMessageDto(study_id="789", patient_id="456"),
+    ]
+    # Act
+    result = service.predict_values_batch(messages)
+
+    # Assert
+    assert result == [saved_record]
+    mock_analytics_repo.save_batch.assert_called_once()
+    saved_records = mock_analytics_repo.save_batch.call_args[0][0]
+    assert len(saved_records) == 1
+    assert saved_records[0].trend == "stable"
+    mock_publisher.publish.assert_called_once_with(saved_record)
 
 
 def test_save_analytic():

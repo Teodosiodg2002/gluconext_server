@@ -27,8 +27,9 @@ def test_execute_saves_and_publishes_via_service():
     usecase.execute(message)
 
     # Assert
-    mock_service.save_glucose_data.assert_called_once()
-    saved = mock_service.save_glucose_data.call_args[0][0]
-    assert saved.patient_id == "123"
-    assert saved.study_id == "456"
-    assert saved.glucose_value == 120.5
+    mock_service.save_glucose_data_batch.assert_called_once()
+    saved = mock_service.save_glucose_data_batch.call_args[0][0]
+    assert len(saved) == 1
+    assert saved[0].patient_id == "123"
+    assert saved[0].study_id == "456"
+    assert saved[0].glucose_value == 120.5

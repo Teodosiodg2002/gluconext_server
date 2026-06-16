@@ -1,0 +1,186 @@
+# Overlay para Docker Swarm: réplicas, placement y rolling updates.
+# Uso: ./deployment.sh --swarm  (o -rs para reconstruir)
+# Las variables *_REPLICAS se resuelven al generar el stack con `docker compose config`.
+
+x-swarm-stateful: &swarm-stateful
+  deploy:
+    replicas: 1
+    restart_policy:
+      condition: any
+      delay: 5s
+    placement:
+      constraints:
+        - node.role == manager
+
+x-swarm-update: &swarm-update
+  update_config:
+    parallelism: 1
+    delay: 10s
+    failure_action: rollback
+    order: start-first
+  rollback_config:
+    parallelism: 1
+    delay: 5s
+
+services:
+  ################################
+  # Stateful (siempre 1 réplica) #
+  ################################
+  rabbitmq:
+    <<: *swarm-stateful
+
+  carp-postgres:
+    <<: *swarm-stateful
+
+  keycloak-dev:
+    <<: *swarm-stateful
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          memory: 1024M
+
+  keycloak-prod:
+    <<: *swarm-stateful
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          memory: 3072M
+
+  mailhog:
+    <<: *swarm-stateful
+
+  mirroring-postgres:
+    <<: *swarm-stateful
+
+  carp-mirroring:
+    <<: *swarm-stateful
+
+  timescaledb-glucose:
+    <<: *swarm-stateful
+
+  timescaledb-glucose-rounded:
+    <<: *swarm-stateful
+
+  timescaledb-step:
+    <<: *swarm-stateful
+
+  patient-doctor-postgres:
+    <<: *swarm-stateful
+
+  timescaledb-glucose-mean-analytics:
+    <<: *swarm-stateful
+
+  timescaledb-glucose-weight-linear-analytics:
+    <<: *swarm-stateful
+
+  timescaledb-glucose-trend-analytics:
+    <<: *swarm-stateful
+
+  recommendation-postgres:
+    <<: *swarm-stateful
+
+  prometheus:
+    <<: *swarm-stateful
+
+  grafana:
+    <<: *swarm-stateful
+
+  node-exporter:
+    deploy:
+      mode: global
+      restart_policy:
+        condition: any
+
+  ################################
+  # Escalables (réplicas en .env) #
+  ################################
+  carp-ws:
+    deploy:
+      replicas: ${CAWS_REPLICAS:-1}
+      <<: *swarm-update
+      placement:
+        constraints:
+          - node.role == manager
+      update_config:
+        parallelism: 1
+        delay: 15s
+        failure_action: rollback
+        order: start-first
+
+  glucose-processor:
+    deploy:
+      replicas: ${GLUCOSE_PROCESSOR_REPLICAS:-1}
+      <<: *swarm-update
+
+  glucose-rounded-processor:
+    deploy:
+      replicas: ${GLUCOSE_ROUNDED_PROCESSOR_REPLICAS:-1}
+      <<: *swarm-update
+
+  step-processor:
+    deploy:
+      replicas: ${STEP_PROCESSOR_REPLICAS:-1}
+      <<: *swarm-update
+
+  data-api-composer:
+    deploy:
+      replicas: ${DATA_API_COMPOSER_REPLICAS:-2}
+      <<: *swarm-update
+
+  doctor-web-app-bff:
+    deploy:
+      replicas: ${DOCTOR_BFF_REPLICAS:-2}
+      <<: *swarm-update
+
+  patient-mobile-app-bff:
+    deploy:
+      replicas: ${PATIENT_BFF_REPLICAS:-2}
+      <<: *swarm-update
+
+  patient-doctor:
+    deploy:
+      replicas: ${PATIENT_DOCTOR_REPLICAS:-2}
+      <<: *swarm-update
+
+  glucose-mean-analytics:
+    deploy:
+      replicas: ${GLUCOSE_MEAN_ANALYTICS_REPLICAS:-1}
+      <<: *swarm-update
+
+  glucose-weight-linear-analytics:
+    deploy:
+      replicas: ${GLUCOSE_WEIGHT_LINEAR_ANALYTICS_REPLICAS:-1}
+      <<: *swarm-update
+
+  glucose-trend-analytics:
+    deploy:
+      replicas: ${GLUCOSE_TREND_ANALYTICS_REPLICAS:-1}
+      <<: *swarm-update
+
+  analytics-api-composer:
+    deploy:
+      replicas: ${ANALYTICS_API_COMPOSER_REPLICAS:-2}
+      <<: *swarm-update
+
+  recommendation:
+    deploy:
+      replicas: ${RECOMMENDATION_REPLICAS:-1}
+      <<: *swarm-update
+
+  gluconext-webapp:
+    deploy:
+      replicas: ${WEBAPP_REPLICAS:-2}
+      <<: *swarm-update
+
+  carp-portal:
+    deploy:
+      replicas: ${PORTAL_REPLICAS:-1}
+      <<: *swarm-update

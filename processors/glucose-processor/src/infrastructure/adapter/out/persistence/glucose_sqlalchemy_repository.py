@@ -69,25 +69,36 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
             ) from exc
 
     def save(self, record: GlucoseRecord) -> GlucoseRecord | None:
+        saved = self.save_batch([record])
+        return saved[0] if saved else None
+
+    def save_batch(self, records: list[GlucoseRecord]) -> list[GlucoseRecord]:
+        if not records:
+            return []
+
         current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        values_list = [
+            {
+                "patient_id": record.patient_id,
+                "study_id": record.study_id,
+                "glucose_value": record.glucose_value,
+                "measured_at": record.measured_at,
+                "created_at": current_date,
+                "updated_at": current_date,
+            }
+            for record in records
+        ]
         stmt = (
             insert(ProcessedGlucoseEntity)
-            .values(
-                patient_id=record.patient_id,
-                study_id=record.study_id,
-                glucose_value=record.glucose_value,
-                measured_at=record.measured_at,
-                created_at=current_date,
-                updated_at=current_date,            
-            )
+            .values(values_list)
             .on_conflict_do_nothing(constraint="uq_processed_glucose_natural")
         )
         try:
             with Session(get_engine()) as session:
                 session.execute(stmt)
                 session.commit()
-                return record
+            return records
         except SQLAlchemyError as exc:
             raise GlucoseStoreUnavailable(
-                "Error persisting processed glucose record"
+                "Error persisting processed glucose records batch"
             ) from exc

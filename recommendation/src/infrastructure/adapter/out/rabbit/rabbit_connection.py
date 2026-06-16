@@ -4,6 +4,7 @@ import pika
 
 from domain.exceptions.messaging_unavailable import MessagingUnavailable
 from infrastructure.adapter.out.config.rabbitmq_config import RabbitMQConfig
+from infrastructure.scheduler.batch_consumer_config import BatchConsumerConfig
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ def connect_recommendation_consumer(
             queue=config.queue_name,
             routing_key=config.routing_key_incoming,
         )
-        channel.basic_qos(prefetch_count=1)
+        channel.basic_qos(prefetch_count=BatchConsumerConfig().prefetch_count)
         logger.info(
             "rabbitmq consumer connected host=%s queue=%s routing_key=%s",
             config.rabbit_host,

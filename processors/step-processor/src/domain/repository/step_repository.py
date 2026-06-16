@@ -11,5 +11,9 @@ class IStepRepository(ABC):
         pass  # pragma: no cover
 
     @abstractmethod
-    def save(self, record: StepRecord):
+    def save(self, record: StepRecord) -> StepRecord | None:
+        pass  # pragma: no cover
+
+    @abstractmethod
+    def save_batch(self, records: list[StepRecord]) -> list[StepRecord]:
         pass  # pragma: no cover

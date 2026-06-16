@@ -10,6 +10,10 @@ class IRecommendationRepository(ABC):
         pass  # pragma: no cover
 
     @abstractmethod
+    def save_batch(self, records: list[RecommendationRecord]) -> list[RecommendationRecord]:
+        pass  # pragma: no cover
+
+    @abstractmethod
     def find_latest(self, criteria: Criteria) -> RecommendationRecord | None:
         pass  # pragma: no cover
 

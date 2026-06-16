@@ -31,7 +31,7 @@ class DataSourceHttpRepository(IDataSourceRepository):
             study_id=study_id,
             start_date=start_date,
             end_date=end_date,
-            data_types=["glucose"]
+            data_types=["glucose_rounded"]
         )
         try:
             response = self._get_client().post(

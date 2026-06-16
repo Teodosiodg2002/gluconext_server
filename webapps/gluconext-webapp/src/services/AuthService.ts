@@ -18,7 +18,9 @@ export async function initAuth(config: AuthConfig): Promise<boolean> {
     keycloak = new Keycloak(config);
     const authenticated = await keycloak.init({
       onLoad: 'check-sso',
-      pkceMethod: 'S256',
+      // PKCE (S256) requiere Web Crypto → solo en contexto seguro (HTTPS o localhost).
+      // En http://192.168.x.x hay que desactivarlo; lo recomendable en local es usar localhost.
+      pkceMethod: globalThis.isSecureContext ? 'S256' : false,
     });
     if (authenticated) {
       setupTokenRefresh();
