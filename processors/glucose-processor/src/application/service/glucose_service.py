@@ -16,7 +16,12 @@ class GlucoseService:
         return records
 
     def save_glucose_data(self, record: GlucoseRecord):
-        saved = self.repository.save(record)
-        if saved is not None:
-            self.event_publisher.publish(saved)
+        self.save_glucose_data_batch([record])
         return record
+
+    def save_glucose_data_batch(self, records: list[GlucoseRecord]) -> None:
+        if not records:
+            return
+        saved_records = self.repository.save_batch(records)
+        for saved in saved_records:
+            self.event_publisher.publish(saved)

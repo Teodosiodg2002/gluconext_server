@@ -13,13 +13,17 @@ class DataSearchRequest(BaseModel):
         default_factory=lambda: ["glucose_rounded"],
         alias="dataTypes",
     )
+    limit: int | None = Field(default=8, alias="limit")
     model_config = ConfigDict(populate_by_name=True)
 
     def to_api_payload(self) -> dict:
-        return {
+        payload = {
             "patientId": self.patient_id,
             "studyId": self.study_id,
             "startDate": self.start_date.isoformat(),
             "endDate": self.end_date.isoformat(),
             "dataTypes": self.data_types,
         }
+        if self.limit is not None:
+            payload["limit"] = self.limit
+        return payload

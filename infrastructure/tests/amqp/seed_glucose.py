@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import uuid
 
 import pika
+
+from load_test_ids import DEFAULT_LOAD_PATIENT_ID, DEFAULT_LOAD_STUDY_ID
 
 
 def publish_messages(
@@ -57,8 +60,14 @@ def main() -> None:
     parser.add_argument("--user", default="admin")
     parser.add_argument("--password", default="admin")
     parser.add_argument("--count", type=int, default=20)
-    parser.add_argument("--patient-id", default="load-patient-1")
-    parser.add_argument("--study-id", default="load-study-1")
+    parser.add_argument(
+        "--patient-id",
+        default=os.environ.get("LOAD_PATIENT_ID", DEFAULT_LOAD_PATIENT_ID),
+    )
+    parser.add_argument(
+        "--study-id",
+        default=os.environ.get("LOAD_STUDY_ID", DEFAULT_LOAD_STUDY_ID),
+    )
     parser.add_argument("--base-value", type=float, default=120.0)
     args = parser.parse_args()
 

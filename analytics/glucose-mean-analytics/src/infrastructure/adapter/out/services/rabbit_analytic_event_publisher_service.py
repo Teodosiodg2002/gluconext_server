@@ -31,8 +31,8 @@ class RabbitAnalyticEventPublisherService(IAnalyticEventPublisherService):
                 "analytic_id": (
                     str(analytic_record.id) if analytic_record.id is not None else None
                 ),
-                "study_id": analytic_record.study_id,
-                "patient_id": analytic_record.patient_id,
+                "study_id": str(analytic_record.study_id),
+                "patient_id": str(analytic_record.patient_id),
                 "predicted_value": analytic_record.predicted_value,
                 "predicted_at": (
                     analytic_record.predicted_at.isoformat()

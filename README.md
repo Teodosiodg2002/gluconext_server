@@ -50,15 +50,15 @@ Dispositivos (wearables / smartphones)
      ┌───┘  AMQP (.processed)             AMQP (.processed)
      │
      │  glucose_rounded.processed
-     ▼                                  glucose.processed
-┌──────────────────────┐                     │
-│glucose-rounded-proc. │                     │
-│  └► TimescaleDB      │                     │
-└────────┬─────────────┘                     │
-         │                                   │
-         │ AMQP (.processed)                 │
-    ┌────┴────────────┐                      │
-    ▼                 ▼                      ▼
+     ▼
+┌──────────────────────┐
+│glucose-rounded-proc. │
+│  └► TimescaleDB      │
+└────────┬─────────────┘
+         │
+         │ AMQP (.processed)
+    ┌────┴────────────────────────┐
+    ▼                 ▼           ▼
 ┌────────────┐  ┌──────────────┐    ┌──────────────┐
 │glucose-mean│  │glucose-weight│    │glucose-trend │
 │ analytics  │  │ linear-anal. │    │ analytics    │
@@ -139,7 +139,7 @@ Dispositivos (wearables / smartphones)
 | Bases de datos | PostgreSQL 17 (CARP, patient-doctor, recommendation), TimescaleDB (procesadores y analíticas) |
 | Autenticación | Keycloak 25, OAuth2 / OIDC |
 | Monitorización | Prometheus, Grafana, Node Exporter |
-| Infraestructura | Docker Compose v2 |
+| Infraestructura | Docker Compose v2 / Swarm (réplicas en producción) |
 | CI/CD | GitHub Actions → deploy SSH a producción |
 
 ## Estructura del repositorio
@@ -199,7 +199,7 @@ cp .env.example .env
 ./deployment.sh
 ```
 
-El script crea la red Docker, los volúmenes necesarios y levanta todos los servicios con `docker compose up`.
+El script crea la red Docker, los volúmenes necesarios y levanta todos los servicios con `docker compose up` (desarrollo) o `docker stack deploy` con `./deployment.sh -s` (producción con réplicas).
 
 Para reconstruir desde cero:
 

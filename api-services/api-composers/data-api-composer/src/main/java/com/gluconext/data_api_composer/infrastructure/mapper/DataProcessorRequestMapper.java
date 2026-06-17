@@ -9,7 +9,8 @@ public class DataProcessorRequestMapper {
             criteria.patientId(),
             criteria.studyId(),
             criteria.startDate(),
-            criteria.endDate()
+            criteria.endDate(),
+            criteria.limit()
         );
     }
 }

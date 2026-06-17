@@ -87,3 +87,52 @@ def test_post_data_returns_empty_list_when_not_found(api_client, mock_repo):
     # Assert
     assert response.status_code == 200
     assert response.json() == []
+
+
+def test_post_data_batch_returns_results_in_order(api_client, mock_repo):
+    # Arrange
+    mock_repo.fetch.side_effect = [
+        [
+            GlucoseRecord(
+                patient_id="123",
+                study_id="456",
+                glucose_value=100.0,
+                unit="mg/dL",
+                measured_at=datetime(2025, 3, 14, 10, 0, 0),
+                id=_GID,
+            ),
+        ],
+        [],
+    ]
+    start = datetime(2025, 1, 1, 0, 0, 0).isoformat()
+    end = datetime(2025, 3, 14, 23, 59, 59).isoformat()
+
+    # Act
+    response = api_client.post(
+        "/api/data/batch",
+        json={
+            "queries": [
+                {
+                    "patientId": "123",
+                    "studyId": "456",
+                    "startDate": start,
+                    "endDate": end,
+                },
+                {
+                    "patientId": "789",
+                    "studyId": "456",
+                    "startDate": start,
+                    "endDate": end,
+                },
+            ]
+        },
+    )
+
+    # Assert
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["results"]) == 2
+    assert len(data["results"][0]) == 1
+    assert data["results"][0][0]["patient_id"] == "123"
+    assert data["results"][1] == []
+    assert mock_repo.fetch.call_count == 2

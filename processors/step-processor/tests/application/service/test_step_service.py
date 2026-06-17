@@ -40,7 +40,7 @@ def test_save_step_data():
         unit="count",
         measured_at=datetime.now(),
     )
-    mock_repo.save.return_value = record
+    mock_repo.save_batch.return_value = [record]
     mock_pub = Mock()
 
     service = StepService(mock_repo, mock_pub)
@@ -49,5 +49,5 @@ def test_save_step_data():
 
     # Assert
     assert result == record
-    mock_repo.save.assert_called_once_with(record)
+    mock_repo.save_batch.assert_called_once_with([record])
     mock_pub.publish.assert_called_once_with(record)

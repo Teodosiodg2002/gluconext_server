@@ -36,8 +36,8 @@ def test_post_analytics_returns_empty_when_table_is_empty(api_client):
         json={
             "patientId": "patient-1",
             "studyId": "study-1",
-            "startDate": "2025-01-01T00:00:00",
-            "endDate": "2025-12-31T23:59:59",
+            "startDate": "2020-01-01T00:00:00",
+            "endDate": "2030-12-31T23:59:59",
         },
     )
 
@@ -64,8 +64,8 @@ def test_post_analytics_returns_rows_persisted_in_postgres(api_client):
         json={
             "patientId": "patient-1",
             "studyId": "study-1",
-            "startDate": "2025-03-01T00:00:00",
-            "endDate": "2025-03-31T23:59:59",
+            "startDate": "2020-01-01T00:00:00",
+            "endDate": "2030-12-31T23:59:59",
         },
     )
 

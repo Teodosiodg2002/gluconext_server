@@ -32,14 +32,14 @@ def test_save_glucose_data_redondea_guarda_y_publica_si_guardado():
         "p1", "s1", 120.5, "mg/dL", record.measured_at,
         measured_at_rounded=datetime(2025, 3, 14, 10, 0, 0),
     )
-    mock_repo.save.return_value = saved_record
+    mock_repo.save_batch.return_value = [saved_record]
 
     service = GlucoseService(mock_repo, mock_processed)
     # Act
     result = service.save_glucose_data(record)
 
     # Assert
-    mock_repo.save.assert_called_once()
+    mock_repo.save_batch.assert_called_once()
     mock_processed.publish.assert_called_once_with(saved_record)
     assert result.measured_at_rounded is not None
 
@@ -49,7 +49,7 @@ def test_save_glucose_data_does_not_publish_when_save_returns_none():
     mock_repo = Mock()
     mock_processed = Mock()
     record = GlucoseRecord("123", "456", 120.5, "mg/dL", datetime.now())
-    mock_repo.save.return_value = None
+    mock_repo.save_batch.return_value = []
 
     service = GlucoseService(mock_repo, mock_processed)
     # Act

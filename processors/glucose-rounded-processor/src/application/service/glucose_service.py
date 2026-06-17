@@ -24,14 +24,16 @@ class GlucoseService:
         return records
 
     def save_glucose_data(self, record: GlucoseRecord):
-        record = self.round_glucose_data(record)
-        saved = self.repository.save(record)
+        self.save_glucose_data_batch([record])
+        return self.round_glucose_data(record)
 
-        if saved is not None:
-            print(f"Publishing saved record: {saved.to_dict()}")
+    def save_glucose_data_batch(self, records: list[GlucoseRecord]) -> None:
+        if not records:
+            return
+        rounded_records = [self.round_glucose_data(record) for record in records]
+        saved_records = self.repository.save_batch(rounded_records)
+        for saved in saved_records:
             self.event_publisher.publish(saved)
-
-        return record
 
     def round_glucose_data(self, record: GlucoseRecord) -> GlucoseRecord:
         total_seconds = (

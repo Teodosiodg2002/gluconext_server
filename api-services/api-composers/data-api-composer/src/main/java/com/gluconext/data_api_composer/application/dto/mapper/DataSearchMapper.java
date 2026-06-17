@@ -10,7 +10,8 @@ public class DataSearchMapper {
             request.studyId(),
             request.startDate(),
             request.endDate(),
-            request.dataTypes()
+            request.dataTypes(),
+            request.limit()
         );
     }
 }

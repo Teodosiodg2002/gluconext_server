@@ -40,7 +40,7 @@ class DataProcessorAdapterIT extends AbstractDataApiIntegrationTest {
 				"123", "456",
 				LocalDateTime.parse("2025-01-01T00:00:00"),
 				LocalDateTime.parse("2025-01-31T23:59:59"),
-				List.of("glucose"));
+				List.of("glucose"), null);
 
 		// Act & Assert
 		StepVerifier.create(adapter.getData(criteria))

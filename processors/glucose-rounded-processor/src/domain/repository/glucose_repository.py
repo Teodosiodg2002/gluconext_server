@@ -13,4 +13,7 @@ class IGlucoseRepository(ABC):
     @abstractmethod
     def save(self, record: GlucoseRecord) -> GlucoseRecord | None:
         pass  # pragma: no cover
-    
+
+    @abstractmethod
+    def save_batch(self, records: list[GlucoseRecord]) -> list[GlucoseRecord]:
+        pass  # pragma: no cover

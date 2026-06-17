@@ -14,7 +14,12 @@ class StepService:
         return self.repository.fetch(criteria)
 
     def save_step_data(self, record: StepRecord):
-        saved = self.repository.save(record)
-        if saved is not None:
-            self.event_publisher.publish(saved)
+        self.save_step_data_batch([record])
         return record
+
+    def save_step_data_batch(self, records: list[StepRecord]) -> None:
+        if not records:
+            return
+        saved_records = self.repository.save_batch(records)
+        for saved in saved_records:
+            self.event_publisher.publish(saved)
