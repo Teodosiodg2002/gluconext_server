@@ -24,7 +24,8 @@ class DataSearchMapperTest {
 			"456",
 			start,
 			end,
-			List.of("glucose")
+			List.of("glucose"),
+			null
 		);
 
 		// Act
@@ -49,7 +50,8 @@ class DataSearchMapperTest {
 			"456",
 			start,
 			end,
-			List.of("glucose")
+			List.of("glucose"),
+			null
 		);
 
 		// Act

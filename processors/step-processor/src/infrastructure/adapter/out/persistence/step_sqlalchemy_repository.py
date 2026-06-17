@@ -59,26 +59,37 @@ class StepSqlAlchemyRepository(IStepRepository):
             ) from exc
 
     def save(self, record: StepRecord) -> StepRecord | None:
+        saved = self.save_batch([record])
+        return saved[0] if saved else None
+
+    def save_batch(self, records: list[StepRecord]) -> list[StepRecord]:
+        if not records:
+            return []
+
         current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        values_list = [
+            {
+                "patient_id": record.patient_id,
+                "study_id": record.study_id,
+                "step_count": record.step_count,
+                "measured_at": record.measured_at,
+                "created_at": current_date,
+                "updated_at": current_date,
+            }
+            for record in records
+        ]
         stmt = (
             insert(ProcessedStepEntity)
-            .values(
-                patient_id=record.patient_id,
-                study_id=record.study_id,
-                step_count=record.step_count,
-                measured_at=record.measured_at,
-                created_at=current_date,
-                updated_at=current_date,
-            )
+            .values(values_list)
             .on_conflict_do_nothing(constraint="uq_processed_step_natural")
         )
         try:
             with Session(get_engine()) as session:
                 session.execute(stmt)
                 session.commit()
-                return record
+            return records
         except SQLAlchemyError as exc:
-            logger.error("Error persisting processed step record: %s", exc)
+            logger.error("Error persisting processed step records batch: %s", exc)
             raise StepStoreUnavailable(
-                "Error persisting processed step record"
+                "Error persisting processed step records batch"
             ) from exc

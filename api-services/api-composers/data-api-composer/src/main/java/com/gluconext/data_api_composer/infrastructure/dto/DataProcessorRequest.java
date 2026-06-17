@@ -6,7 +6,8 @@ public record DataProcessorRequest(
     String patientId,
     String studyId,
     LocalDateTime startDate,
-    LocalDateTime endDate
+    LocalDateTime endDate,
+    Integer limit
 ) {
 
 }

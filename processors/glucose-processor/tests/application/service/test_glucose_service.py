@@ -28,7 +28,7 @@ def test_save_glucose_data():
     mock_repo = Mock()
     mock_publisher = Mock()
     record = GlucoseRecord(patient_id="123", study_id="456", glucose_value=120.5, unit="mg/dL", measured_at=datetime.now())
-    mock_repo.save.return_value = record
+    mock_repo.save_batch.return_value = [record]
 
     # Act
     service = GlucoseService(mock_repo, mock_publisher)
@@ -36,5 +36,5 @@ def test_save_glucose_data():
 
     # Assert
     assert result == record
-    mock_repo.save.assert_called_once_with(record)
+    mock_repo.save_batch.assert_called_once_with([record])
     mock_publisher.publish.assert_called_once_with(record)

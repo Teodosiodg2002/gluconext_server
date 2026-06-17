@@ -54,34 +54,49 @@ class AnalyticsSqlAlchemyRepository(IAnalyticsRepository):
             ) from exc
 
     def save(self, record: AnalyticRecord) -> AnalyticRecord | None:
-        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        saved = self.save_batch([record])
+        return saved[0] if saved else None
 
+    def save_batch(self, records: list[AnalyticRecord]) -> list[AnalyticRecord]:
+        if not records:
+            return []
+
+        current_date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        values_list = [
+            {
+                "study_id": record.study_id,
+                "patient_id": record.patient_id,
+                "trend": record.trend,
+                "created_at": current_date,
+                "updated_at": current_date,
+            }
+            for record in records
+        ]
         stmt = (
             insert(AnalyticEntity)
-            .values(
-                study_id=record.study_id,
-                patient_id=record.patient_id,
-                trend=record.trend,
-                created_at=current_date,
-                updated_at=current_date,
-            )
+            .values(values_list)
             .on_conflict_do_nothing(constraint="uq_glucose_trend_analytics")
+            .returning(
+                AnalyticEntity.id,
+                AnalyticEntity.study_id,
+                AnalyticEntity.patient_id,
+                AnalyticEntity.trend,
+            )
         )
         try:
             with Session(get_engine()) as session:
-                new_id = session.execute(
-                    stmt.returning(AnalyticEntity.id)
-                ).scalar_one_or_none()
+                rows = session.execute(stmt).all()
                 session.commit()
-            if new_id is None:
-                return None
-            return AnalyticRecord(
-                id=new_id,
-                study_id=record.study_id,
-                patient_id=record.patient_id,
-                trend=record.trend,
-            )
+            return [
+                AnalyticRecord(
+                    id=row.id,
+                    study_id=row.study_id,
+                    patient_id=row.patient_id,
+                    trend=row.trend,
+                )
+                for row in rows
+            ]
         except SQLAlchemyError as exc:
             raise AnalyticsStoreUnavailable(
-                "Error persisting trend analytics record"
+                "Error persisting trend analytics batch"
             ) from exc

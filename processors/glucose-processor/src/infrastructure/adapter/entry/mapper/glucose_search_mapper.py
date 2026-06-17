@@ -9,4 +9,5 @@ class GlucoseSearchMapper:
             study_id=request.studyId,
             start_date=request.startDate,
             end_date=request.endDate,
+            limit=request.limit,
         )

@@ -6,7 +6,7 @@ from application.usecase.process_incoming_processed_glucose_message_usecase impo
 )
 
 
-def test_execute_delegates_to_predict_value():
+def test_execute_delegates_to_predict_values_batch():
     # Arrange
     mock_service = Mock()
     usecase = ProcessIncomingProcessedGlucoseMessageUseCase(mock_service)
@@ -16,4 +16,4 @@ def test_execute_delegates_to_predict_value():
     usecase.execute(message)
 
     # Assert
-    mock_service.predict_value.assert_called_once_with(message)
+    mock_service.predict_values_batch.assert_called_once_with([message])

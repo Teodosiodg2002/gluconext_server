@@ -7,4 +7,5 @@ class GlucoseSearchRequest(BaseModel):
     studyId: Optional[str] = None
     startDate: Optional[datetime] = None
     endDate: Optional[datetime] = None
+    limit: Optional[int] = None
     

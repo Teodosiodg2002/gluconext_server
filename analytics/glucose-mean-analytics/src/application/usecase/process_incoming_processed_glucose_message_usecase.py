@@ -13,9 +13,13 @@ class ProcessIncomingProcessedGlucoseMessageUseCase:
         self._analytics_service = analytics_service
 
     def execute(self, message: ProcessedGlucoseMessageDto) -> None:
-        self._analytics_service.predict_value(message)
+        self.execute_batch([message])
+
+    def execute_batch(self, messages: list[ProcessedGlucoseMessageDto]) -> None:
+        if not messages:
+            return
+        self._analytics_service.predict_values_batch(messages)
         logger.debug(
-            "Processed glucose message handled for patient %s study %s",
-            message.patient_id,
-            message.study_id,
+            "Processed glucose batch handled (%s messages)",
+            len(messages),
         )

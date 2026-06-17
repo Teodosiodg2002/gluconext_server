@@ -2,6 +2,16 @@ x-carp-base-config: &carp-base-config
   networks:
     - carp
   restart: always
+  deploy:
+    restart_policy:
+      condition: any
+      delay: 5s
+
+x-timescaledb-postgres-command: &timescaledb-postgres-command
+  command:
+    - postgres
+    - -c
+    - synchronous_commit=${TIMESCALEDB_SYNCHRONOUS_COMMIT:-on}
 
 x-keycloak-dev-commands: &keycloak-dev-commands
   command:
@@ -12,9 +22,6 @@ x-keycloak-dev-commands: &keycloak-dev-commands
     - "--db-username=${ADMIN_USER}"
     - "--db-password=${ADMIN_PASSWORD}"
     - "--import-realm"
-    - "--hostname=${KC_URL}"
-    - "--hostname-admin=${KC_URL}"
-    - "--proxy-headers=xforwarded"
     - "--http-enabled=true"
 
 x-keycloak-prod-commands: &keycloak-prod-commands
@@ -43,7 +50,6 @@ services:
     build:
       context: ../carp-services/gluconext-carp-webservices
       dockerfile: Dockerfile
-    container_name: "gluconext-carp-webservices-${PROFILE}"
     environment:
       - "SPRING_PROFILES_ACTIVE=${PROFILE}"
       - "JAVA_OPTS=-Xmx1g -Xms1g -XX:MaxPermSize=512m"      
@@ -51,6 +57,8 @@ services:
       - "PG_PORT=${CARP_POSTGRES_INTERNAL_PORT}"
       - "KC_CLIENT_ID=${KC_BACKEND_CLIENT_ID}"
       - "KC_URL=${KC_URL}"
+      - "KC_INTERNAL_URL=http://keycloak:${KC_PORT}${KC_PATH}"
+      - "KC_JWKS_URL=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs"
     image: "gluconext-carp-webservices:${PROFILE}"
     ports:
       - "${CAWS_PORT}:${CAWS_PORT}"
@@ -64,7 +72,6 @@ services:
 
   rabbitmq: &rabbitmq
     <<: *carp-base-config
-    container_name: "gluconext-rabbitmq-${PROFILE}"
     environment:
       - "RABBITMQ_DEFAULT_USER=${ADMIN_USER}"
       - "RABBITMQ_DEFAULT_PASS=${ADMIN_PASSWORD}"
@@ -88,7 +95,6 @@ services:
 
   carp-postgres: &postgres
     <<: *carp-base-config
-    container_name: "gluconext-carp-postgres-${PROFILE}"
     environment:
       - "POSTGRES_USER=${ADMIN_USER}"
       - "POSTGRES_PASSWORD=${ADMIN_PASSWORD}"
@@ -111,7 +117,6 @@ services:
 
   keycloak: &keycloak
     <<: [*carp-base-config]
-    container_name: "gluconext-carp-keycloak-${PROFILE}"
     environment:
       - "KEYCLOAK_ADMIN=${ADMIN_USER}"
       - "KEYCLOAK_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
@@ -137,20 +142,25 @@ services:
 
   keycloak-dev:
     <<: [*keycloak, *keycloak-dev-commands]
-    mem_limit: 1024m
+    environment:
+      - "KEYCLOAK_ADMIN=${ADMIN_USER}"
+      - "KEYCLOAK_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
+      - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
+      - "KC_HOSTNAME=${KC_URL}"
+      - "KC_HOSTNAME_ADMIN=${KC_URL}"
+      - "KC_HOSTNAME_STRICT=true"
+      - "KC_HTTP_ENABLED=true"
     profiles:
       - local
 
   keycloak-prod:
     <<: [*keycloak, *keycloak-prod-commands]
-    mem_limit: 3072m
     profiles:
       - production
       
   mailhog:
       <<: *carp-base-config
       image: mailhog/mailhog
-      container_name: "gluconext-mailhog-${PROFILE}"
       ports:
         - "${MAILHOG_SMTP_PORT}:1025"
         - "${MAILHOG_UI_PORT}:8025"
@@ -160,7 +170,6 @@ services:
 
   mirroring-postgres:
     <<: *carp-base-config
-    container_name: "gluconext-mirroring-postgres-${PROFILE}"
     environment:
       - "POSTGRES_USER=${ADMIN_USER}"
       - "POSTGRES_PASSWORD=${ADMIN_PASSWORD}"
@@ -181,7 +190,6 @@ services:
     build:
       context: ../carp-services/carp-mirroring
       dockerfile: Dockerfile
-    container_name: "gluconext-carp-mirroring-${PROFILE}"
     image: "gluconext-carp-mirroring:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -216,8 +224,7 @@ services:
   #################################
 
   timescaledb-glucose:
-    <<: *carp-base-config
-    container_name: "gluconext-timescaledb-glucose-${PROFILE}"
+    <<: [*carp-base-config, *timescaledb-postgres-command]
     hostname: "gluconext-timescaledb-glucose-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
     environment:
@@ -238,7 +245,6 @@ services:
     build:
       context: ../processors/glucose-processor
       dockerfile: Dockerfile
-    container_name: "gluconext-glucose-processor-${PROFILE}"
     image: "gluconext-glucose-processor:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -261,8 +267,7 @@ services:
       - production
 
   timescaledb-glucose-rounded:
-    <<: *carp-base-config
-    container_name: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
+    <<: [*carp-base-config, *timescaledb-postgres-command]
     hostname: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
     environment:
@@ -283,7 +288,6 @@ services:
     build:
       context: ../processors/glucose-rounded-processor
       dockerfile: Dockerfile
-    container_name: "gluconext-glucose-rounded-processor-${PROFILE}"
     image: "gluconext-glucose-rounded-processor:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -306,8 +310,7 @@ services:
       - production
 
   timescaledb-step:
-    <<: *carp-base-config
-    container_name: "gluconext-timescaledb-step-${PROFILE}"
+    <<: [*carp-base-config, *timescaledb-postgres-command]
     hostname: "gluconext-timescaledb-step-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
     environment:
@@ -328,7 +331,6 @@ services:
     build:
       context: ../processors/step-processor
       dockerfile: Dockerfile
-    container_name: "gluconext-step-processor-${PROFILE}"
     image: "gluconext-step-processor:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -356,7 +358,6 @@ services:
       context: ../api-services/api-composers/data-api-composer
       dockerfile: Dockerfile
     image: "gluconext-data-api-composer:${PROFILE}"
-    container_name: "gluconext-data-api-composer-${PROFILE}"
     depends_on:
       - carp-postgres
       - glucose-processor
@@ -376,7 +377,6 @@ services:
     build:
       context: ../api-services/backends-for-frontend/doctor-web-app-bff
       dockerfile: Dockerfile
-    container_name: "gluconext-doctor-web-app-bff-${PROFILE}"
     image: "gluconext-doctor-web-app-bff:${PROFILE}"
     ports:
       - "${DOCTOR_WEB_APP_BFF_PORT}:9090"
@@ -391,6 +391,9 @@ services:
       - PATIENT_DOCTOR_PORT=${PATIENT_DOCTOR_INTERNAL_PORT}
       - KEYCLOAK_URL=${KC_URL}
       - KEYCLOAK_REALM=${KC_REALM}
+      # Issuer = URL pública (coincide con el JWT del navegador); JWKs vía red Docker interna.
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=${KC_URL}/realms/${KC_REALM}
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs
       - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
     depends_on:
       - patient-doctor
@@ -406,7 +409,6 @@ services:
     build:
       context: ../api-services/backends-for-frontend/patient-mobile-app-bff
       dockerfile: Dockerfile
-    container_name: "gluconext-patient-mobile-app-bff-${PROFILE}"
     image: "gluconext-patient-mobile-app-bff:${PROFILE}"
     ports:
       - "${PATIENT_MOBILE_APP_BFF_PORT}:9090"
@@ -419,6 +421,8 @@ services:
       - RECOMMENDATION_PORT=${RECOMMENDATION_PORT}
       - KEYCLOAK_REALM=${KC_REALM}
       - KEYCLOAK_URL=${KC_URL}
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=${KC_URL}/realms/${KC_REALM}
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs
       - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
     depends_on:
       - analytics-api-composer
@@ -438,7 +442,6 @@ services:
   patient-doctor-postgres:
     <<: *carp-base-config
     image: postgres:17
-    container_name: "gluconext-patient-doctor-postgres-${PROFILE}"
     hostname: "gluconext-patient-doctor-postgres-${PROFILE}"
     ports:
       - "${PATIENT_DOCTOR_POSTGRES_PORT}:${POSTGRES_PORT}"
@@ -458,7 +461,6 @@ services:
     build:
       context: ../api-services/patient-doctor
       dockerfile: Dockerfile
-    container_name: "gluconext-patient-doctor-${PROFILE}"
     image: "gluconext-patient-doctor:${PROFILE}"
     ports:
       - "${PATIENT_DOCTOR_PUBLIC_PORT}:${PATIENT_DOCTOR_INTERNAL_PORT}"
@@ -469,7 +471,7 @@ services:
       - DB_NAME=${PATIENT_DOCTOR_POSTGRES_DB}
       - DB_USER=${ADMIN_USER}
       - DB_PASSWORD=${ADMIN_PASSWORD}
-      - KC_URL=${KC_URL}
+      - KC_URL=http://keycloak:${KC_PORT}${KC_PATH}
       - KEYCLOAK_REALM=${KC_REALM}
       - KEYCLOAK_ADMIN_CLIENT_ID=${KEYCLOAK_ADMIN_CLIENT_ID}
       - KEYCLOAK_ADMIN_CLIENT_SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET}
@@ -485,8 +487,7 @@ services:
   ###########################
 
   timescaledb-glucose-mean-analytics:
-    <<: *carp-base-config
-    container_name: "gluconext-timescaledb-glucose-mean-analytics-${PROFILE}"
+    <<: [*carp-base-config, *timescaledb-postgres-command]
     hostname: "gluconext-timescaledb-glucose-mean-analytics-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
     environment:
@@ -502,10 +503,13 @@ services:
       - local
       - production
 
-  timescaledb-glucose-weight-linear-analytics:
-    <<: *carp-base-config
-    container_name: "gluconext-timescaledb-glucose-weight-linear-analytics-${PROFILE}"
+  tsdb-glucose-wl-analytics:
+    <<: [*carp-base-config, *timescaledb-postgres-command]
     hostname: "gluconext-timescaledb-glucose-weight-linear-analytics-${PROFILE}"
+    networks:
+      carp:
+        aliases:
+          - timescaledb-glucose-weight-linear-analytics
     image: timescale/timescaledb:2.26.2-pg17
     environment:
       - POSTGRES_USER=${ADMIN_USER}
@@ -521,8 +525,7 @@ services:
       - production
       
   timescaledb-glucose-trend-analytics:
-    <<: *carp-base-config
-    container_name: "gluconext-timescaledb-glucose-trend-analytics-${PROFILE}"
+    <<: [*carp-base-config, *timescaledb-postgres-command]
     hostname: "gluconext-timescaledb-glucose-trend-analytics-${PROFILE}"
     image: timescale/timescaledb:2.26.2-pg17
     environment:
@@ -543,7 +546,6 @@ services:
     build:
       context: ../analytics/glucose-mean-analytics
       dockerfile: Dockerfile
-    container_name: "gluconext-glucose-mean-analytics-${PROFILE}"
     image: "gluconext-glucose-mean-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -572,7 +574,6 @@ services:
     build:
       context: ../analytics/glucose-weight-linear-analytics
       dockerfile: Dockerfile
-    container_name: "gluconext-glucose-weight-linear-analytics-${PROFILE}"
     image: "gluconext-glucose-weight-linear-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -588,7 +589,7 @@ services:
       - RABBIT_USER=${ADMIN_USER}
       - RABBIT_PASSWORD=${ADMIN_PASSWORD}
     depends_on:
-      timescaledb-glucose-weight-linear-analytics:
+      tsdb-glucose-wl-analytics:
         condition: service_started
       rabbitmq:
         condition: service_healthy
@@ -601,7 +602,6 @@ services:
     build:
       context: ../analytics/glucose-trend-analytics
       dockerfile: Dockerfile
-    container_name: "gluconext-glucose-trend-analytics-${PROFILE}"
     image: "gluconext-glucose-trend-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -630,7 +630,6 @@ services:
     build:
       context: ../api-services/api-composers/analytics-api-composer
       dockerfile: Dockerfile
-    container_name: "gluconext-analytics-api-composer-${PROFILE}"
     image: "gluconext-analytics-api-composer:${PROFILE}"
     environment:
       - ANALYTICS_API_COMPOSER_PORT=${ANALYTICS_API_COMPOSER_PORT}
@@ -643,7 +642,6 @@ services:
   ################################
   recommendation-postgres:
     <<: *carp-base-config
-    container_name: "gluconext-recommendation-postgres-${PROFILE}"
     hostname: "gluconext-recommendation-postgres-${PROFILE}"
     image: postgres:17
     environment:
@@ -664,7 +662,6 @@ services:
     build:
       context: ../recommendation
       dockerfile: Dockerfile
-    container_name: "gluconext-recommendation-${PROFILE}"
     image: "gluconext-recommendation:${PROFILE}"
     environment:
       - DB_HOST=${RECOMMENDATION_POSTGRES_HOST}
@@ -694,7 +691,6 @@ services:
     build:
       context: ../webapps/gluconext-webapp
       dockerfile: Dockerfile
-    container_name: "gluconext-webapp-${PROFILE}"
     image: "gluconext-webapp:${PROFILE}"
     ports:
       - "${WEBAPP_PORT}:80"
@@ -710,7 +706,6 @@ services:
       context: ../webapps/carp-portal
       dockerfile: Dockerfile
     image: "gluconext-carp-portal:${PROFILE}"
-    container_name: "gluconext-carp-portal-${PROFILE}"
     ports:
       - "${PORTAL_PORT}:3000"
     environment:
@@ -728,7 +723,6 @@ services:
   # Monitoring Microservices
   prometheus:
     <<: *carp-base-config
-    container_name: "gluconext-prometheus-${PROFILE}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     image: prom/prometheus:latest
@@ -749,7 +743,6 @@ services:
       - '--web.route-prefix=/prometheus/'
   grafana:
     <<: *carp-base-config
-    container_name: "gluconext-grafana-${PROFILE}"
     environment:
       - "GF_SECURITY_ADMIN_USER=${ADMIN_USER}"
       - "GF_SECURITY_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
@@ -770,7 +763,6 @@ services:
       - '--path.rootfs=/rootfs'
       - '--path.sysfs=/host/sys'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
-    container_name: "carp-node-exporter-${PROFILE}"
     image: prom/node-exporter:latest
     profiles:
       - production

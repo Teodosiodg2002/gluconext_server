@@ -14,10 +14,12 @@ class ProcessIncomingGlucoseMessageUseCase:
         self._glucose_service = glucose_service
 
     def execute(self, message: GlucoseMessageDto) -> None:
-        record = GlucoseMessageDtoMapper().to_model(message)
-        self._glucose_service.save_glucose_data(record)
-        logger.debug(
-            "Glucose rounded message processed for patient %s study %s",
-            message.patient_id,
-            message.study_id,
-        )
+        self.execute_batch([message])
+
+    def execute_batch(self, messages: list[GlucoseMessageDto]) -> None:
+        if not messages:
+            return
+        mapper = GlucoseMessageDtoMapper()
+        records = [mapper.to_model(message) for message in messages]
+        self._glucose_service.save_glucose_data_batch(records)
+        logger.debug("Glucose rounded batch processed (%s messages)", len(messages))

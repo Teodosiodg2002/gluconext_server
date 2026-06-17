@@ -9,16 +9,20 @@ class DataSearchRequest(BaseModel):
     start_date: datetime = Field(..., alias="startDate")
     end_date: datetime = Field(..., alias="endDate")
     data_types: list[str] = Field(
-        default_factory=lambda: ["glucose"],
+        default_factory=lambda: ["glucose_rounded"],
         alias="dataTypes",
     )
+    limit: int | None = Field(default=2, alias="limit")
     model_config = ConfigDict(populate_by_name=True)
 
     def to_api_payload(self) -> dict:
-        return {
+        payload = {
             "patientId": self.patient_id,
             "studyId": self.study_id,
             "startDate": self.start_date.isoformat(),
             "endDate": self.end_date.isoformat(),
             "dataTypes": self.data_types,
         }
+        if self.limit is not None:
+            payload["limit"] = self.limit
+        return payload

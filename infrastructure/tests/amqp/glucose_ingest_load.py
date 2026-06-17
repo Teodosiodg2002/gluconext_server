@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import uuid
 
 import pika
+
+from load_test_ids import DEFAULT_LOAD_STUDY_ID, load_patient_id
 
 
 def main() -> None:
@@ -19,7 +22,7 @@ def main() -> None:
     parser.add_argument("--rate", type=int, default=50, help="mensajes por segundo")
     parser.add_argument("--duration", type=int, default=60, help="duración en segundos")
     parser.add_argument("--patients", type=int, default=50, help="pacientes distintos (round-robin)")
-    parser.add_argument("--study-id", default="load-study-1")
+    parser.add_argument("--study-id", default=os.environ.get("LOAD_STUDY_ID", DEFAULT_LOAD_STUDY_ID))
     args = parser.parse_args()
 
     credentials = pika.PlainCredentials(args.user, args.password)
@@ -37,7 +40,7 @@ def main() -> None:
         body = {
             "event_type": "MEASUREMENT_RECORDED",
             "data_type": "glucose",
-            "patient_id": f"load-patient-{sent % args.patients}",
+            "patient_id": load_patient_id(sent % args.patients),
             "study_id": args.study_id,
             "measured_at": now_us,
             "source_id": sent,

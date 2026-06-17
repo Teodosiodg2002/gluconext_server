@@ -61,7 +61,7 @@ def test_predict_value_returns_none_when_less_than_8_records():
             GlucoseRecord(glucose_value=160.0, measured_at_rounded=ts),
         ],
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data]
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
     msg = ProcessedGlucoseMessageDto(study_id="456", patient_id="123")
@@ -70,7 +70,7 @@ def test_predict_value_returns_none_when_less_than_8_records():
 
     # Assert
     assert result is None
-    mock_analytics_repo.save.assert_not_called()
+    mock_analytics_repo.save_batch.assert_not_called()
     mock_publisher.publish.assert_not_called()
 
 
@@ -92,7 +92,7 @@ def test_predict_value_calculates_average_saves_and_publishes():
             GlucoseRecord(glucose_value=170.0, measured_at_rounded=ts),
         ],
     )
-    mock_data_source.search_data.return_value = data
+    mock_data_source.search_data_batch.return_value = [data]
     saved_record = AnalyticRecord(
         "456",
         "123",
@@ -100,7 +100,7 @@ def test_predict_value_calculates_average_saves_and_publishes():
         datetime.now(),
         id=UUID("550e8400-e29b-41d4-a716-446655440003"),
     )
-    mock_analytics_repo.save.return_value = saved_record
+    mock_analytics_repo.save_batch.return_value = [saved_record]
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
     msg = ProcessedGlucoseMessageDto(study_id="456", patient_id="123")
@@ -110,7 +110,7 @@ def test_predict_value_calculates_average_saves_and_publishes():
     # Assert
     assert result == saved_record
     assert result.predicted_value == 135.0
-    mock_analytics_repo.save.assert_called_once()
+    mock_analytics_repo.save_batch.assert_called_once()
     mock_publisher.publish.assert_called_once_with(saved_record)
 
 
@@ -126,8 +126,8 @@ def test_predict_value_does_not_publish_when_save_returns_none():
         ]
         * 8,
     )
-    mock_data_source.search_data.return_value = data
-    mock_analytics_repo.save.return_value = None
+    mock_data_source.search_data_batch.return_value = [data]
+    mock_analytics_repo.save_batch.return_value = []
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
     msg = ProcessedGlucoseMessageDto(study_id="456", patient_id="123")
@@ -145,7 +145,7 @@ def test_save_analytic():
     mock_analytics_repo = Mock()
     mock_publisher = Mock()
     record = AnalyticRecord("456", "123", 120.0, datetime.now())
-    mock_analytics_repo.save.return_value = record
+    mock_analytics_repo.save_batch.return_value = [record]
 
     service = AnalyticsService(mock_data_source, mock_analytics_repo, mock_publisher)
     # Act
@@ -153,4 +153,4 @@ def test_save_analytic():
 
     # Assert
     assert result == record
-    mock_analytics_repo.save.assert_called_once_with(record)
+    mock_analytics_repo.save_batch.assert_called_once_with([record])

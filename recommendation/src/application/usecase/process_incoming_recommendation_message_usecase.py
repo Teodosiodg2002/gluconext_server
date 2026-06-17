@@ -13,9 +13,13 @@ class ProcessIncomingRecommendationMessageUseCase:
         self._recommendation_service = recommendation_service
 
     def execute(self, message: RecommendationMessageDto) -> None:
-        self._recommendation_service.process_analytic(message)
+        self.execute_batch([message])
+
+    def execute_batch(self, messages: list[RecommendationMessageDto]) -> None:
+        if not messages:
+            return
+        self._recommendation_service.process_analytics_batch(messages)
         logger.debug(
-            "Analytics message processed for recommendation. patient=%s study=%s",
-            message.patient_id,
-            message.study_id,
+            "Analytics batch processed for recommendation (%s messages)",
+            len(messages),
         )

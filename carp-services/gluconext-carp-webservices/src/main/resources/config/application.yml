@@ -112,7 +112,9 @@ spring:
     default-property-inclusion: NON_NULL
 
 keycloak:
-  auth-server-url: "${KC_URL}"
+  auth-server-url: "${KC_INTERNAL_URL:${KC_URL}}"
+  issuer-url: "${KC_URL}"
+  jwk-set-uri: "${KC_JWKS_URL:${KC_INTERNAL_URL:${KC_URL}}/realms/${keycloak.realm}/protocol/openid-connect/certs}"
   realm: Carp
   admin:
     client-id: "${KC_CLIENT_ID}"
@@ -129,7 +131,8 @@ com:
           - /v3/api-docs/**
           - /doc/**
         ops:
-          - iss: ${keycloak.auth-server-url}/realms/${keycloak.realm}
+          - iss: ${keycloak.issuer-url}/realms/${keycloak.realm}
+            jwk-set-uri: ${keycloak.jwk-set-uri}
             username-claim: preferred_username
             authorities:
             - path: $.realm_access.roles

@@ -14,10 +14,12 @@ class ProcessIncomingStepMessageUseCase:
         self._step_service = step_service
 
     def execute(self, message: StepMessageDto) -> None:
-        record = StepMessageDtoMapper().to_model(message)
-        self._step_service.save_step_data(record)
-        logger.debug(
-            "Step message processed for patient %s study %s",
-            message.patient_id,
-            message.study_id,
-        )
+        self.execute_batch([message])
+
+    def execute_batch(self, messages: list[StepMessageDto]) -> None:
+        if not messages:
+            return
+        mapper = StepMessageDtoMapper()
+        records = [mapper.to_model(message) for message in messages]
+        self._step_service.save_step_data_batch(records)
+        logger.debug("Step batch processed (%s messages)", len(messages))

@@ -21,6 +21,9 @@ if [[ "${RABBIT_HOST}" == "rabbitmq" ]]; then
 fi
 NETWORK="${DOCKER_NETWORK:-carp-local}"
 K6_IMAGE="${K6_IMAGE:-grafana/k6:latest}"
+# UUIDs válidos para TimescaleDB; ver amqp/load_test_ids.py
+export LOAD_PATIENT_ID="${LOAD_PATIENT_ID:-7fb62d05-0467-5972-801b-3816bc798cd0}"
+export LOAD_STUDY_ID="${LOAD_STUDY_ID:-22222222-2222-4222-8222-222222222222}"
 
 usage() {
   cat <<'EOF'
@@ -34,12 +37,14 @@ Comandos:
   stress        k6 estrés: hasta 200 VUs, 8 min
   combined      ingesta AMQP + load en paralelo (LT-04)
   hammer        ingesta 100 msg/s + stress HTTP (el más duro)
+  hammer-light  ingesta 100 msg/s + stress HTTP reducido (mismos endpoints, máx. 50 VU)
   all           seed + espera + smoke
 
 Variables de entorno opcionales:
   DOCKER_NETWORK   red Docker (default: carp-local)
   RABBIT_HOST      host RabbitMQ (default: localhost)
-  RATE, DURATION   para ingest (hammer: 100 msg/s, 480 s)
+  RATE, DURATION   para ingest (hammer y hammer-light: 100 msg/s, 480 s por defecto)
+  LOAD_PATIENT_ID, LOAD_STUDY_ID  UUIDs de prueba (ver amqp/load_test_ids.py)
 EOF
 }
 
@@ -59,8 +64,8 @@ run_k6() {
     -v "${ROOT}/k6:/scripts" \
     -e DATA_API_URL="${DATA_API_URL:-http://data-api-composer:6010}" \
     -e ANALYTICS_API_URL="${ANALYTICS_API_URL:-http://analytics-api-composer:6020}" \
-    -e LOAD_PATIENT_ID="${LOAD_PATIENT_ID:-load-patient-1}" \
-    -e LOAD_STUDY_ID="${LOAD_STUDY_ID:-load-study-1}" \
+    -e LOAD_PATIENT_ID="${LOAD_PATIENT_ID}" \
+    -e LOAD_STUDY_ID="${LOAD_STUDY_ID}" \
     "${K6_IMAGE}" run "/scripts/${script}"
 }
 
@@ -125,7 +130,16 @@ case "${cmd}" in
     sleep 10
     run_k6 compositors-stress.js
     wait "${ingest_pid}" || true
-  ;;
+    ;;
+  hammer-light)
+    RATE="${RATE:-100}" DURATION="${DURATION:-480}" run_ingest &
+    ingest_pid=$!
+    trap 'kill "${ingest_pid}" 2>/dev/null || true' EXIT
+    echo "Ingesta ${RATE} msg/s (PID ${ingest_pid}). Stress HTTP reducido en 10 s..."
+    sleep 10
+    run_k6 compositors-hammer-light.js
+    wait "${ingest_pid}" || true
+    ;;
   all)
     run_seed
     echo "Esperando propagación del pipeline (15s)..."
