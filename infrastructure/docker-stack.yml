@@ -1,0 +1,716 @@
+# docker-stack.yml — Despliegue en producción con Docker Swarm.
+
+x-timescaledb-postgres-command: &timescaledb-postgres-command
+  command:
+    - postgres
+    - -c
+    - synchronous_commit=${TIMESCALEDB_SYNCHRONOUS_COMMIT:-on}
+
+# Red carp para todos los servicios
+x-base: &base
+  networks:
+    - carp
+
+# Política de deploy para servicios con estado (1 réplica, nodo manager)
+x-deploy-stateful: &deploy-stateful
+  deploy:
+    replicas: 1
+    restart_policy:
+      condition: any
+      delay: 5s
+    placement:
+      constraints:
+        - node.role == manager
+
+# Rolling update y rollback reutilizables en servicios escalables
+x-swarm-update: &swarm-update
+  update_config:
+    parallelism: 1
+    delay: 10s
+    failure_action: rollback
+    order: start-first
+  rollback_config:
+    parallelism: 1
+    delay: 5s
+
+services:
+  ################################
+  # CARP Essential Microservices #
+  ################################
+
+  carp-ws:
+    <<: *base
+    image: "gluconext-carp-webservices:${PROFILE}"
+    environment:
+      - "SPRING_PROFILES_ACTIVE=${PROFILE}"
+      - "JAVA_OPTS=-Xmx1g -Xms1g -XX:MaxPermSize=512m"
+      - "PG_HOST=${CARP_POSTGRES_HOST}"
+      - "PG_PORT=${CARP_POSTGRES_INTERNAL_PORT}"
+      - "KC_CLIENT_ID=${KC_BACKEND_CLIENT_ID}"
+      - "KC_URL=${KC_URL}"
+      - "KC_INTERNAL_URL=http://keycloak:${KC_PORT}${KC_PATH}"
+      - "KC_JWKS_URL=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs"
+    ports:
+      - "${CAWS_PORT}:${CAWS_PORT}"
+    volumes:
+      - "/data/carp/storage/${PROFILE}:/home/carp/storage/${PROFILE}"
+    deploy:
+      replicas: ${CAWS_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      placement:
+        constraints:
+          - node.role == manager
+      update_config:
+        parallelism: 1
+        delay: 15s
+        failure_action: rollback
+        order: start-first
+      rollback_config:
+        parallelism: 1
+        delay: 5s
+
+  rabbitmq:
+    <<: [*base, *deploy-stateful]
+    environment:
+      - "RABBITMQ_DEFAULT_USER=${ADMIN_USER}"
+      - "RABBITMQ_DEFAULT_PASS=${ADMIN_PASSWORD}"
+    hostname: "rabbitmq-${PROFILE}"
+    image: rabbitmq:3-management
+    ports:
+      - "${RABBIT_PORT}:5672"
+      - "${RABBIT_MANAGEMENT_PORT}:15672"
+    volumes:
+      - rabbitmq:/var/lib/rabbitmq/data
+      - ./deployment/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
+      - ./deployment/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins
+    healthcheck:
+      test: rabbitmq-diagnostics check_port_connectivity
+      interval: 30s
+      timeout: 30s
+      retries: 10
+
+  carp-postgres:
+    <<: [*base, *deploy-stateful]
+    environment:
+      - "POSTGRES_USER=${ADMIN_USER}"
+      - "POSTGRES_PASSWORD=${ADMIN_PASSWORD}"
+      - PGDATA=/var/lib/postgresql/data
+    hostname: "gluconext-carp-postgres-${PROFILE}"
+    image: postgres:17
+    ports:
+      - "${CARP_POSTGRES_PUBLIC_PORT}:${POSTGRES_PORT}"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./deployment/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${ADMIN_USER} -d keycloak"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  keycloak:
+    <<: *base
+    environment:
+      - "KEYCLOAK_ADMIN=${ADMIN_USER}"
+      - "KEYCLOAK_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
+      - "JAVA_OPTS_APPEND=-XX:InitialRAMPercentage=50.0 -XX:MaxRAMPercentage=75.0"
+    image: quay.io/keycloak/keycloak:25.0.6
+    command:
+      - start
+      - --db=postgres
+      - --features=token-exchange
+      - "--db-url=jdbc:postgresql://${CARP_POSTGRES_HOST}:${POSTGRES_PORT}/keycloak"
+      - "--db-username=${ADMIN_USER}"
+      - "--db-password=${ADMIN_PASSWORD}"
+      - "--import-realm"
+      - "--hostname=${KC_URL}"
+      - "--hostname-admin=${KC_URL}"
+      - "--proxy-headers=xforwarded"
+      - "--http-enabled=true"
+      - "--http-relative-path=${KC_PATH}"
+    ports:
+      - "${KC_PORT}:8080"
+    volumes:
+      - ../carp-services/gluconext-carp-webservices/deployment/keycloak/carp-realm.json:/opt/keycloak/data/import/carp-realm.json
+      - ../carp-services/gluconext-carp-webservices/deployment/keycloak/carp-theme.jar:/opt/keycloak/providers/carp-theme.jar
+      - ../carp-services/gluconext-carp-webservices/deployment/keycloak/magic-links.jar:/opt/keycloak/providers/magic-links.jar
+      - ../carp-services/gluconext-carp-webservices/deployment/keycloak/carp-keycloak-extension-1.0.1.jar:/opt/keycloak/providers/carp-keycloak-extension-1.0.1.jar
+      - keycloak:/opt/keycloak/data
+    networks:
+      carp:
+        aliases:
+          - keycloak
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+      placement:
+        constraints:
+          - node.role == manager
+      resources:
+        limits:
+          memory: 3072M
+
+  mailhog:
+    <<: [*base, *deploy-stateful]
+    image: mailhog/mailhog
+    ports:
+      - "${MAILHOG_SMTP_PORT}:1025"
+      - "${MAILHOG_UI_PORT}:8025"
+
+  mirroring-postgres:
+    <<: [*base, *deploy-stateful]
+    environment:
+      - "POSTGRES_USER=${ADMIN_USER}"
+      - "POSTGRES_PASSWORD=${ADMIN_PASSWORD}"
+      - "POSTGRES_DB=mirroring"
+    hostname: "gluconext-mirroring-postgres-${PROFILE}"
+    image: postgres:17
+    ports:
+      - "${MIRRORING_POSTGRES_PORT}:5432"
+    volumes:
+      - mirroring:/var/lib/postgresql/data
+      - ./deployment/postgres/init-mirroring.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+  carp-mirroring:
+    <<: [*base, *deploy-stateful]
+    image: "gluconext-carp-mirroring:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=${CARP_POSTGRES_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${CARP_POSTGRES_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+      - MIRRORING_DB_HOST=${MIRRORING_POSTGRES_HOST}
+      - MIRRORING_DB_PORT=5432
+      - MIRRORING_DB_NAME=${MIRRORING_POSTGRES_DB}
+      - MIRRORING_DB_USER=${ADMIN_USER}
+      - MIRRORING_DB_PASSWORD=${ADMIN_PASSWORD}
+
+  #################################
+  # Data Processing Microservices #
+  #################################
+
+  timescaledb-glucose:
+    <<: [*base, *deploy-stateful, *timescaledb-postgres-command]
+    hostname: "gluconext-timescaledb-glucose-${PROFILE}"
+    image: timescale/timescaledb:2.26.2-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=glucose
+    ports:
+      - "${TIMESCALEDB_GLUCOSE_PORT}:5432"
+    volumes:
+      - timescaledb-glucose:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+  glucose-processor:
+    <<: *base
+    image: "gluconext-glucose-processor:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=${TIMESCALEDB_GLUCOSE_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${TIMESCALEDB_GLUCOSE_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    deploy:
+      replicas: ${GLUCOSE_PROCESSOR_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  timescaledb-glucose-rounded:
+    <<: [*base, *deploy-stateful, *timescaledb-postgres-command]
+    hostname: "gluconext-timescaledb-glucose-rounded-${PROFILE}"
+    image: timescale/timescaledb:2.26.2-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_ROUNDED_DB}
+    ports:
+      - "${TIMESCALEDB_GLUCOSE_ROUNDED_PORT}:5432"
+    volumes:
+      - timescaledb-glucose-rounded:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-rounded.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+  glucose-rounded-processor:
+    <<: *base
+    image: "gluconext-glucose-rounded-processor:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=${TIMESCALEDB_GLUCOSE_ROUNDED_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${TIMESCALEDB_GLUCOSE_ROUNDED_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    deploy:
+      replicas: ${GLUCOSE_ROUNDED_PROCESSOR_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  timescaledb-step:
+    <<: [*base, *deploy-stateful, *timescaledb-postgres-command]
+    hostname: "gluconext-timescaledb-step-${PROFILE}"
+    image: timescale/timescaledb:2.26.2-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=${TIMESCALEDB_STEP_DB}
+    ports:
+      - "${TIMESCALEDB_STEP_PORT}:5432"
+    volumes:
+      - timescaledb-step:/var/lib/postgresql/data
+      - ./deployment/postgres/init-step.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+  step-processor:
+    <<: *base
+    image: "gluconext-step-processor:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DB_HOST=${TIMESCALEDB_STEP_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${TIMESCALEDB_STEP_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    deploy:
+      replicas: ${STEP_PROCESSOR_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  data-api-composer:
+    <<: *base
+    image: "gluconext-data-api-composer:${PROFILE}"
+    environment:
+      - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
+    deploy:
+      replicas: ${DATA_API_COMPOSER_REPLICAS:-2}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  ################################
+  # BFFs (mobile / web)          #
+  ################################
+
+  doctor-web-app-bff:
+    <<: *base
+    image: "gluconext-doctor-web-app-bff:${PROFILE}"
+    ports:
+      - "${DOCTOR_WEB_APP_BFF_PORT}:9090"
+    environment:
+      - DATA_API_COMPOSER_HOST=${DATA_API_COMPOSER_HOST}
+      - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
+      - ANALYTICS_API_COMPOSER_HOST=${ANALYTICS_API_COMPOSER_HOST}
+      - ANALYTICS_API_COMPOSER_PORT=${ANALYTICS_API_COMPOSER_PORT}
+      - RECOMMENDATION_HOST=${RECOMMENDATION_HOST}
+      - RECOMMENDATION_PORT=${RECOMMENDATION_PORT}
+      - PATIENT_DOCTOR_HOST=${PATIENT_DOCTOR_HOST}
+      - PATIENT_DOCTOR_PORT=${PATIENT_DOCTOR_INTERNAL_PORT}
+      - KEYCLOAK_URL=${KC_URL}
+      - KEYCLOAK_REALM=${KC_REALM}
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=${KC_URL}/realms/${KC_REALM}
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs
+      - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
+    deploy:
+      replicas: ${DOCTOR_BFF_REPLICAS:-2}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  patient-mobile-app-bff:
+    <<: *base
+    image: "gluconext-patient-mobile-app-bff:${PROFILE}"
+    ports:
+      - "${PATIENT_MOBILE_APP_BFF_PORT}:9090"
+    environment:
+      - DATA_API_COMPOSER_HOST=${DATA_API_COMPOSER_HOST}
+      - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
+      - ANALYTICS_API_COMPOSER_HOST=${ANALYTICS_API_COMPOSER_HOST}
+      - ANALYTICS_API_COMPOSER_PORT=${ANALYTICS_API_COMPOSER_PORT}
+      - RECOMMENDATION_HOST=${RECOMMENDATION_HOST}
+      - RECOMMENDATION_PORT=${RECOMMENDATION_PORT}
+      - KEYCLOAK_REALM=${KC_REALM}
+      - KEYCLOAK_URL=${KC_URL}
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=${KC_URL}/realms/${KC_REALM}
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs
+      - CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS}
+    deploy:
+      replicas: ${PATIENT_BFF_REPLICAS:-2}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  ################################
+  # Patient Doctor Microservices #
+  ################################
+
+  patient-doctor-postgres:
+    <<: [*base, *deploy-stateful]
+    image: postgres:17
+    hostname: "gluconext-patient-doctor-postgres-${PROFILE}"
+    ports:
+      - "${PATIENT_DOCTOR_POSTGRES_PORT}:${POSTGRES_PORT}"
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=${PATIENT_DOCTOR_POSTGRES_DB}
+    volumes:
+      - patient-doctor-postgres:/var/lib/postgresql/data
+      - ./deployment/postgres/init-patientsdoctor.sql:/docker-entrypoint-initdb.d/01-init-patientsdoctor.sql
+
+  patient-doctor:
+    <<: *base
+    image: "gluconext-patient-doctor:${PROFILE}"
+    ports:
+      - "${PATIENT_DOCTOR_PUBLIC_PORT}:${PATIENT_DOCTOR_INTERNAL_PORT}"
+    environment:
+      - PATIENT_DOCTOR_PORT=${PATIENT_DOCTOR_INTERNAL_PORT}
+      - DB_HOST=${PATIENT_DOCTOR_POSTGRES_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${PATIENT_DOCTOR_POSTGRES_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - KC_URL=http://keycloak:${KC_PORT}${KC_PATH}
+      - KEYCLOAK_REALM=${KC_REALM}
+      - KEYCLOAK_ADMIN_CLIENT_ID=${KEYCLOAK_ADMIN_CLIENT_ID}
+      - KEYCLOAK_ADMIN_CLIENT_SECRET=${KEYCLOAK_ADMIN_CLIENT_SECRET}
+    deploy:
+      replicas: ${PATIENT_DOCTOR_REPLICAS:-2}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  ###########################
+  # Analytics Microservices #
+  ###########################
+
+  timescaledb-glucose-mean-analytics:
+    <<: [*base, *deploy-stateful, *timescaledb-postgres-command]
+    hostname: "gluconext-timescaledb-glucose-mean-analytics-${PROFILE}"
+    image: timescale/timescaledb:2.26.2-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_DB}
+    ports:
+      - "${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_PORT}:5432"
+    volumes:
+      - timescaledb-glucose-mean-analytics:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-mean-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+  tsdb-glucose-wl-analytics:
+    <<: [*base, *deploy-stateful, *timescaledb-postgres-command]
+    hostname: "gluconext-timescaledb-glucose-weight-linear-analytics-${PROFILE}"
+    image: timescale/timescaledb:2.26.2-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_DB}
+    ports:
+      - "${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_PORT}:5432"
+    volumes:
+      - timescaledb-glucose-weight-linear-analytics:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-weight-linear-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
+    networks:
+      carp:
+        aliases:
+          - timescaledb-glucose-weight-linear-analytics
+
+  timescaledb-glucose-trend-analytics:
+    <<: [*base, *deploy-stateful, *timescaledb-postgres-command]
+    hostname: "gluconext-timescaledb-glucose-trend-analytics-${PROFILE}"
+    image: timescale/timescaledb:2.26.2-pg17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_DB}
+    ports:
+      - "${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_PORT}:5432"
+    volumes:
+      - timescaledb-glucose-trend-analytics:/var/lib/postgresql/data
+      - ./deployment/postgres/init-glucose-trend-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
+
+  glucose-mean-analytics:
+    <<: *base
+    image: "gluconext-glucose-mean-analytics:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DATA_API_COMPOSER_HOST=${DATA_API_COMPOSER_HOST}
+      - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
+      - DB_HOST=${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    deploy:
+      replicas: ${GLUCOSE_MEAN_ANALYTICS_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  glucose-weight-linear-analytics:
+    <<: *base
+    image: "gluconext-glucose-weight-linear-analytics:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DATA_API_COMPOSER_HOST=${DATA_API_COMPOSER_HOST}
+      - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
+      - DB_HOST=${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    deploy:
+      replicas: ${GLUCOSE_WEIGHT_LINEAR_ANALYTICS_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  glucose-trend-analytics:
+    <<: *base
+    image: "gluconext-glucose-trend-analytics:${PROFILE}"
+    environment:
+      - PROFILE=${PROFILE}
+      - DATA_API_COMPOSER_HOST=${DATA_API_COMPOSER_HOST}
+      - DATA_API_COMPOSER_PORT=${DATA_API_COMPOSER_PORT}
+      - DB_HOST=${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    deploy:
+      replicas: ${GLUCOSE_TREND_ANALYTICS_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  analytics-api-composer:
+    <<: *base
+    image: "gluconext-analytics-api-composer:${PROFILE}"
+    environment:
+      - ANALYTICS_API_COMPOSER_PORT=${ANALYTICS_API_COMPOSER_PORT}
+    deploy:
+      replicas: ${ANALYTICS_API_COMPOSER_REPLICAS:-2}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  ################################
+  # Recommendation Microservices #
+  ################################
+
+  recommendation-postgres:
+    <<: [*base, *deploy-stateful]
+    hostname: "gluconext-recommendation-postgres-${PROFILE}"
+    image: postgres:17
+    environment:
+      - POSTGRES_USER=${ADMIN_USER}
+      - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
+      - POSTGRES_DB=recommendation
+    ports:
+      - "${RECOMMENDATION_POSTGRES_PORT}:${POSTGRES_PORT}"
+    volumes:
+      - recommendation-postgres:/var/lib/postgresql/data
+      - ./deployment/postgres/init-recommendation.sql:/docker-entrypoint-initdb.d/02-init-recommendation.sql
+
+  recommendation:
+    <<: *base
+    image: "gluconext-recommendation:${PROFILE}"
+    environment:
+      - DB_HOST=${RECOMMENDATION_POSTGRES_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${RECOMMENDATION_POSTGRES_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${ADMIN_USER}
+      - RABBIT_PASSWORD=${ADMIN_PASSWORD}
+    deploy:
+      replicas: ${RECOMMENDATION_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  ############################
+  #          Webapps         #
+  ############################
+
+  gluconext-webapp:
+    <<: *base
+    image: "gluconext-webapp:${PROFILE}"
+    ports:
+      - "${WEBAPP_PORT}:80"
+    deploy:
+      replicas: ${WEBAPP_REPLICAS:-2}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  carp-portal:
+    <<: *base
+    image: "gluconext-carp-portal:${PROFILE}"
+    ports:
+      - "${PORTAL_PORT}:3000"
+    environment:
+      - BACKEND_URL=http://carp-ws:${CAWS_PORT}
+      - BFF_URL=http://doctor-web-app-bff:9090
+      - PORTAL_PORT=${PORTAL_PORT}
+    deploy:
+      replicas: ${PORTAL_REPLICAS:-1}
+      restart_policy:
+        condition: any
+        delay: 5s
+      <<: *swarm-update
+
+  ############################
+  #        Monitoring        #
+  ############################
+
+  prometheus:
+    <<: [*base, *deploy-stateful]
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    image: prom/prometheus:latest
+    ports:
+      - "${PROMETHEUS_PORT}:9090"
+    volumes:
+      - ./deployment/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+      - '--web.external-url=/prometheus/'
+      - '--web.route-prefix=/prometheus/'
+
+  grafana:
+    <<: [*base, *deploy-stateful]
+    environment:
+      - "GF_SECURITY_ADMIN_USER=${ADMIN_USER}"
+      - "GF_SECURITY_ADMIN_PASSWORD=${ADMIN_PASSWORD}"
+      - "GRAFANA_DOMAIN=${GRAFANA_DOMAIN}"
+      - "GF_SERVER_DOMAIN=${GRAFANA_DOMAIN}"
+      - "GF_SERVER_ROOT_URL=https://${GRAFANA_DOMAIN}/grafana/"
+      - "GF_SERVER_SERVE_FROM_SUB_PATH=true"
+    image: grafana/grafana:latest
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    volumes:
+      - ./deployment/monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - ./deployment/monitoring/grafana/dashboards:/var/lib/grafana/dashboards
+      - ./deployment/monitoring/grafana/grafana.ini:/etc/grafana/grafana.ini
+
+  node-exporter:
+    <<: *base
+    image: prom/node-exporter:latest
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    deploy:
+      mode: global
+      restart_policy:
+        condition: any
+
+networks:
+  carp:
+    external: true
+    name: "carp-${PROFILE}"
+
+volumes:
+  rabbitmq:
+    name: "rabbitmq-${PROFILE}"
+    external: true
+  postgres:
+    name: "postgres-${PROFILE}"
+    external: true
+  timescaledb-glucose:
+    name: "timescaledb-glucose-${PROFILE}"
+    external: true
+  timescaledb-step:
+    name: "timescaledb-step-${PROFILE}"
+    external: true
+  timescaledb-glucose-rounded:
+    name: "timescaledb-glucose-rounded-${PROFILE}"
+    external: true
+  timescaledb-glucose-mean-analytics:
+    name: "timescaledb-glucose-mean-analytics-${PROFILE}"
+    external: true
+  timescaledb-glucose-trend-analytics:
+    name: "timescaledb-glucose-trend-analytics-${PROFILE}"
+    external: true
+  timescaledb-glucose-weight-linear-analytics:
+    name: "timescaledb-glucose-weight-linear-analytics-${PROFILE}"
+    external: true
+  recommendation-postgres:
+    name: "recommendation-postgres-${PROFILE}"
+    external: true
+  patient-doctor-postgres:
+    name: "patient-doctor-postgres-${PROFILE}"
+    external: true
+  keycloak:
+    name: "keycloak-${PROFILE}"
+    external: true
+  prometheus:
+    name: "prometheus-${PROFILE}"
+    external: true
+  mirroring:
+    name: "mirroring-${PROFILE}"
+    external: true
