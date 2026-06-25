@@ -81,9 +81,6 @@ services:
       - "RABBITMQ_DEFAULT_PASS=${ADMIN_PASSWORD}"
     hostname: "rabbitmq-${PROFILE}"
     image: rabbitmq:3-management
-    ports:
-      - "${RABBIT_PORT}:5672"
-      - "${RABBIT_MANAGEMENT_PORT}:15672"
     volumes:
       - rabbitmq:/var/lib/rabbitmq/data
       - ./deployment/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf
@@ -102,8 +99,6 @@ services:
       - PGDATA=/var/lib/postgresql/data
     hostname: "gluconext-carp-postgres-${PROFILE}"
     image: postgres:17
-    ports:
-      - "${CARP_POSTGRES_PUBLIC_PORT}:${POSTGRES_PORT}"
     volumes:
       - postgres:/var/lib/postgresql/data
       - ./deployment/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -157,6 +152,7 @@ services:
         limits:
           memory: 3072M
 
+
   mailhog:
     <<: [*base, *deploy-stateful]
     image: mailhog/mailhog
@@ -172,8 +168,6 @@ services:
       - "POSTGRES_DB=mirroring"
     hostname: "gluconext-mirroring-postgres-${PROFILE}"
     image: postgres:17
-    ports:
-      - "${MIRRORING_POSTGRES_PORT}:5432"
     volumes:
       - mirroring:/var/lib/postgresql/data
       - ./deployment/postgres/init-mirroring.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -210,8 +204,6 @@ services:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=glucose
-    ports:
-      - "${TIMESCALEDB_GLUCOSE_PORT}:5432"
     volumes:
       - timescaledb-glucose:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -245,8 +237,6 @@ services:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_ROUNDED_DB}
-    ports:
-      - "${TIMESCALEDB_GLUCOSE_ROUNDED_PORT}:5432"
     volumes:
       - timescaledb-glucose-rounded:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose-rounded.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -280,8 +270,6 @@ services:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_STEP_DB}
-    ports:
-      - "${TIMESCALEDB_STEP_PORT}:5432"
     volumes:
       - timescaledb-step:/var/lib/postgresql/data
       - ./deployment/postgres/init-step.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -381,8 +369,6 @@ services:
     <<: [*base, *deploy-stateful]
     image: postgres:17
     hostname: "gluconext-patient-doctor-postgres-${PROFILE}"
-    ports:
-      - "${PATIENT_DOCTOR_POSTGRES_PORT}:${POSTGRES_PORT}"
     environment:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
@@ -426,8 +412,6 @@ services:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_DB}
-    ports:
-      - "${TIMESCALEDB_GLUCOSE_MEAN_ANALYTICS_PORT}:5432"
     volumes:
       - timescaledb-glucose-mean-analytics:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose-mean-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -440,8 +424,6 @@ services:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_DB}
-    ports:
-      - "${TIMESCALEDB_GLUCOSE_WEIGHT_LINEAR_PORT}:5432"
     volumes:
       - timescaledb-glucose-weight-linear-analytics:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose-weight-linear-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -458,8 +440,6 @@ services:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_DB}
-    ports:
-      - "${TIMESCALEDB_GLUCOSE_TREND_ANALYTICS_PORT}:5432"
     volumes:
       - timescaledb-glucose-trend-analytics:/var/lib/postgresql/data
       - ./deployment/postgres/init-glucose-trend-analytics.sql:/docker-entrypoint-initdb.d/01-init.sql
@@ -557,8 +537,6 @@ services:
       - POSTGRES_USER=${ADMIN_USER}
       - POSTGRES_PASSWORD=${ADMIN_PASSWORD}
       - POSTGRES_DB=recommendation
-    ports:
-      - "${RECOMMENDATION_POSTGRES_PORT}:${POSTGRES_PORT}"
     volumes:
       - recommendation-postgres:/var/lib/postgresql/data
       - ./deployment/postgres/init-recommendation.sql:/docker-entrypoint-initdb.d/02-init-recommendation.sql
@@ -624,8 +602,6 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     image: prom/prometheus:latest
-    ports:
-      - "${PROMETHEUS_PORT}:9090"
     volumes:
       - ./deployment/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
       - prometheus:/prometheus
