@@ -15,7 +15,7 @@ if [[ ! -S /var/run/docker.sock ]] ; then
 fi
 
 ENV=".env"
-source ".env"
+set -a && source ".env" && set +a
 
 STACK_NAME="gluconext-${PROFILE}"
 COMPOSE_BASE=(docker compose --profile "${PROFILE}" -p "${STACK_NAME}")

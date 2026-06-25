@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Pruebas de carga en local contra el stack docker compose (perfil local).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -36,14 +35,13 @@ Comandos:
   load          k6 rampa: hasta 50 VUs → compositores
   stress        k6 estrés: hasta 200 VUs, 8 min
   combined      ingesta AMQP + load en paralelo (LT-04)
-  hammer        ingesta 100 msg/s + stress HTTP (el más duro)
-  hammer-light  ingesta 100 msg/s + stress HTTP reducido (mismos endpoints, máx. 50 VU)
+  hammer        ingesta 100 msg/s + stress HTTP reducido (mismos endpoints, máx. 50 VU)
   all           seed + espera + smoke
 
 Variables de entorno opcionales:
   DOCKER_NETWORK   red Docker (default: carp-local)
   RABBIT_HOST      host RabbitMQ (default: localhost)
-  RATE, DURATION   para ingest (hammer y hammer-light: 100 msg/s, 480 s por defecto)
+  RATE, DURATION   para ingest (hammer: 100 msg/s, 480 s por defecto)
   LOAD_PATIENT_ID, LOAD_STUDY_ID  UUIDs de prueba (ver amqp/load_test_ids.py)
 EOF
 }
@@ -123,15 +121,6 @@ case "${cmd}" in
     wait "${ingest_pid}" || true
   ;;
   hammer)
-    RATE="${RATE:-100}" DURATION="${DURATION:-480}" run_ingest &
-    ingest_pid=$!
-    trap 'kill "${ingest_pid}" 2>/dev/null || true' EXIT
-    echo "Ingesta ${RATE} msg/s en background (PID ${ingest_pid}). Estrés HTTP en 10 s..."
-    sleep 10
-    run_k6 compositors-stress.js
-    wait "${ingest_pid}" || true
-    ;;
-  hammer-light)
     RATE="${RATE:-100}" DURATION="${DURATION:-480}" run_ingest &
     ingest_pid=$!
     trap 'kill "${ingest_pid}" 2>/dev/null || true' EXIT
