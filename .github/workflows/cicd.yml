@@ -220,6 +220,7 @@ jobs:
 
       - name: Validate stack syntax
         run: |
+          cp infrastructure/.env.example infrastructure/.env
           docker compose -f infrastructure/docker-stack.yml \
             --env-file infrastructure/.env.example config >/dev/null
           echo "docker-stack.yml: OK"
