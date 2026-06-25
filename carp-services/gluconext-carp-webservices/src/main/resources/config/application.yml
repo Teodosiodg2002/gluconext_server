@@ -219,6 +219,9 @@ s3:
     region: "${S3_REGION}"
 
 management:
+  metrics:
+    tags:
+      application: carp-ws
   endpoints:
     web:
       exposure:
