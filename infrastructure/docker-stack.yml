@@ -50,6 +50,7 @@ services:
       - "KC_URL=${KC_URL}"
       - "KC_INTERNAL_URL=http://keycloak:${KC_PORT}${KC_PATH}"
       - "KC_JWKS_URL=http://keycloak:${KC_PORT}${KC_PATH}/realms/${KC_REALM}/protocol/openid-connect/certs"
+      - "CAWS_PORT=${CAWS_PORT}"
     ports:
       - "${CAWS_PORT}:${CAWS_PORT}"
     volumes:
