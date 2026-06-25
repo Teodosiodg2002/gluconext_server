@@ -27,7 +27,7 @@ scrape_configs:
     metrics_path: '/actuator/prometheus'
     scrape_interval: 15s
     static_configs:
-      - targets: ['doctor-web-app-bff:9090']
+      - targets: ['doctor-web-app-bff:9091']
         labels:
           application: 'Doctor BFF'
 
@@ -35,6 +35,6 @@ scrape_configs:
     metrics_path: '/actuator/prometheus'
     scrape_interval: 15s
     static_configs:
-      - targets: ['patient-mobile-app-bff:9090']
+      - targets: ['patient-mobile-app-bff:9091']
         labels:
           application: 'Patient BFF'
