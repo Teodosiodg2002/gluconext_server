@@ -42,7 +42,8 @@ services:
     <<: *base
     image: "gluconext-carp-webservices:${PROFILE}"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - "SPRING_PROFILES_ACTIVE=${PROFILE}"
       - "JAVA_OPTS=-Xmx1g -Xms1g -XX:MaxPermSize=512m"
