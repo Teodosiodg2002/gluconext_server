@@ -42,7 +42,7 @@ public class SecurityConfig {
             .cors(cors -> {})
             .authorizeExchange(exchanges -> exchanges
                 .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .pathMatchers("/actuator/health").permitAll()
+                .pathMatchers("/actuator/health", "/actuator/prometheus").permitAll()
                 .pathMatchers("/api/data/**").hasAnyRole("participant", "carp_admin")
                 .pathMatchers("/api/analytics/**").hasAnyRole("participant", "carp_admin")
                 .pathMatchers("/api/patient-dashboard").hasAnyRole("participant", "carp_admin")
