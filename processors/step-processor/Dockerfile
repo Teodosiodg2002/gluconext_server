@@ -2,9 +2,12 @@ FROM python:3.11-alpine
 
 WORKDIR /app
 
-COPY requirements.txt .
+COPY gluconext-common/ ./gluconext-common/
+RUN pip install --no-cache-dir ./gluconext-common/
+
+COPY processors/step-processor/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY src/ ./src/
+COPY processors/step-processor/src/ ./src/
 
 CMD ["python", "-u", "src/main.py"]
