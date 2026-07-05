@@ -243,8 +243,8 @@ services:
   glucose-processor:
     <<: *carp-base-config
     build:
-      context: ../processors/glucose-processor
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: processors/glucose-processor/Dockerfile
     image: "gluconext-glucose-processor:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -286,8 +286,8 @@ services:
   glucose-rounded-processor:
     <<: *carp-base-config
     build:
-      context: ../processors/glucose-rounded-processor
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: processors/glucose-rounded-processor/Dockerfile
     image: "gluconext-glucose-rounded-processor:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -329,8 +329,8 @@ services:
   step-processor:
     <<: *carp-base-config
     build:
-      context: ../processors/step-processor
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: processors/step-processor/Dockerfile
     image: "gluconext-step-processor:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -544,8 +544,8 @@ services:
   glucose-mean-analytics:
     <<: *carp-base-config
     build:
-      context: ../analytics/glucose-mean-analytics
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: analytics/glucose-mean-analytics/Dockerfile
     image: "gluconext-glucose-mean-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -572,8 +572,8 @@ services:
   glucose-weight-linear-analytics:
     <<: *carp-base-config
     build:
-      context: ../analytics/glucose-weight-linear-analytics
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: analytics/glucose-weight-linear-analytics/Dockerfile
     image: "gluconext-glucose-weight-linear-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -600,8 +600,8 @@ services:
   glucose-trend-analytics:
     <<: *carp-base-config
     build:
-      context: ../analytics/glucose-trend-analytics
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: analytics/glucose-trend-analytics/Dockerfile
     image: "gluconext-glucose-trend-analytics:${PROFILE}"
     environment:
       - PROFILE=${PROFILE}
@@ -660,8 +660,8 @@ services:
   recommendation:
     <<: *carp-base-config
     build:
-      context: ../recommendation
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: recommendation/Dockerfile
     image: "gluconext-recommendation:${PROFILE}"
     environment:
       - DB_HOST=${RECOMMENDATION_POSTGRES_HOST}
