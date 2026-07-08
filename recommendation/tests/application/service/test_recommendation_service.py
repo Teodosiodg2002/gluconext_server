@@ -71,7 +71,6 @@ def test_process_analytic_high_glucose():
 
 def test_process_analytic_glucose_in_range_no_save():
     # Arrange
-    """Valores estrictamente entre 70 y 180: el servicio no persiste recomendación."""
     mock_repo = Mock()
     service = RecommendationService(mock_repo)
     # Act

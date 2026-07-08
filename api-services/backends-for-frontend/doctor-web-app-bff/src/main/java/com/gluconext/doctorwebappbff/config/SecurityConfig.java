@@ -44,7 +44,7 @@ public class SecurityConfig {
             .authorizeExchange(
                 exchanges -> exchanges
                 .pathMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .pathMatchers("/actuator/health").permitAll()
+                .pathMatchers("/actuator/health", "/actuator/prometheus").permitAll()
                 .pathMatchers("/api/data/**").hasAnyRole("doctor", "admin")
                 .pathMatchers("/api/data-queries").hasAnyRole("doctor", "admin")
                 .pathMatchers("/api/my-patients").hasAnyRole("doctor", "admin")

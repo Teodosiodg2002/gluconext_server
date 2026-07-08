@@ -1,9 +1,9 @@
 import logging
 import threading
 from contextlib import asynccontextmanager
-from datetime import datetime
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
+from gluconext_common.middleware import attach_logging_middleware
 
 from application.service.recommendation_service import RecommendationService
 from infrastructure.adapter.entry.router.recommendation_router import create_router
@@ -32,17 +32,6 @@ def build_app() -> FastAPI:
 
     application = FastAPI(lifespan=lifespan)
     application.include_router(create_router(recommendation_service), prefix="/api")
-
-    @application.middleware("http")
-    async def log_requests(request: Request, call_next):
-        response = await call_next(request)
-        logger.info(
-            "%s | %s %s | %d",
-            datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            request.method,
-            request.url.path,
-            response.status_code,
-        )
-        return response
+    attach_logging_middleware(application)
 
     return application

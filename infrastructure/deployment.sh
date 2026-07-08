@@ -15,11 +15,10 @@ if [[ ! -S /var/run/docker.sock ]] ; then
 fi
 
 ENV=".env"
-source ".env"
+set -a && source ".env" && set +a
 
 STACK_NAME="gluconext-${PROFILE}"
 COMPOSE_BASE=(docker compose --profile "${PROFILE}" -p "${STACK_NAME}")
-COMPOSE_SWARM=(docker compose -f docker-compose.yml -f docker-compose.swarm.yml --profile "${PROFILE}" -p "${STACK_NAME}")
 
 remove_container_and_untag_image() {
   local NAME=$1
@@ -130,14 +129,10 @@ if [ "$REMOVE" = true ]; then
 fi
 
 if [[ "$SWARM" == true ]]; then
-  STACK_JSON="/tmp/gluconext-stack-${PROFILE}.json"
   echo "Construyendo imágenes para Swarm..."
-  "${COMPOSE_SWARM[@]}" build
-  echo "Generando manifiesto del stack..."
-  "${COMPOSE_SWARM[@]}" config --format json > "${STACK_JSON}.raw"
-  python3 ./scripts/sanitize-stack-compose.py "${STACK_JSON}.raw" "${STACK_JSON}"
+  "${COMPOSE_BASE[@]}" build
   echo "Desplegando stack ${STACK_NAME}..."
-  docker stack deploy -c "${STACK_JSON}" "${STACK_NAME}"
+  docker stack deploy -c docker-stack.yml "${STACK_NAME}"
   echo "Stack desplegado. Estado:"
   docker stack services "${STACK_NAME}"
 else

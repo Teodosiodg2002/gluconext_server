@@ -87,7 +87,6 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	void getStudyDoctorPatients_returnsAssignedPatientIds() throws Exception {
 		// Arrange
 		mockDoctorAndPatient();
-		// Arrange
 		createAssignment();
 
 		// Act & Assert
@@ -103,7 +102,6 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	void deletePatientDoctor_removesAssignment() throws Exception {
 		// Arrange
 		mockDoctorAndPatient();
-		// Arrange
 		createAssignment();
 
 		// Act & Assert
@@ -131,7 +129,7 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	}
 
 	private void createAssignment() throws Exception {
-		// Act & Assert
+		// Act & 
 		mockMvc.perform(post("/api/patients/{patientId}/doctors", PATIENT_ID)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
@@ -145,10 +143,8 @@ class PatientDoctorApiIT extends AbstractPostgresIntegrationTest {
 	}
 
 	private void mockDoctorAndPatient() {
-		// Arrange
 		when(userPort.findUserById(eq(DOCTOR_ID)))
 				.thenReturn(new Patient(DOCTOR_ID, "Dr", "House", "dhouse", "d@test.com", List.of("doctor")));
-		// Arrange
 		when(userPort.findUserById(eq(PATIENT_ID)))
 				.thenReturn(new Patient(PATIENT_ID, "Ana", "García", "ana", "a@test.com", List.of("participant")));
 	}
