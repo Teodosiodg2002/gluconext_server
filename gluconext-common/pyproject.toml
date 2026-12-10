@@ -6,4 +6,9 @@ build-backend = "setuptools.build_meta"
 name = "gluconext-common"
 version = "0.1.0"
 requires-python = ">=3.11"
-dependencies = ["fastapi"]
+# TFM (US #2, tarea #3): jsonschema valida contra los esquemas; >=4.18 por el registro local de $ref (referencing).
+dependencies = ["fastapi", "jsonschema>=4.18"]
+
+# TFM (US #2, tarea #3): los esquemas JSON viajan dentro del paquete para validar sin red.
+[tool.setuptools.package-data]
+gluconext_common = ["schemas/index.json", "schemas/*/*.json"]
