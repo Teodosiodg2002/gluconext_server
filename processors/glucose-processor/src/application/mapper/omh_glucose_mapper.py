@@ -26,7 +26,12 @@ def to_omh_unit(unit) -> str:
 
 def to_rfc3339_utc(epoch_microseconds: int) -> str:
     """sensorStartTime (microsegundos desde 1970 en UTC) -> fecha y hora RFC 3339 en UTC, acabada en «Z»."""
-    moment = _EPOCH + timedelta(microseconds=epoch_microseconds)
+    try:
+        moment = _EPOCH + timedelta(microseconds=epoch_microseconds)
+    except OverflowError as exception:
+        # TFM (US #2, tarea #5): fuera del rango de fechas (años 1-9999) es un dato inválido, no un fallo
+        # inesperado; como ValueError, el consumidor lo descarta sin reencolar.
+        raise ValueError(f"measured_at fuera de rango: {epoch_microseconds}") from exception
     return moment.isoformat().replace("+00:00", "Z")
 
 
