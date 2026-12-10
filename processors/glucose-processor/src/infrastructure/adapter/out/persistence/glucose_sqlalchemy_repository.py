@@ -86,6 +86,7 @@ class GlucoseSqlAlchemyRepository(IGlucoseRepository):
                 "patient_id": record.patient_id,
                 "study_id": record.study_id,
                 "glucose_value": record.glucose_value,
+                "unit": record.unit,  # TFM (US #2, tarea #4): la unidad ya no se pierde
                 "measured_at": record.measured_at,
                 "created_at": current_date,
                 "updated_at": current_date,

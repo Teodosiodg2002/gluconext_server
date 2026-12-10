@@ -3,7 +3,10 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from gluconext_common.schemas import validate
 from application.dto.glucose_message_dto import GlucoseMessageDto
+from application.mapper.glucose_message_dto_mapper import GlucoseMessageDtoMapper
+from application.mapper.omh_glucose_mapper import GLUCOSE_DATA_TYPE, OmhGlucoseMapper
 from application.usecase.process_incoming_glucose_message_usecase import (
     ProcessIncomingGlucoseMessageUseCase,
 )
@@ -55,7 +58,33 @@ class GlucoseConsumerHandler:
             ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
             return
 
+        # TFM (US #2, tarea #4): solo entra en el lote si cumple omh:blood-glucose y las reglas de dominio;
+        # si no, se descarta sin guardarlo y sin reencolar.
+        rejection_reason = self._rejection_reason(message)
+        if rejection_reason:
+            logger.error(
+                "Glucose message rejected (event %s): %s",
+                message.event_id,
+                rejection_reason,
+            )
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
+            return
+
         self._collector.offer(ch, message, method.delivery_tag)
+
+    @staticmethod
+    def _rejection_reason(message: GlucoseMessageDto) -> str | None:
+        # TFM (US #2, tarea #4): primero omh:blood-glucose; después las reglas de dominio de GlucoseRecord
+        # (p. ej., valor > 0), que OmH no fija. Si fallaran ya dentro del lote, _flush_batch reencolaría
+        # el lote entero sin fin.
+        try:
+            omh_errors = validate(GLUCOSE_DATA_TYPE, OmhGlucoseMapper().to_omh_body(message))
+            if omh_errors:
+                return f"{GLUCOSE_DATA_TYPE}: " + "; ".join(omh_errors)
+            GlucoseMessageDtoMapper().to_model(message)
+        except ValueError as exception:  # unidad no admitida (UnsupportedGlucoseUnit) o regla de dominio
+            return str(exception)
+        return None
 
     def _flush_batch(
         self,

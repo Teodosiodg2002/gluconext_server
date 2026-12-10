@@ -21,6 +21,7 @@ class ProcessedGlucoseEntity(Base):
     patient_id = Column(String)
     study_id = Column(String)
     glucose_value = Column(Float)
+    unit = Column(String)  # TFM (US #2, tarea #4): NULL en las filas anteriores a la US #2
     created_at = Column(DateTime(timezone=False), default=_utc_naive_now)
     updated_at = Column(DateTime(timezone=False), default=_utc_naive_now)
  
