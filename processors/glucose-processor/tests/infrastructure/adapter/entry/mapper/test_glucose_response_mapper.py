@@ -30,3 +30,16 @@ def test_to_response():
     assert response.measured_at == int(
         measured_at.replace(tzinfo=timezone.utc).timestamp() * 1000
     )
+
+# TFM (US #2, tarea #5): una fila antigua sin unidad se devuelve con unit = None, sin inventarla.
+def test_to_response_old_row_without_unit():
+    record = GlucoseRecord(
+        patient_id="123",
+        study_id="456",
+        glucose_value=110,
+        unit=None,
+        measured_at=datetime(2025, 3, 14, 10, 30, 0),
+        id=_GID,
+    )
+
+    assert GlucoseResponseMapper().to_response(record).unit is None

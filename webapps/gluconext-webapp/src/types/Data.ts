@@ -13,6 +13,8 @@ export const DataSchema = z.object({
 export const GlucoseSchema = DataSchema.extend({
     data_type: z.literal("glucose"),
     glucose_value: z.number(),
+    // TFM (US #2): null en las lecturas guardadas antes de la US #2 (la unidad no se inventa).
+    unit: z.string().nullable(),
 });
 
 export const StepSchema = DataSchema.extend({

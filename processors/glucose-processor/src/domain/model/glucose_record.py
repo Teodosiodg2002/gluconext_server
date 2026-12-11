@@ -16,14 +16,16 @@ class GlucoseRecord:
             raise ValueError("glucose_value is required")
         if glucose_value <= 0:
             raise ValueError("glucose_value must be greater than 0")
-        if unit is None or not str(unit).strip():
-            raise ValueError("unit is required")
+        # TFM (US #2, tarea #4): la unidad solo puede faltar (None) en filas guardadas antes de la US #2;
+        # las lecturas nuevas llegan validadas contra omh:blood-glucose. Si viene, no puede estar vacía.
+        if unit is not None and not str(unit).strip():
+            raise ValueError("unit must not be empty")
 
         self.id = id
         self.patient_id = patient_id
         self.study_id = study_id
         self.glucose_value = glucose_value
-        self.unit = str(unit).strip()
+        self.unit = str(unit).strip() if unit is not None else None
         self.measured_at = measured_at
 
     def to_dict(self):

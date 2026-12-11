@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 from domain.model.glucose_record import GlucoseRecord
 from application.dto.glucose_message_dto import GlucoseMessageDto
+from application.mapper.omh_glucose_mapper import to_omh_unit
 
 
 class GlucoseMessageDtoMapper:
@@ -13,6 +14,7 @@ class GlucoseMessageDtoMapper:
             patient_id=message.patient_id,
             study_id=message.study_id,
             glucose_value=message.payload.get("value"),
-            unit=message.payload.get("unit"),
+            # TFM (US #2, tarea #4): se guarda la unidad ya traducida a OmH («mgdl» -> «mg/dL»).
+            unit=to_omh_unit(message.payload.get("unit")),
             measured_at=measured_at,
         )

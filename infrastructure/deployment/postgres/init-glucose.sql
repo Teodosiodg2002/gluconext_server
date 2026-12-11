@@ -5,10 +5,14 @@ CREATE TABLE IF NOT EXISTS processed_glucose (
     patient_id UUID NOT NULL,
     study_id UUID NOT NULL,
     glucose_value DOUBLE PRECISION NOT NULL,
+    unit TEXT, -- TFM (US #2, tarea #4): unidad OmH (mg/dL o mmol/L)
     measured_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- TFM (US #2, tarea #4): para bases ya creadas. Las filas anteriores quedan con unit = NULL (no se inventa).
+ALTER TABLE processed_glucose ADD COLUMN IF NOT EXISTS unit TEXT;
 
 DO $$
 BEGIN

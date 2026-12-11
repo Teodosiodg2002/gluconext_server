@@ -1,0 +1,10 @@
+{
+    "$comment": "TFM (US #2, tarea #3): tipos de dato y esquema con el que se validan. Añadir un tipo = copiar su esquema en una carpeta de 'folders' y añadir una línea en 'data_types'.",
+    "folders": {
+        "omh": "https://w3id.org/openmhealth/schemas/omh/",
+        "ieee": "https://w3id.org/ieee/ieee-1752-schema/"
+    },
+    "data_types": {
+        "com.gluconext.glucose": "https://w3id.org/openmhealth/schemas/omh/blood-glucose-4.0.json"
+    }
+}
