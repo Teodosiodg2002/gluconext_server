@@ -51,8 +51,9 @@ def test_post_data_returns_rows_persisted_in_postgres(api_client):
         GlucoseRecord(
             patient_id="patient-1",
             study_id="study-1",
-            glucose_value=112.5,
-            unit="mg/dL",
+            glucose_value=6.2,
+            # TFM (US #2): en mmol/L, porque antes se devolvía siempre «mg/dL» aunque se perdiera la unidad.
+            unit="mmol/L",
             measured_at=measured_at,
         )
     )
@@ -73,5 +74,6 @@ def test_post_data_returns_rows_persisted_in_postgres(api_client):
     data = response.json()
     assert len(data) == 1
     assert data[0]["patient_id"] == "patient-1"
-    assert data[0]["glucose_value"] == 112.5
+    assert data[0]["glucose_value"] == 6.2
+    assert data[0]["unit"] == "mmol/L"
     assert data[0]["data_type"] == "glucose"

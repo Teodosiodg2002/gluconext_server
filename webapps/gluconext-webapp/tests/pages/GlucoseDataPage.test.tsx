@@ -46,6 +46,34 @@ describe('GlucoseDataPage', () => {
     expect(screen.getByTestId('glucose-line-chart')).toBeInTheDocument()
   })
 
+  // TFM (US #2): una lectura antigua sin unidad no debe impedir ver las demás.
+  it('muestra las lecturas antiguas sin unidad junto a las nuevas', async () => {
+    server.use(
+      http.post(`${API_BASE}/data-queries`, () =>
+        HttpResponse.json({
+          data: [
+            { ...baseDataFields, data_type: 'glucose', glucose_value: 110 },
+            {
+              ...baseDataFields,
+              id: '44444444-4444-4444-8444-444444444444',
+              unit: null,
+              data_type: 'glucose',
+              glucose_value: 105,
+            },
+          ],
+        })
+      )
+    )
+
+    renderGlucoseDataPage()
+
+    expect(await screen.findByText('110 mg/dL')).toBeInTheDocument()
+    expect(screen.getByText('105 (sin unidad)')).toBeInTheDocument()
+    expect(
+      screen.queryByText(/error al cargar los datos/i)
+    ).not.toBeInTheDocument()
+  })
+
   it('muestra error cuando falla la carga de datos', async () => {
     server.use(
       http.post(`${API_BASE}/data-queries`, () =>

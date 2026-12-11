@@ -113,7 +113,8 @@ export const GlucoseDataPage = () => {
                 dataItems={last10PatientData.map((data) => ({
                   id: data.id,
                   date: glucosePointTime(data),
-                  data: data.glucose_value.toString().concat(' ').concat(data.unit),
+                  // TFM (US #2): las lecturas antiguas no tienen unidad guardada.
+                  data: `${data.glucose_value} ${data.unit ?? '(sin unidad)'}`,
                 }))}
               />
             )}

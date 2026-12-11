@@ -40,6 +40,28 @@ describe('Data schemas', () => {
     expect(DataPointSchema.safeParse(point).success).toBe(true)
   })
 
+  // TFM (US #2): las lecturas de glucosa anteriores a la US #2 no tienen unidad guardada.
+  it('acepta glucosa sin unidad (lecturas antiguas)', () => {
+    const point = {
+      ...baseDataFields,
+      unit: null,
+      data_type: 'glucose' as const,
+      glucose_value: 105,
+    }
+    expect(GlucoseSchema.safeParse(point).success).toBe(true)
+    expect(DataPointSchema.safeParse(point).success).toBe(true)
+  })
+
+  it('rechaza pasos sin unidad', () => {
+    const point = {
+      ...baseDataFields,
+      unit: null,
+      data_type: 'step' as const,
+      step_count: 500,
+    }
+    expect(DataPointSchema.safeParse(point).success).toBe(false)
+  })
+
   it('rechaza data_type desconocido en la unión discriminada', () => {
     const point = {
       ...baseDataFields,
