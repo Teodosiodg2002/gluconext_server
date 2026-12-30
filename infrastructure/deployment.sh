@@ -75,7 +75,7 @@ done
 shift $((OPTIND -1))
 
 # Create volumes used by the profile
-VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-step" "timescaledb-glucose-rounded" "timescaledb-glucose-mean-analytics" "timescaledb-glucose-weight-linear-analytics" "timescaledb-glucose-trend-analytics" "recommendation-postgres" "mirroring" "patient-doctor-postgres")
+VOLUMES=("rabbitmq" "postgres" "keycloak" "prometheus" "timescaledb-glucose" "timescaledb-step" "timescaledb-glucose-rounded" "timescaledb-glucose-mean-analytics" "timescaledb-glucose-weight-linear-analytics" "timescaledb-glucose-trend-analytics" "timescaledb-glucose-model-analytics" "recommendation-postgres" "mirroring" "patient-doctor-postgres")
 for volume in "${VOLUMES[@]}"
 do
   docker volume create --name "${volume}"-"${PROFILE}" >/dev/null 2>&1 || true
@@ -122,6 +122,9 @@ if [ "$REMOVE" = true ]; then
     remove_container_and_untag_image "gluconext-glucose-mean-analytics-${PROFILE}" "gluconext-glucose-mean-analytics:${PROFILE}"
     remove_container_and_untag_image "gluconext-glucose-weight-linear-analytics-${PROFILE}" "gluconext-glucose-weight-linear-analytics:${PROFILE}"
     remove_container_and_untag_image "gluconext-glucose-trend-analytics-${PROFILE}" "gluconext-glucose-trend-analytics:${PROFILE}"
+    # TFM (US #7, tareas #10 y #11)
+    remove_container_and_untag_image "gluconext-model-selector-${PROFILE}" "gluconext-model-selector:${PROFILE}"
+    remove_container_and_untag_image "gluconext-glucose-model-analytics-${PROFILE}" "gluconext-glucose-model-analytics:${PROFILE}"
     remove_container_and_untag_image "gluconext-recommendation-${PROFILE}" "gluconext-recommendation:${PROFILE}"
 
     "${COMPOSE_BASE[@]}" down

@@ -1,0 +1,12 @@
+# TFM (US #7, tarea #11): versiones fijas. TensorFlow 2.22.1 no arranca con NumPy 2.6.0.
+tensorflow-cpu==2.22.1
+keras==3.16.0
+numpy==2.5.5
+# Las mismas que glucose-weight-linear-analytics.
+psycopg2-binary
+pika
+fastapi
+uvicorn
+sqlalchemy
+pydantic-settings
+httpx

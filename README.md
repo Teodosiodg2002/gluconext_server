@@ -156,6 +156,7 @@ Dispositivos (wearables / smartphones)
 │
 ├── analytics/                        # Microservicios de analítica (Python)
 │   ├── glucose-mean-analytics/
+│   ├── glucose-model-analytics/
 │   ├── glucose-trend-analytics/
 │   └── glucose-weight-linear-analytics/
 │
@@ -252,8 +253,10 @@ Tras CI verde, despliega por SSH al servidor de producción: `git pull --ff-only
 | Componente | Documentación |
 |------------|---------------|
 | Glucose Mean Analytics | [README](analytics/glucose-mean-analytics/README.md) |
+| Glucose Model Analytics | [README](analytics/glucose-model-analytics/README.md) |
 | Glucose Trend Analytics | [README](analytics/glucose-trend-analytics/README.md) |
 | Glucose Weight Linear Analytics | [README](analytics/glucose-weight-linear-analytics/README.md) |
+| Model Selector | [README](model-selector/README.md) |
 
 ### Recomendación
 
