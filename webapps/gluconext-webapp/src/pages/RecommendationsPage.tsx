@@ -1,9 +1,16 @@
 import DateDataListCard from '@/components/DateDataListCard'
 import { DateRangeFilterCard } from '@/components/DateRangeFilterCard'
 import StudyPatientCard from '@/components/StudyPatientCard'
+import { resolveAnalyticsTypesForRequest } from '@/constants/analyticsTypes'
+import useAnalytics from '@/hooks/useAnalytics'
 import useDateRangeFilter from '@/hooks/useDateRangeFilter'
 import useRecommendations from '@/hooks/useRecommendations'
-import { defaultPageRangeISO, toDatetimeLocalValue } from '@/utils/dateRange'
+import { findAnalyticsSource } from '@/utils/analyticsData'
+import {
+  addHoursISO,
+  defaultPageRangeISO,
+  toDatetimeLocalValue,
+} from '@/utils/dateRange'
 import { useMemo } from 'react'
 import { useParams } from 'react-router-dom'
 
@@ -19,6 +26,17 @@ export const RecommendationsPage = () => {
     isLoading: isLoadingRecommendationsData,
     isError: isErrorRecommendationsData,
   } = useRecommendations(patient ?? '', study ?? '', startDate, endDate)
+
+  // TFM (US #7, tarea #12): las predicciones, para decir de cuál sale cada recomendación. Se piden con
+  // una hora de margen por cada lado: se calculan un poco antes y la lineal se busca por la hora que
+  // predice. Si fallan, las recomendaciones salen igual.
+  const { data: analytics } = useAnalytics(
+    patient ?? '',
+    study ?? '',
+    addHoursISO(startDate, -1),
+    addHoursISO(endDate, 1),
+    resolveAnalyticsTypesForRequest('all'),
+  )
 
   const last10Recommendations = useMemo(() => {
     if (!recommendationsData?.length) return []
@@ -53,11 +71,15 @@ export const RecommendationsPage = () => {
             )}
             {last10Recommendations && (
               <DateDataListCard
-                dataItems={last10Recommendations.map((data) => ({
-                  id: data.id,
-                  date: data.created_at,
-                  data: data.recommendation_text,
-                }))}
+                dataItems={last10Recommendations.map((data) => {
+                  const source = findAnalyticsSource(data.analytic_id, analytics)
+                  return {
+                    id: data.id,
+                    date: data.created_at,
+                    data: data.recommendation_text,
+                    detail: source && `Según: ${source}`,
+                  }
+                })}
               />
             )}
           </div>

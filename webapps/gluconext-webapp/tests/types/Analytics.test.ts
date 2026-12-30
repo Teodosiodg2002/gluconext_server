@@ -33,6 +33,15 @@ describe('Analytics schemas', () => {
     )
   })
 
+  // TFM (US #7, tarea #12)
+  it('acepta glucose_model solo si dice qué modelo la hizo', () => {
+    const point = { ...baseAnalytics, analytics_type: 'glucose_model' as const }
+    expect(AnalyticsPointSchema.safeParse(point).success).toBe(false)
+    expect(
+      AnalyticsPointSchema.parse({ ...point, model_name: 'modelo-2' })
+    ).toMatchObject({ model_name: 'modelo-2' })
+  })
+
   it('rechaza analytics_type inválido', () => {
     const point = { ...baseAnalytics, analytics_type: 'other' }
     expect(AnalyticsPointSchema.safeParse(point).success).toBe(false)

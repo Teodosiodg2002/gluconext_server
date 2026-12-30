@@ -41,7 +41,7 @@ test.describe('Páginas de datos', () => {
 
     // Assert
     await expect(page.getByRole('heading', { name: 'Analytics' })).toBeVisible()
-    await expect(page.getByText('100mg/dL')).toBeVisible()
+    await expect(page.getByText('Media: 100 mg/dL')).toBeVisible()
   })
 
   test('página de recomendaciones muestra texto', async ({ page }) => {

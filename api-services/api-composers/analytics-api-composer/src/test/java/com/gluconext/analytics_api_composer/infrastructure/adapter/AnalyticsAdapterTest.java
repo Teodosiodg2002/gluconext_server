@@ -90,6 +90,28 @@ class AnalyticsAdapterTest {
                     .verifyComplete();
         }
 
+        // TFM (US #7, tarea #12): la web necesita saber qué modelo hizo la predicción.
+        @Test
+        @DisplayName("cuando la predicción trae el nombre del modelo, lo devuelve sin cambios")
+        void whenPredictionHasModelName_thenKeepsIt() {
+            // Arrange
+            mockServer.enqueue(new MockResponse()
+                    .setBody("[{\"analytics_type\":\"glucose_model\",\"model_name\":\"modelo-2\",\"predicted_value\":189.16}]")
+                    .setHeader("Content-Type", "application/json"));
+
+            AnalyticsSearchCriteria criteria = new AnalyticsSearchCriteria(
+                    "123", "456",
+                    LocalDateTime.now(), LocalDateTime.now(),
+                    List.of("glucose_mean"));
+
+            // Act & Assert
+            StepVerifier.create(adapter.getAnalytics(criteria))
+                    .assertNext(result -> assertThat(result.get(0))
+                            .containsEntry("analytics_type", "glucose_model")
+                            .containsEntry("model_name", "modelo-2"))
+                    .verifyComplete();
+        }
+
         @Test
         @DisplayName("cuando el servidor devuelve lista vacía, retorna lista vacía")
         void whenServerReturnsEmptyList_thenReturnsEmptyList() {

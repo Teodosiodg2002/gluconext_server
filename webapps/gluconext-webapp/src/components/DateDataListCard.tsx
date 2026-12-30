@@ -2,6 +2,8 @@ type DataItem = {
     id: string;
     date: number;
     data: string;
+    /** TFM (US #7, tarea #12): segunda línea, más pequeña (p. ej. de qué predicción sale). */
+    detail?: string;
 }
 
 type DateDataListCardProps = {
@@ -27,6 +29,11 @@ const DateDataListCard = ({ dataItems }: DateDataListCardProps) => {
                         </span>
                         <div className="text-sm text-gray-800">
                             {item.data}
+                            {item.detail && (
+                                <div className="mt-1 text-xs font-medium text-gray-500">
+                                    {item.detail}
+                                </div>
+                            )}
                         </div>
                     </div>
                 ))}

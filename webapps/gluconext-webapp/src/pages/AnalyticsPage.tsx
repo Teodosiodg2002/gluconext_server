@@ -8,8 +8,13 @@ import {
 } from '@/constants/analyticsTypes'
 import useAnalytics from '@/hooks/useAnalytics'
 import useDateRangeFilter from '@/hooks/useDateRangeFilter'
+import {
+  analyticsLabel,
+  buildAnalyticsChart,
+  formatPrediction,
+} from '@/utils/analyticsData'
 import { formatChartAxisTimestamp } from '@/utils/chartAxisValueFormatter'
-import { defaultPageRangeISO, toDatetimeLocalValue } from '@/utils/dateRange'
+import { analyticsPageRangeISO, toDatetimeLocalValue } from '@/utils/dateRange'
 import { LineChart } from '@mui/x-charts'
 import { useMemo, useState, type ChangeEvent } from 'react'
 import { useParams } from 'react-router-dom'
@@ -19,7 +24,7 @@ export const AnalyticsPage = () => {
   const patient = useParams().patient
 
   const { startDate, endDate, handleStartDateChange, handleEndDateChange } =
-    useDateRangeFilter(defaultPageRangeISO)
+    useDateRangeFilter(analyticsPageRangeISO)
   const [analytic, setAnalytic] = useState<AnalyticsTypeCode>('all')
 
   const analyticsTypesQuery = resolveAnalyticsTypesForRequest(analytic)
@@ -36,10 +41,8 @@ export const AnalyticsPage = () => {
     analyticsTypesQuery,
   )
 
-  const chartPoints = useMemo(() => {
-    if (!analytics?.length) return []
-    return [...analytics].sort((a, b) => a.predicted_at - b.predicted_at)
-  }, [analytics])
+  // TFM (US #7, tarea #12): una línea por predicción; antes se unían todas en una.
+  const chart = useMemo(() => buildAnalyticsChart(analytics), [analytics])
 
   const last10Analytics = useMemo(() => {
     if (!analytics?.length) return []
@@ -104,7 +107,7 @@ export const AnalyticsPage = () => {
                 dataItems={last10Analytics.map((data) => ({
                   id: data.id,
                   date: data.predicted_at,
-                  data: data.predicted_value.toString() + 'mg/dL',
+                  data: `${analyticsLabel(data)}: ${formatPrediction(data.predicted_value)}`,
                 }))}
               />
             )}
@@ -112,7 +115,7 @@ export const AnalyticsPage = () => {
         </div>
       </div>
 
-      {chartPoints.length > 0 ? (
+      {chart.times.length > 0 ? (
         <div className="flex flex-col items-center">
           <LineChart
             xAxis={[
@@ -121,19 +124,27 @@ export const AnalyticsPage = () => {
                 tickLabelStyle: { angle: -45 },
                 label: 'Fecha',
                 position: 'bottom',
-                data: chartPoints.map((data) => data.predicted_at),
+                data: chart.times,
+                scaleType: 'time',
+                min: new Date(startDate).getTime(),
+                // Una predicción puede caer después de la fecha de fin: se deja sitio para ella.
+                max: Math.max(
+                  new Date(endDate).getTime(),
+                  chart.times.at(-1) ?? 0
+                ),
                 height: 100,
                 valueFormatter: formatChartAxisTimestamp,
               },
             ]}
-            series={[
-              {
-                data: chartPoints.map((data) => data.predicted_value),
-              },
-            ]}
+            series={chart.series.map((line) => ({
+              ...line,
+              connectNulls: true,
+              showMark: true,
+              valueFormatter: (value: number | null) =>
+                value === null ? null : formatPrediction(value),
+            }))}
             height={400}
             width={800}
-            colors={['teal']}
             title="Analíticas"
             yAxis={[{ label: 'Analíticas' }]}
           />

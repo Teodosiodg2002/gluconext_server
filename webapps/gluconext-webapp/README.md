@@ -89,8 +89,8 @@ tests/                   # Tests (no se incluyen en el build)
 | `/login` | `LoginPage` | Inicio de sesión con Keycloak |
 | `/glucose-data/:study/:patient` | `GlucoseDataPage` | Datos de glucosa con gráficos de líneas y filtros por fecha/tipo |
 | `/step-data/:study/:patient` | `StepDataPage` | Datos de pasos con gráficos de líneas y filtros por fecha |
-| `/analytics/:study/:patient` | `AnalyticsPage` | Predicciones analíticas (media, regresión lineal ponderada) |
-| `/recommendations/:study/:patient` | `RecommendationsPage` | Recomendaciones generadas por umbrales de predicción |
+| `/analytics/:study/:patient` | `AnalyticsPage` | Predicciones analíticas (media, regresión lineal ponderada y modelo del paciente), cada una con su nombre y su línea. Se abre con la fecha de fin una hora por delante, porque predicen para más tarde |
+| `/recommendations/:study/:patient` | `RecommendationsPage` | Recomendaciones generadas por umbrales de predicción, con la predicción de la que sale cada una |
 
 Todas las rutas excepto `/login` están protegidas por `AppLayout`, que redirige a `/login` si el usuario no está autenticado.
 
@@ -112,7 +112,7 @@ La webapp se comunica exclusivamente con el **Doctor BFF** a través de una inst
 |----------|----------|--------|-------------|
 | `DoctorPatientService` | `/my-patients` | GET | Pacientes asignados al doctor autenticado |
 | `PatientDataService` | `/data-queries` | POST | Datos de glucosa y pasos (filtros por fecha, tipo, estudio, paciente) |
-| `PatientAnalyticsService` | `/analytics-queries` | POST | Predicciones analíticas (media, regresión lineal ponderada) |
+| `PatientAnalyticsService` | `/analytics-queries` | POST | Predicciones analíticas (media, regresión lineal ponderada y modelo del paciente) |
 | `PatientRecommendationService` | `/recommendations-queries` | POST | Recomendaciones del paciente |
 
 Cada servicio tiene un hook TanStack Query asociado (`useDoctorPatients`, `usePatientData`, `useAnalytics`, `useRecommendations`) que gestiona cache, estados de carga y refetch automático.

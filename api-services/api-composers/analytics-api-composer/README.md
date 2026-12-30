@@ -38,6 +38,7 @@ Tipos configurados por defecto:
 - `glucose_mean`
 - `glucose_weight_linear`
 - `glucose_trend`
+- `glucose_model`: la predicción hecha con el modelo de cada paciente. Lleva además `model_name`, el modelo que la hizo; de ese nombre se puede deducir el sexo del paciente, así que solo se pide desde la web del médico. <!-- TFM (US #7, tarea #12) -->
 
 ### Response
 

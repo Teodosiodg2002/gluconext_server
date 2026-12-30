@@ -2,10 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { resolveAnalyticsTypesForRequest } from '@/constants/analyticsTypes'
 
 describe('resolveAnalyticsTypesForRequest', () => {
-  it('devuelve ambos tipos cuando el filtro es all', () => {
+  it('devuelve los tres tipos cuando el filtro es all', () => {
     expect(resolveAnalyticsTypesForRequest('all')).toEqual([
       'glucose_mean',
       'glucose_weight_linear',
+      'glucose_model',
+    ])
+  })
+
+  // TFM (US #7, tarea #12)
+  it('devuelve solo la del modelo del paciente', () => {
+    expect(resolveAnalyticsTypesForRequest('glucose_model')).toEqual([
+      'glucose_model',
     ])
   })
 

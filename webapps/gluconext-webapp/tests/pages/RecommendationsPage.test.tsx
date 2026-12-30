@@ -2,8 +2,16 @@ import '@tests/mocks/auth'
 
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { toast } from 'react-toastify'
+import {
+  LINEAR_ID,
+  MODEL_ID,
+  PATIENT_ID,
+  ROW_ID,
+  STUDY_ID,
+  threePredictions,
+} from '@tests/fixtures'
 import { API_BASE } from '@tests/msw/handlers'
 import { server } from '@tests/msw/server'
 import { renderRecommendationsPage } from '@tests/render'
@@ -19,6 +27,29 @@ vi.mock('react-toastify', async (importOriginal) => {
     },
   }
 })
+
+// TFM (US #7, tarea #12): dos avisos iguales, uno de la lineal y otro del modelo del paciente.
+const highGlucose = (id: string, analytic_id: string | null) => ({
+  id,
+  analytic_id,
+  study_id: STUDY_ID,
+  patient_id: PATIENT_ID,
+  predicted_value: 190,
+  recommendation_text: 'Glucosa alta',
+  created_at: 1_700_000_000_000,
+})
+
+const answerWith = (recommendations: object[], analytics?: object[]) =>
+  server.use(
+    http.post(`${API_BASE}/recommendations-queries`, () =>
+      HttpResponse.json({ recommendations })
+    ),
+    http.post(`${API_BASE}/analytics-queries`, () =>
+      analytics
+        ? HttpResponse.json({ analytics })
+        : HttpResponse.json(null, { status: 503 })
+    )
+  )
 
 describe('RecommendationsPage', () => {
   beforeEach(() => {
@@ -37,6 +68,65 @@ describe('RecommendationsPage', () => {
     expect(await screen.findByText(/estudio: estudio a/i)).toBeInTheDocument()
     expect(screen.getByText(/paciente: ana garcía/i)).toBeInTheDocument()
     expect(await screen.findByText(/descansar/i)).toBeInTheDocument()
+  })
+
+  it('dice de qué predicción sale cada recomendación', async () => {
+    answerWith(
+      [highGlucose(ROW_ID, LINEAR_ID), highGlucose(MODEL_ID, MODEL_ID)],
+      threePredictions
+    )
+
+    renderRecommendationsPage()
+
+    expect(await screen.findByText('Según: Lineal')).toBeInTheDocument()
+    expect(
+      screen.getByText('Según: Modelo del paciente (modelo-2)')
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Glucosa alta')).toHaveLength(2)
+  })
+
+  it('si no encuentra la predicción, la recomendación sale igual y sin origen', async () => {
+    answerWith([highGlucose(ROW_ID, ROW_ID)], threePredictions)
+
+    renderRecommendationsPage()
+
+    expect(await screen.findByText('Glucosa alta')).toBeInTheDocument()
+    expect(screen.queryByText(/^Según/)).not.toBeInTheDocument()
+  })
+
+  it('si fallan las predicciones, las recomendaciones salen igual', async () => {
+    answerWith([highGlucose(ROW_ID, LINEAR_ID)])
+
+    renderRecommendationsPage()
+
+    expect(await screen.findByText('Glucosa alta')).toBeInTheDocument()
+    expect(screen.queryByText(/^Según/)).not.toBeInTheDocument()
+    expect(
+      screen.queryByText(/error al cargar los datos/i)
+    ).not.toBeInTheDocument()
+  })
+
+  it('pide las predicciones con una hora de margen por cada lado', async () => {
+    const ranges: Record<string, { startDate: string; endDate: string }> = {}
+    const remember = (name: string, answer: object) =>
+      http.post(`${API_BASE}/${name}`, async ({ request }) => {
+        ranges[name] = (await request.json()) as (typeof ranges)[string]
+        return HttpResponse.json(answer)
+      })
+    server.use(
+      remember('recommendations-queries', { recommendations: [] }),
+      remember('analytics-queries', { analytics: [] })
+    )
+
+    renderRecommendationsPage()
+    await waitFor(() => expect(Object.keys(ranges)).toHaveLength(2))
+
+    const hoursBetween = (from: string, to: string) =>
+      (new Date(to).getTime() - new Date(from).getTime()) / 3_600_000
+    const shown = ranges['recommendations-queries']
+    const asked = ranges['analytics-queries']
+    expect(hoursBetween(asked.startDate, shown.startDate)).toBe(1)
+    expect(hoursBetween(shown.endDate, asked.endDate)).toBe(1)
   })
 
   it('muestra error cuando falla la carga', async () => {
