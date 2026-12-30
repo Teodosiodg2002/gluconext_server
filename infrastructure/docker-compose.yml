@@ -638,6 +638,32 @@ services:
       - production
 
   ################################
+  # Model Selector Microservice  #
+  ################################
+  # TFM (US #7, tarea #10): dice qué modelo de predicción le toca a cada paciente. No publica ningún puerto,
+  # porque de su respuesta se puede deducir el sexo del paciente: solo le preguntan los programas de GlucoNext.
+  model-selector:
+    <<: *carp-base-config
+    build:
+      context: ../model-selector
+      dockerfile: Dockerfile
+    image: "gluconext-model-selector:${PROFILE}"
+    environment:
+      - DB_HOST=${CARP_POSTGRES_HOST}
+      - DB_PORT=${POSTGRES_PORT}
+      - DB_NAME=${CARP_POSTGRES_DB}
+      - DB_USER=${ADMIN_USER}
+      - DB_PASSWORD=${ADMIN_PASSWORD}
+    volumes:
+      - ../model-selector/modelos:/app/modelos:ro
+    depends_on:
+      carp-postgres:
+        condition: service_started
+    profiles:
+      - local
+      - production
+
+  ################################
   # Recommendation Microservices #
   ################################
   recommendation-postgres:

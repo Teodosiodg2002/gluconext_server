@@ -84,6 +84,7 @@ jobs:
           - analytics/glucose-trend-analytics
           - analytics/glucose-weight-linear-analytics
           - recommendation
+          - model-selector  # TFM (US #7, tarea #10)
     defaults:
       run:
         working-directory: ${{ matrix.package }}
