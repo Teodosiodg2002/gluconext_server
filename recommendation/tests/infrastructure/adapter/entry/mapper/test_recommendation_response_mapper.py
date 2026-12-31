@@ -33,6 +33,7 @@ def test_to_response():
     assert response.patient_id == pid
     assert response.study_id == sid
     assert response.analytic_id == aid
+    assert response.analytic_ids == [aid]  # TFM (US #7, tarea #14)
     assert response.predicted_value == 120.5
     assert response.recommendation_text == (
         "Glucosa en rango objetivo. Mantener hábitos actuales."

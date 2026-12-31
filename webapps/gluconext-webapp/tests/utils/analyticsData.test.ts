@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   analyticsLabel,
   buildAnalyticsChart,
-  findAnalyticsSource,
+  findAnalyticsSources,
   formatPrediction,
 } from '@/utils/analyticsData'
 import type { AnalyticsArray } from '@/types/Analytics'
@@ -75,23 +75,41 @@ describe('buildAnalyticsChart', () => {
   })
 })
 
-describe('findAnalyticsSource', () => {
+// TFM (US #7, tareas #12 y #14)
+describe('findAnalyticsSources', () => {
   const analytics = threePredictions as AnalyticsArray
+  const NOT_FOUND = '99999999-9999-4999-8999-999999999999'
 
-  it('encuentra la predicción por su identificador', () => {
-    expect(findAnalyticsSource(MEAN_ID, analytics)).toBe('Media')
-    expect(findAnalyticsSource(LINEAR_ID, analytics)).toBe('Lineal')
-    expect(findAnalyticsSource(MODEL_ID, analytics)).toBe(
+  it('encuentra una predicción por su identificador', () => {
+    expect(findAnalyticsSources([MEAN_ID], analytics)).toBe('Media')
+    expect(findAnalyticsSources([LINEAR_ID], analytics)).toBe('Lineal')
+    expect(findAnalyticsSources([MODEL_ID], analytics)).toBe(
       'Modelo del paciente (modelo-2)'
     )
   })
 
-  it('no se inventa el origen si no la encuentra', () => {
+  it('dice todas las que coinciden, siempre en el mismo orden', () => {
+    const both = 'Lineal y Modelo del paciente (modelo-2)'
+    expect(findAnalyticsSources([LINEAR_ID, MODEL_ID], analytics)).toBe(both)
     expect(
-      findAnalyticsSource('99999999-9999-4999-8999-999999999999', analytics)
-    ).toBeUndefined()
-    expect(findAnalyticsSource(null, analytics)).toBeUndefined()
-    expect(findAnalyticsSource(undefined, analytics)).toBeUndefined()
-    expect(findAnalyticsSource(MEAN_ID, undefined)).toBeUndefined()
+      findAnalyticsSources([MODEL_ID, LINEAR_ID], [...analytics].reverse())
+    ).toBe(both)
+    expect(findAnalyticsSources([MODEL_ID, MEAN_ID, LINEAR_ID], analytics)).toBe(
+      'Media, Lineal y Modelo del paciente (modelo-2)'
+    )
+  })
+
+  it('no repite el nombre si hay dos predicciones del mismo tipo', () => {
+    const again = { ...linear, id: NOT_FOUND }
+    expect(
+      findAnalyticsSources([LINEAR_ID, NOT_FOUND], [...analytics, again])
+    ).toBe('Lineal')
+  })
+
+  it('no se inventa el origen si no la encuentra', () => {
+    expect(findAnalyticsSources([NOT_FOUND], analytics)).toBeUndefined()
+    expect(findAnalyticsSources([], analytics)).toBeUndefined()
+    expect(findAnalyticsSources([MEAN_ID], undefined)).toBeUndefined()
+    expect(findAnalyticsSources([NOT_FOUND, MEAN_ID], analytics)).toBe('Media')
   })
 })

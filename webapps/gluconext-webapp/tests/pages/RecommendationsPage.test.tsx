@@ -28,10 +28,10 @@ vi.mock('react-toastify', async (importOriginal) => {
   }
 })
 
-// TFM (US #7, tarea #12): dos avisos iguales, uno de la lineal y otro del modelo del paciente.
-const highGlucose = (id: string, analytic_id: string | null) => ({
-  id,
-  analytic_id,
+// TFM (US #7, tareas #12 y #14): un aviso y las predicciones que lo dan.
+const highGlucose = (...analytic_ids: string[]) => ({
+  id: ROW_ID,
+  analytic_ids,
   study_id: STUDY_ID,
   patient_id: PATIENT_ID,
   predicted_value: 190,
@@ -70,23 +70,27 @@ describe('RecommendationsPage', () => {
     expect(await screen.findByText(/descansar/i)).toBeInTheDocument()
   })
 
-  it('dice de qué predicción sale cada recomendación', async () => {
-    answerWith(
-      [highGlucose(ROW_ID, LINEAR_ID), highGlucose(MODEL_ID, MODEL_ID)],
-      threePredictions
-    )
+  it('enseña un solo aviso y dice todas las predicciones que coinciden', async () => {
+    answerWith([highGlucose(LINEAR_ID, MODEL_ID)], threePredictions)
+
+    renderRecommendationsPage()
+
+    expect(
+      await screen.findByText('Según: Lineal y Modelo del paciente (modelo-2)')
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('Glucosa alta')).toHaveLength(1)
+  })
+
+  it('si solo avisa una predicción, dice cuál', async () => {
+    answerWith([highGlucose(LINEAR_ID)], threePredictions)
 
     renderRecommendationsPage()
 
     expect(await screen.findByText('Según: Lineal')).toBeInTheDocument()
-    expect(
-      screen.getByText('Según: Modelo del paciente (modelo-2)')
-    ).toBeInTheDocument()
-    expect(screen.getAllByText('Glucosa alta')).toHaveLength(2)
   })
 
   it('si no encuentra la predicción, la recomendación sale igual y sin origen', async () => {
-    answerWith([highGlucose(ROW_ID, ROW_ID)], threePredictions)
+    answerWith([highGlucose(ROW_ID)], threePredictions)
 
     renderRecommendationsPage()
 
@@ -95,7 +99,7 @@ describe('RecommendationsPage', () => {
   })
 
   it('si fallan las predicciones, las recomendaciones salen igual', async () => {
-    answerWith([highGlucose(ROW_ID, LINEAR_ID)])
+    answerWith([highGlucose(LINEAR_ID)])
 
     renderRecommendationsPage()
 

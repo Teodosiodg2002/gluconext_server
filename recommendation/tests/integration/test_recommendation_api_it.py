@@ -74,3 +74,34 @@ def test_post_recommendation_latest_returns_row_persisted_in_postgres(api_client
         data["recommendations"][0]["recommendation_text"]
         == "Glucosa en rango objetivo. Mantener hábitos actuales."
     )
+
+
+# TFM (US #7, tarea #14): de la base de datos a la respuesta, con tres predicciones de la misma lectura.
+def test_post_recommendations_joins_the_ones_that_agree(api_client):
+    linear, model, low = (UUID(int=number) for number in (1, 2, 3))
+    high_text, low_text = "Glucosa alta", "Glucosa baja"
+    RecommendationSqlAlchemyRepository().save_batch(
+        [
+            RecommendationRecord(_STUDY_ID, _PATIENT_ID, linear, 198.84, high_text),
+            RecommendationRecord(_STUDY_ID, _PATIENT_ID, model, 189.16, high_text),
+            RecommendationRecord(_STUDY_ID, _PATIENT_ID, low, 59.27, low_text),
+        ]
+    )
+
+    response = api_client.post(
+        "/api/recommendations-queries",
+        json={
+            "studyId": str(_STUDY_ID),
+            "patientId": str(_PATIENT_ID),
+            "startDate": "2020-01-01T00:00:00",
+            "endDate": "2030-12-31T23:59:59",
+        },
+    )
+
+    assert response.status_code == 200
+    shown = {
+        item["recommendation_text"]: set(item["analytic_ids"])
+        for item in response.json()["recommendations"]
+    }
+    assert len(response.json()["recommendations"]) == 2
+    assert shown == {high_text: {str(linear), str(model)}, low_text: {str(low)}}

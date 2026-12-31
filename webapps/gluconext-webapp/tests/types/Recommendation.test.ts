@@ -22,14 +22,15 @@ describe('Recommendation schemas', () => {
     )
   })
 
-  // TFM (US #7, tarea #12)
-  it('conserva la predicción de la que sale, y puede faltar', () => {
-    const withSource = { ...validRecommendation, analytic_id: ROW_ID }
-    expect(RecommendationSchema.parse(withSource).analytic_id).toBe(ROW_ID)
-    expect(
-      RecommendationSchema.safeParse({ ...withSource, analytic_id: null })
-        .success
-    ).toBe(true)
+  // TFM (US #7, tareas #12 y #14)
+  it('conserva las predicciones de las que sale, y pueden faltar', () => {
+    const withSources = { ...validRecommendation, analytic_ids: [ROW_ID] }
+    expect(RecommendationSchema.parse(withSources).analytic_ids).toEqual([
+      ROW_ID,
+    ])
+    expect(RecommendationSchema.parse(validRecommendation).analytic_ids).toEqual(
+      []
+    )
   })
 
   it('rechaza recommendation_text ausente', () => {

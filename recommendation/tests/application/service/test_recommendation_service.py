@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
 from uuid import UUID
 
@@ -179,3 +179,92 @@ def test_process_analytic_above_high_threshold():
     saved = mock_repo.save_batch.call_args[0][0][0]
     # Assert
     assert "alta" in saved.recommendation_text
+
+
+# TFM (US #7, tarea #14): un solo aviso cuando varias predicciones dicen lo mismo. Todo inventado.
+_NOW = datetime(2026, 12, 31, 11, 25, 55)
+_LINEAR = UUID("550e8400-e29b-41d4-a716-446655440061")
+_MODEL = UUID("550e8400-e29b-41d4-a716-446655440062")
+_MEAN = UUID("550e8400-e29b-41d4-a716-446655440063")
+_OTHER_PATIENT = UUID("550e8400-e29b-41d4-a716-446655440064")
+_OTHER_STUDY = UUID("550e8400-e29b-41d4-a716-446655440065")
+
+
+def _warning(analytic_id, text="Glucosa alta", seconds=0, patient=_PID, study=_SID):
+    return RecommendationRecord(
+        study, patient, analytic_id, 190.0, text, _NOW + timedelta(seconds=seconds)
+    )
+
+
+def _shown(*stored):
+    """Los avisos que se enseñan si en la base de datos están estos."""
+    mock_repo = Mock()
+    mock_repo.fetch.return_value = list(stored)
+    return RecommendationService(mock_repo).get_recommendations(Criteria())
+
+
+def test_predictions_that_agree_give_one_warning_with_all_of_them():
+    shown = _shown(_warning(_LINEAR), _warning(_MODEL), _warning(_MEAN, seconds=3))
+
+    assert [record.analytic_ids for record in shown] == [[_LINEAR, _MODEL, _MEAN]]
+    assert shown[0].analytic_id == _LINEAR
+    assert shown[0].created_at == _NOW
+
+
+def test_one_prediction_is_enough():
+    assert [record.analytic_ids for record in _shown(_warning(_LINEAR, "Glucosa baja"))] == [
+        [_LINEAR]
+    ]
+
+
+def test_high_and_low_are_not_joined():
+    shown = _shown(_warning(_LINEAR, "Glucosa baja"), _warning(_MODEL, "Glucosa alta"))
+
+    assert [(record.recommendation_text, record.analytic_ids) for record in shown] == [
+        ("Glucosa baja", [_LINEAR]),
+        ("Glucosa alta", [_MODEL]),
+    ]
+
+
+def test_two_patients_or_two_studies_are_not_joined():
+    shown = _shown(
+        _warning(_LINEAR),
+        _warning(_MODEL, patient=_OTHER_PATIENT),
+        _warning(_MEAN, study=_OTHER_STUDY),
+    )
+
+    assert [record.analytic_ids for record in shown] == [[_LINEAR], [_MODEL], [_MEAN]]
+
+
+def test_next_reading_can_warn_again():
+    # La siguiente llega cinco minutos después y la glucosa sigue alta.
+    shown = _shown(
+        _warning(_LINEAR), _warning(_MODEL), _warning(_MEAN, seconds=300), _warning(_LINEAR, seconds=301)
+    )
+
+    assert [record.analytic_ids for record in shown] == [[_LINEAR, _MODEL], [_MEAN, _LINEAR]]
+
+
+def test_the_minute_counts_from_the_first_warning():
+    # Si contara desde el último, un aviso cada 40 segundos no volvería a salir nunca.
+    shown = _shown(*(_warning(_LINEAR, seconds=seconds) for seconds in (0, 40, 59, 60, 80)))
+
+    assert [(record.created_at - _NOW).seconds for record in shown] == [0, 60]
+
+
+def test_joins_them_whatever_order_the_database_returns():
+    shown = _shown(_warning(_MEAN, seconds=300), _warning(_MODEL, seconds=1), _warning(_LINEAR))
+
+    assert [record.analytic_ids for record in shown] == [[_LINEAR, _MODEL], [_MEAN]]
+
+
+def test_warning_without_prediction_is_still_shown():
+    assert [record.analytic_ids for record in _shown(_warning(None))] == [[]]
+
+
+def test_every_prediction_is_still_stored():
+    mock_repo = Mock()
+
+    RecommendationService(mock_repo).process_analytics_batch([_msg(198.84), _msg(189.16)])
+
+    assert [record.predicted_value for record in mock_repo.save_batch.call_args[0][0]] == [198.84, 189.16]

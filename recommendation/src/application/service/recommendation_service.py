@@ -1,3 +1,4 @@
+from datetime import timedelta
 from uuid import UUID
 
 from application.dto.recommendation_message_dto import RecommendationMessageDto
@@ -12,6 +13,10 @@ def _to_uuid(value: str | UUID) -> UUID:
 THRESHOLD_LOW = 70
 THRESHOLD_HIGH = 180
 
+# TFM (US #7, tarea #14): el mensaje no dice de qué lectura sale cada predicción, así que se decide por el tiempo.
+# Las de una misma lectura llegan con segundos de diferencia.
+SAME_READING = timedelta(minutes=1)
+
 
 def _recommendation_from_value(predicted_value: float) -> str:
     if predicted_value < THRESHOLD_LOW:
@@ -19,6 +24,24 @@ def _recommendation_from_value(predicted_value: float) -> str:
     if predicted_value > THRESHOLD_HIGH:
         return "Glucosa alta. Considere actividad ligera o ajuste de insulina según indicación médica."
     return "Glucosa en rango objetivo. Mantener hábitos actuales."
+
+
+def join_repeated(records: list[RecommendationRecord]) -> list[RecommendationRecord]:
+    """TFM (US #7, tarea #14): junta los avisos que dicen lo mismo de un paciente por la misma lectura.
+
+    Queda el primero, con las predicciones de todos. En la base de datos sigue habiendo uno por predicción.
+    """
+    joined: list[RecommendationRecord] = []
+    last_one: dict[tuple[UUID, UUID, str], RecommendationRecord] = {}
+    for record in sorted(records, key=lambda record: record.created_at):
+        same_warning = (record.study_id, record.patient_id, record.recommendation_text)
+        first = last_one.get(same_warning)
+        if first is not None and record.created_at - first.created_at < SAME_READING:
+            first.analytic_ids.extend(record.analytic_ids)
+        else:
+            last_one[same_warning] = record
+            joined.append(record)
+    return joined
 
 
 class RecommendationService:
@@ -62,4 +85,4 @@ class RecommendationService:
         return self.recommendation_repository.find_latest(criteria)
 
     def get_recommendations(self, criteria: Criteria) -> list[RecommendationRecord]:
-        return self.recommendation_repository.fetch(criteria)
+        return join_repeated(self.recommendation_repository.fetch(criteria))

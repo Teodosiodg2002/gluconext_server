@@ -5,7 +5,7 @@ import { resolveAnalyticsTypesForRequest } from '@/constants/analyticsTypes'
 import useAnalytics from '@/hooks/useAnalytics'
 import useDateRangeFilter from '@/hooks/useDateRangeFilter'
 import useRecommendations from '@/hooks/useRecommendations'
-import { findAnalyticsSource } from '@/utils/analyticsData'
+import { findAnalyticsSources } from '@/utils/analyticsData'
 import {
   addHoursISO,
   defaultPageRangeISO,
@@ -72,12 +72,12 @@ export const RecommendationsPage = () => {
             {last10Recommendations && (
               <DateDataListCard
                 dataItems={last10Recommendations.map((data) => {
-                  const source = findAnalyticsSource(data.analytic_id, analytics)
+                  const sources = findAnalyticsSources(data.analytic_ids, analytics)
                   return {
                     id: data.id,
                     date: data.created_at,
                     data: data.recommendation_text,
-                    detail: source && `Según: ${source}`,
+                    detail: sources && `Según: ${sources}`,
                   }
                 })}
               />

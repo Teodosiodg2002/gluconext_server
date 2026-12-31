@@ -15,6 +15,7 @@ class RecommendationResponseMapper:
             study_id=record.study_id,
             patient_id=record.patient_id,
             analytic_id=record.analytic_id,
+            analytic_ids=record.analytic_ids,
             predicted_value=record.predicted_value,
             recommendation_text=record.recommendation_text,
             created_at=_ms(record.created_at),

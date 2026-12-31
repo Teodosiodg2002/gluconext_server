@@ -81,6 +81,7 @@ docker run --rm \
 
 - `POST /api/recommendations-queries/latest`: devuelve la recomendacion mas reciente (`404` si no existe).
 - `POST /api/recommendations-queries`: devuelve listado historico (`404` si no hay datos).
+  - TFM (US #7, tarea #14): si varias predicciones de la misma lectura dan el mismo aviso, sale una sola vez. `analytic_ids` trae todas las que coinciden y `analytic_id`, la primera. En la base de datos sigue habiendo una fila por prediccion. "La misma lectura" quiere decir menos de un minuto entre ellas, porque el mensaje de entrada no dice de que lectura sale.
 
 ## Formato de mensajes
 

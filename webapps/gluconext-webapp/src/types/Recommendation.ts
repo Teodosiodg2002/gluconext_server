@@ -4,8 +4,8 @@ export const RecommendationSchema = z.object({
     id: z.uuid(),
     study_id: z.uuid(),
     patient_id: z.uuid(),
-    // TFM (US #7, tarea #12): la predicción de la que sale.
-    analytic_id: z.uuid().nullish(),
+    // TFM (US #7, tareas #12 y #14): las predicciones de las que sale, una o varias.
+    analytic_ids: z.array(z.uuid()).default([]),
     predicted_value: z.number(),
     recommendation_text: z.string(),
     created_at: z.number(),

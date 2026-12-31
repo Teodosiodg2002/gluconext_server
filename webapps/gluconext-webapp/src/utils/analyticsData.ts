@@ -38,11 +38,17 @@ export function buildAnalyticsChart(analytics: AnalyticsArray | undefined) {
   }
 }
 
-/** Nombre de la predicción de la que sale una recomendación, si se encuentra. */
-export function findAnalyticsSource(
-  analyticId: string | null | undefined,
+/**
+ * TFM (US #7, tareas #12 y #14): nombres de las predicciones de las que sale una recomendación, p. ej.
+ * «Lineal y Modelo del paciente (modelo-2)». Siempre en el mismo orden y sin repetir; las que no encuentra, no salen.
+ */
+export function findAnalyticsSources(
+  analyticIds: string[],
   analytics: AnalyticsArray | undefined
 ): string | undefined {
-  const source = analytics?.find((point) => point.id === analyticId)
-  return source && analyticsLabel(source)
+  const sources = (analytics ?? []).filter((point) => analyticIds.includes(point.id))
+  const labels = ANALYTICS_SERIES.flatMap(({ code }) =>
+    sources.filter((point) => point.analytics_type === code).map(analyticsLabel)
+  )
+  return new Intl.ListFormat('es').format(new Set(labels)) || undefined
 }
